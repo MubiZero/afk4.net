@@ -7,6 +7,9 @@ namespace AFK4.Shared.Contracts.Sessions;
 /// </summary>
 public static class SessionErrorCodeNames
 {
+    /// <summary>Место обещано другому гостю по брони: сам игрок садится и продлевает только до её начала.</summary>
+    public const string SeatReserved = "seat_reserved";
+
     /// <summary>Продлить можно только идущую или на паузе сессию — эту уже закрыли или отменили.</summary>
     public const string NotExtendable = "session_not_extendable";
 

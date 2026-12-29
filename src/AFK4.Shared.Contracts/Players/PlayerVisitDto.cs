@@ -14,4 +14,6 @@ public sealed record PlayerVisitDto(
     long PosTotalMinorUnits,
     long GrandTotalMinorUnits,
     string CurrencyCode,
-    bool HasReceipt);
+    bool HasReceipt,
+    // Сидели по пакету: время оплачено заранее, и ноль в сумме значит не «бесплатно».
+    bool ByPackage = false);

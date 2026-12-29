@@ -68,6 +68,17 @@ internal static class ReservationHold
             actorStaffUserId: Guid.Empty,
             now);
 
+    /// <summary>Сколько под эту бронь придержано прямо сейчас.</summary>
+    public static async Task<long> HeldAsync(
+        PlatformDbContext dbContext, Guid reservationId, CancellationToken cancellationToken)
+    {
+        var reason = Reason(reservationId);
+        return -(await dbContext.LedgerEntries
+            .Where(entry => entry.EntryType == EntryType && entry.Reason == reason &&
+                !dbContext.LedgerEntries.Any(reversal => reversal.ReversesLedgerEntryId == entry.LedgerEntryId))
+            .SumAsync(entry => (long?)entry.AmountMinorUnits, cancellationToken) ?? 0);
+    }
+
     /// <summary>
     /// Снимает холд по брони, если он ещё держится, и возвращает запись снятия. Идемпотентно: повторный вызов ничего не
     /// добавляет — иначе фоновая задача и посадка вернули бы деньги дважды.

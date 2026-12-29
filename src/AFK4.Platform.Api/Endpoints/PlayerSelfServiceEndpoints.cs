@@ -905,6 +905,8 @@ internal static class PlayerSelfServiceEndpoints
             ISessionCommandService sessionCommandService,
             EfSeatingCodeService seatingCodes,
             SeatingCodeAttemptGuard attemptGuard,
+            PlayerSignInClaimService claims,
+            IHubContext<DeviceHub> hubContext,
             TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
@@ -994,6 +996,12 @@ internal static class PlayerSelfServiceEndpoints
                 var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(
                     dbContext, player.PlayerAccountId, cancellationToken);
                 var walletBalance = wallet?.WalletBalance.MinorUnits ?? 0;
+                // Придержанное под свою бронь, по которой человек сейчас садится, — тоже его деньги на игру.
+                if (await SeatClaims.OwnAsync(
+                        dbContext, player.OrganizationId, assignment.BranchId, player.PlayerAccountId,
+                        assignment.SeatId, request.DurationMinutes, timeProvider.GetUtcNow(),
+                        cancellationToken) is { } booked)
+                    walletBalance += await ReservationHold.HeldAsync(dbContext, booked.ReservationId, cancellationToken);
                 if (walletBalance < charge.AmountMinorUnits)
                     return Results.Conflict(new { error = BillingErrorCodeNames.InsufficientBalance });
             }
@@ -1019,6 +1027,17 @@ internal static class PlayerSelfServiceEndpoints
             if (!string.IsNullOrWhiteSpace(request.SeatingCode))
             {
                 await seatingCodes.TryConsumeAsync(deviceId, request.SeatingCode, cancellationToken);
+
+                // Начал с телефона — ПК впускает его сам, как и при «выбрать время на ПК»: без этого
+                // встать или продлить с машины можно было только по номеру и ПИН-коду. У старого
+                // клубного входа нет личности, и токенов на ПК ему не выдать.
+                if ((personContextAccessor.Current?.PlatformPersonId ?? player.PlatformPersonId) is { } personId)
+                {
+                    var claim = await claims.CreateAsync(
+                        player.OrganizationId, assignment.BranchId, deviceId, personId, player.PlayerAccountId,
+                        $"start:{request.IdempotencyKey}", cancellationToken);
+                    await SignalSignInClaimAsync(hubContext, claim, cancellationToken);
+                }
             }
             return Results.Ok(result.Response);
         }).RequireRateLimiting("player-me").OpensClubAccount();
@@ -1069,10 +1088,20 @@ internal static class PlayerSelfServiceEndpoints
             var pricing = new TariffPricing(
                 version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
                 version.RoundingIncrementMinutes, version.CurrencyCode);
+            var now = timeProvider.GetUtcNow();
+            var currentEnd = session.EndsAtUtc ?? now;
+            var claim = await SeatClaims.NextForeignAsync(
+                dbContext, session.OrganizationId, session.BranchId, session.SeatId, session.PlayerAccountId,
+                now, cancellationToken);
+            var options = PlayerOffers.ForExtension(pricing, balance.MinorUnits, currentEnd)
+                .Where(option => claim is null || currentEnd.AddMinutes(option.Minutes) <= claim.StartsAtUtc)
+                .ToList();
             return Results.Ok(new PlayerExtendOffersDto(
                 sessionId,
                 balance,
-                PlayerOffers.ForExtension(pricing, balance.MinorUnits, session.EndsAtUtc ?? timeProvider.GetUtcNow())));
+                options,
+                claim is not null && options.Count == 0 ? PlayerOfferUnavailableReasonNames.SeatReserved : null,
+                claim?.StartsAtUtc));
         }).RequireRateLimiting("player-me");
 
         // Вход на ПК с телефона: приложение отсканировало QR с монитора — в нём код посадки — и
@@ -1170,13 +1199,7 @@ internal static class PlayerSelfServiceEndpoints
                 organizationId.Value, assignment.BranchId, deviceId.Value,
                 platformPersonId.Value, player.PlayerAccountId, request.IdempotencyKey, cancellationToken);
 
-            // Сигнал доходит за доли секунды; если он потеряется, заявку принесёт сердцебиение.
-            await hubContext.Clients
-                .Group(DeviceHubGroups.Device(deviceId.Value))
-                .SendAsync(
-                    DeviceRealtimeEvents.PlayerSignInClaimed,
-                    new PlayerSignInClaimedDto(claim.ClaimId, claim.ExpiresAtUtc),
-                    cancellationToken);
+            await SignalSignInClaimAsync(hubContext, claim, cancellationToken);
 
             return Results.Ok(await claims.ToDtoAsync(claim, cancellationToken));
         }).RequireRateLimiting("player-me").OpensClubAccount();
@@ -1333,6 +1356,7 @@ internal static class PlayerSelfServiceEndpoints
             Guid sessionId,
             PlayerContextAccessor playerContextAccessor,
             PlatformDbContext dbContext,
+            ISessionBillingService sessionBillingService,
             TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
@@ -1353,10 +1377,24 @@ internal static class PlayerSelfServiceEndpoints
             return Results.Ok(new PlayerEndQuoteDto(
                 quote.BilledMinutes,
                 new MoneyDto(quote.CurrencyCode, quote.Money.RefundMinorUnits),
-                quote.PackageSecondsReturned / 60));
+                quote.PackageSecondsReturned / 60,
+                // То же правило, что у самого выхода: неоплаченная сессия не закроется, а будет ждать кассу.
+                session.PauseReason == SessionPauseReasonNames.Checkout
+                    || await SessionUnpaid.ComputeAsync(
+                        dbContext, sessionBillingService, session.SessionId, timeProvider.GetUtcNow(), cancellationToken) > 0));
         }).RequireRateLimiting("player-me");
 
     }
+
+    // Сигнал доходит за доли секунды; если он потеряется, заявку принесёт сердцебиение.
+    private static Task SignalSignInClaimAsync(
+        IHubContext<DeviceHub> hubContext, PlayerSignInClaimEntity claim, CancellationToken cancellationToken) =>
+        hubContext.Clients
+            .Group(DeviceHubGroups.Device(claim.DeviceId))
+            .SendAsync(
+                DeviceRealtimeEvents.PlayerSignInClaimed,
+                new PlayerSignInClaimedDto(claim.ClaimId, claim.ExpiresAtUtc),
+                cancellationToken);
 
     private static async Task<IResult> StartOffersAsync(
         string? seatingCode,
@@ -1389,6 +1427,7 @@ internal static class PlayerSelfServiceEndpoints
             select new
             {
                 a.BranchId,
+                a.SeatId,
                 Label = seatRow.Name,
                 ZoneName = dbContext.Zones.Where(zone => zone.ZoneId == seatRow.ZoneId).Select(zone => zone.Name).FirstOrDefault()
             }).FirstOrDefaultAsync(cancellationToken);
@@ -1410,6 +1449,20 @@ internal static class PlayerSelfServiceEndpoints
         var tariffs = await referenceData.GetTariffOptionsAsync(organizationId.Value, seat.BranchId, cancellationToken);
         var currency = wallet?.WalletBalance.CurrencyCode ?? tariffs.FirstOrDefault()?.CurrencyCode ?? CurrencyCodes.Default;
         var balance = wallet?.WalletBalance.MinorUnits ?? 0;
+
+        var own = player is null
+            ? null
+            : await SeatClaims.OwnAsync(
+                dbContext, organizationId.Value, seat.BranchId, player.PlayerAccountId, seat.SeatId,
+                durationMinutes: 0, now, cancellationToken);
+        if (own is not null)
+            balance += await ReservationHold.HeldAsync(dbContext, own.ReservationId, cancellationToken);
+        var claim = await SeatClaims.NextForeignAsync(
+            dbContext, organizationId.Value, seat.BranchId, seat.SeatId, player?.PlayerAccountId, now, cancellationToken);
+        // Сколько минут влезает до чужой брони; без неё предела нет.
+        var freeMinutes = claim is null
+            ? int.MaxValue
+            : Math.Max(0, (int)(claim.StartsAtUtc - now).TotalMinutes);
 
         var packages = new List<PlayerPackageOfferDto>();
         if (player is not null)
@@ -1444,9 +1497,9 @@ internal static class PlayerSelfServiceEndpoints
                     row.package.Name,
                     row.Minutes,
                     row.package.ExpiresAtUtc,
-                    PackageHours.UsableMinutes(
+                    Math.Min(freeMinutes, PackageHours.UsableMinutes(
                         row.package.Hours?.AppliesFromMinuteOfDay, row.package.Hours?.AppliesToMinuteOfDay,
-                        now, zone, row.Minutes)))
+                        now, zone, row.Minutes))))
                 .ToList();
         }
 
@@ -1455,8 +1508,12 @@ internal static class PlayerSelfServiceEndpoints
             seat.ZoneName,
             timeZoneId,
             new MoneyDto(currency, balance),
-            tariffs.Select(tariff => PlayerOffers.ForTariff(tariff, balance, now, zone)).ToList(),
-            packages));
+            tariffs.Select(tariff => PlayerOffers.ForTariff(tariff, balance, now, zone))
+                .Select(offer => offer with { Options = offer.Options.Where(option => option.Minutes <= freeMinutes).ToList() })
+                .ToList(),
+            packages,
+            claim?.StartsAtUtc,
+            own?.StartsAtUtc));
     }
 
     /// <summary>

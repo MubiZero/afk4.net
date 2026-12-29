@@ -75,7 +75,8 @@ public static class PlayerLedgerFilter
 public static class PlayerLedgerProjector
 {
     /// <summary>
-    /// Выписка глазами игрока: все записи журнала, но без внутренних полей.
+    /// Выписка денег глазами игрока: кошелёк и долг, без внутренних полей. Движения минут пакета и
+    /// бонуса — не деньги: в выписке они стояли строками «−0 с.».
     ///
     /// Удержание под бронь и его снятие здесь есть, хотя раньше прятались как «событие без итога».
     /// Прятать их значило оставить остаток кошелька, который не складывается из видимых строк: в
@@ -93,7 +94,9 @@ public static class PlayerLedgerProjector
 
         var query = dbContext.LedgerEntries
             .AsNoTracking()
-            .Where(entry => entry.PlayerAccountId == playerAccountId);
+            .Where(entry => entry.PlayerAccountId == playerAccountId &&
+                (entry.AccountType == LedgerAccountTypeNames.Wallet ||
+                 entry.AccountType == LedgerAccountTypeNames.Debt));
 
         var entries = await KeysetPage.TakeAsync(
             query, entry => entry.CreatedAtUtc, entry => entry.LedgerEntryId, before, pageSize + 1, cancellationToken);

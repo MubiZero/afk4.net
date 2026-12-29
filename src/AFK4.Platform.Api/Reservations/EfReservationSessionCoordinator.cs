@@ -213,6 +213,13 @@ public sealed class EfReservationSessionCoordinator(
                 billingChoiceError);
         }
 
+        // Замороженные под бронь деньги возвращаются в баланс до проверки оплаты: ими человек и платит
+        // за игру, а дальше сессию считает обычный биллинг (иначе списание было бы двойным). Отказ ниже
+        // откатывает транзакцию вместе с этим снятием.
+        await ReservationHold.ReleaseAsync(
+            dbContext, reservation.ReservationId, ReservationHoldCauses.Seated, now, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
         var stage = await sessionStartWorkflow.StageAsync(
             reservation.BranchId,
             actorStaffUserId,
@@ -265,12 +272,6 @@ public sealed class EfReservationSessionCoordinator(
                 request.IsComp,
                 request.CompReason
             })));
-
-        // Игрок сел за машину — замороженные под бронь деньги возвращаются в баланс, и сессию
-        // дальше считает обычный биллинг. Без этого списание было бы двойным: сначала холд,
-        // потом настоящая оплата времени.
-        await ReservationHold.ReleaseAsync(
-            dbContext, reservation.ReservationId, ReservationHoldCauses.Seated, now, cancellationToken);
 
         await dbContext.SaveChangesAsync(cancellationToken);
         var response = new StartReservationSessionResponse(

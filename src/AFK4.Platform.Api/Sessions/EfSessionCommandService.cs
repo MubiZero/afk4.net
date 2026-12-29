@@ -6,6 +6,7 @@ using AFK4.Platform.Api.Billing;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Platform.Idempotency;
+using AFK4.Platform.Api.Reservations;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Devices;
@@ -75,7 +76,8 @@ public sealed class EfSessionCommandService(
                         cancellationToken);
                     await dbContext.SaveChangesAsync(cancellationToken);
                     return stage.Result;
-                }, IsolationLevel.Serializable, cancellationToken);
+                    // Отказ мог прийти после снятия удержания своей брони: деньги остаются придержаны.
+                }, IsolationLevel.Serializable, cancellationToken, rollbackOnFailure: true);
             }
             catch (Exception exception)
                 when (RelationalFailureClassifier.IsSerializationFailure(exception) && attempt < SerializableTransaction.MaxAttempts)
@@ -260,6 +262,17 @@ public sealed class EfSessionCommandService(
         DeviceCommandDto? commandToNotify = null;
         var result = await ExecuteVersionedMutationAsync(sessionId, async () =>
         {
+            // Игрок продлевает сам — только до чужой брони на это место; стойке это не запрет.
+            if (actorStaffUserId == Guid.Empty &&
+                await SeatClaims.NextForeignAsync(
+                    dbContext, session.OrganizationId, session.BranchId, session.SeatId, session.PlayerAccountId,
+                    timeProvider.GetUtcNow(), cancellationToken) is { } claim &&
+                session.EndsAtUtc!.Value.AddMinutes(request.AdditionalMinutes) > claim.StartsAtUtc)
+            {
+                return SessionCommandServiceResult.RequestConflict(
+                    "The seat is reserved for another guest.", SessionErrorCodeNames.SeatReserved);
+            }
+
             var billingValidation = await sessionBillingService.ValidateExtendAsync(
                 session.OrganizationId,
                 session.BranchId,
@@ -944,7 +957,7 @@ public sealed class EfSessionCommandService(
         if (actorStaffUserId == SystemActorIds.PlayerSelfService || actorStaffUserId == SystemActorIds.AutoProtection)
         {
             if (session.PauseReason == SessionPauseReasonNames.Checkout
-                || await ComputeUnpaidAsync(session, timeProvider.GetUtcNow(), cancellationToken) > 0)
+                || await SessionUnpaid.ComputeAsync(dbContext, sessionBillingService, session.SessionId, timeProvider.GetUtcNow(), cancellationToken) > 0)
             {
                 return await HoldForCheckoutAsync(session, actorStaffUserId, request, cancellationToken);
             }
@@ -958,7 +971,7 @@ public sealed class EfSessionCommandService(
 
             // Завершение без расчёта отпускает гостя с долгом: сотрудник обязан назвать причину, а
             // сумма уходит в журнал и отчёт смены.
-            var unpaid = requireUnpaidReason ? await ComputeUnpaidAsync(session, now, cancellationToken) : 0;
+            var unpaid = requireUnpaidReason ? await SessionUnpaid.ComputeAsync(dbContext, sessionBillingService, session.SessionId, now, cancellationToken) : 0;
             if (unpaid > 0 && string.IsNullOrWhiteSpace(request.UnpaidReason))
             {
                 return SessionCommandServiceResult.Invalid(
@@ -1171,17 +1184,6 @@ public sealed class EfSessionCommandService(
     }
 
     /// <summary>Что гость ещё не заплатил: время по тарифу и неоплаченные заказы бара на сессии.</summary>
-    private async Task<long> ComputeUnpaidAsync(SessionEntity session, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        var time = await sessionBillingService.ComputeCheckoutChargeAsync(session.SessionId, now, cancellationToken);
-        var bar = await dbContext.PosSales
-            .Where(sale => sale.SessionId == session.SessionId &&
-                (sale.State == PosSaleStateNames.Draft || sale.State == PosSaleStateNames.PendingPayment))
-            .SumAsync(sale => (long?)sale.TotalMinorUnits, cancellationToken) ?? 0;
-
-        return (time.Succeeded ? time.AmountMinorUnits : 0) + bar;
-    }
-
     private async Task<IReadOnlyList<DeviceCommandDto>> GetPendingEndCommandsAsync(
         SessionEntity session,
         CancellationToken cancellationToken)
@@ -1467,7 +1469,8 @@ public sealed class EfSessionCommandService(
     private async Task<SessionCommandServiceResult> ExecuteInTransactionAsync(
         Func<Task<SessionCommandServiceResult>> action,
         IsolationLevel? isolationLevel,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool rollbackOnFailure = false)
     {
         if (!dbContext.Database.IsRelational())
         {
@@ -1478,7 +1481,15 @@ public sealed class EfSessionCommandService(
             ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
             : await dbContext.Database.BeginTransactionAsync(isolationLevel.Value, cancellationToken);
         var result = await action();
-        await transaction.CommitAsync(cancellationToken);
+        if (rollbackOnFailure && !result.Succeeded)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            dbContext.ChangeTracker.Clear();
+        }
+        else
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         return result;
     }

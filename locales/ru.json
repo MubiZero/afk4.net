@@ -4880,7 +4880,7 @@
   "notify.player.reservation_confirmed.text": "{club}: бронь на {time} подтверждена. Ждём вас.",
   "notify.player.reservation_rejected.subject": "Клуб отказал в брони: {club}, {time}",
   "notify.player.reservation_rejected.text": "{club}: бронь на {time} не состоится. Деньги вернулись на кошелёк. {reason}",
-  "notify.player.reservation_soon.subject": "Бронь через час: {club}, {time}",
+  "notify.player.reservation_soon.subject": "Скоро ваша бронь: {club}, {time}",
   "notify.player.reservation_soon.text": "{club}: ждём вас в {time}.",
   "notify.player.review_replied.subject": "Клуб ответил на ваш отзыв",
   "notify.player.review_replied.text": "{club}: {reply}",

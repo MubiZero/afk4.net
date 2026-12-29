@@ -1958,6 +1958,8 @@ export const PlayerOfferUnavailableReasonNames = {
   PackageSession: 'package_session',
   /** Сессия не предоплаченная — у стойки или открытым счётом; продлевает администратор. */
   NotPrepaid: 'not_prepaid',
+  /** ПК забронирован другим гостем раньше, чем кончилось бы даже самое короткое продление. */
+  SeatReserved: 'seat_reserved',
 } as const;
 export type PlayerOfferUnavailableReasonName = (typeof PlayerOfferUnavailableReasonNames)[keyof typeof PlayerOfferUnavailableReasonNames];
 
@@ -2384,6 +2386,8 @@ export type SessionDurationMode = (typeof SessionDurationModes)[keyof typeof Ses
  * Словарь: Sessions/SessionErrorCodeNames.cs
  */
 export const SessionErrorCodeNames = {
+  /** Место обещано другому гостю по брони: сам игрок садится и продлевает только до её начала. */
+  SeatReserved: 'seat_reserved',
   /** Продлить можно только идущую или на паузе сессию — эту уже закрыли или отменили. */
   NotExtendable: 'session_not_extendable',
   /** Перенести можно только идущую сессию. */
@@ -7767,6 +7771,8 @@ export interface PlayerDashboardDto {
   heldBalance: MoneyDto;
   debtBalance: MoneyDto;
   activeSession: ActiveSessionDto | null;
+  /** Клуб приостановлен: смотреть и закончить сессию можно, начать новое нельзя. */
+  clubSuspended?: boolean;
 }
 
 /**
@@ -7803,6 +7809,8 @@ export interface PlayerEndQuoteDto {
   billedMinutes: number;
   refund: MoneyDto;
   packageMinutesReturned: number;
+  /** За сессию или бар не заплачено: «Закончить» не освободит место, а отправит на кассу. */
+  awaitingCheckout?: boolean;
 }
 
 /**
@@ -7816,6 +7824,8 @@ export interface PlayerExtendOffersDto {
   options: PlayerDurationOfferDto[];
   /** Одно из PlayerOfferUnavailableReasonNames; пусто, если продлить можно. */
   unavailableReason?: PlayerOfferUnavailableReasonName | null;
+  /** С какого времени этот ПК забронирован другим гостем: продления дальше нет. */
+  reservedFromUtc?: IsoDateTime | null;
 }
 
 /**
@@ -8426,6 +8436,10 @@ export interface PlayerStartOffersDto {
   balance: MoneyDto;
   tariffs: PlayerTariffOfferDto[];
   packages: PlayerPackageOfferDto[];
+  /** С какого времени этот ПК забронирован другим гостем: времени длиннее в вариантах нет. */
+  reservedFromUtc?: IsoDateTime | null;
+  /** Начало своей брони, по которой игрок сейчас садится: придержанное под неё уже входит в Balance. */
+  ownReservationStartsAtUtc?: IsoDateTime | null;
 }
 
 /** Контракт: Players/PlayerOfferContracts.cs */
@@ -8582,6 +8596,8 @@ export interface PlayerVisitDto {
   grandTotalMinorUnits: number;
   currencyCode: string;
   hasReceipt: boolean;
+  /** Сидели по пакету: время оплачено заранее, и ноль в сумме значит не «бесплатно». */
+  byPackage?: boolean;
 }
 
 /**
@@ -9430,6 +9446,12 @@ export interface SeatStatusDto {
   sessionPauseReason?: SessionPauseReasonName | null;
   /** Худшая проблема здоровья ПК (DeviceHealthIssueNames): перегрев, отказывающий диск, мало места. Пусто — порядок. */
   healthIssue?: DeviceHealthIssueName | null;
+  /**
+   * Ближайшая подтверждённая бронь этого места (в пределах полусуток), ещё не ставшая сессией: по ней
+   * стойка видит, кого придётся пересадить, если посадить или продлить сейчас. Кассиру это не запрет.
+   */
+  nextReservationAtUtc?: IsoDateTime | null;
+  nextReservationName?: string | null;
 }
 
 /**

@@ -4884,7 +4884,7 @@
   "notify.player.reservation_confirmed.text": "{club}: your booking for {time} is confirmed. See you there.",
   "notify.player.reservation_rejected.subject": "The club declined your booking: {club}, {time}",
   "notify.player.reservation_rejected.text": "{club}: the booking for {time} will not happen. The money is back in your wallet. {reason}",
-  "notify.player.reservation_soon.subject": "Booking in an hour: {club}, {time}",
+  "notify.player.reservation_soon.subject": "Your booking is soon: {club}, {time}",
   "notify.player.reservation_soon.text": "{club}: see you at {time}.",
   "notify.player.review_replied.subject": "The club replied to your review",
   "notify.player.review_replied.text": "{club}: {reply}",

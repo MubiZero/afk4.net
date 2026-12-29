@@ -4,6 +4,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Devices;
+using AFK4.Platform.Api.Reservations;
+using AFK4.Shared.Contracts.Pos;
+using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Shared.Contracts.Install;
@@ -479,6 +482,217 @@ public class PlayerSelfSessionEndpointTests
             new PlayerSelfExtendRequest(30, Guid.NewGuid().ToString("N")));
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    // ── Брони этого места ─────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Бронь на это место с началом через <paramref name="startsInMinutes"/> минут. С
+    /// <paramref name="heldMinorUnits"/> под неё придержаны деньги, как у брони из приложения.
+    /// </summary>
+    private static async Task<Guid> BookSeatAsync(
+        PlatformApiFactory factory, SelfStartContext ctx, Guid seatId, Guid? playerAccountId,
+        int startsInMinutes, long heldMinorUnits = 0)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var now = DateTimeOffset.UtcNow;
+        var reservation = new ReservationEntity
+        {
+            ReservationId = Guid.NewGuid(),
+            OrganizationId = ctx.OrgId,
+            BranchId = ctx.BranchId,
+            PlayerAccountId = playerAccountId,
+            SeatId = seatId,
+            CustomerName = "Мадина С.",
+            StartsAtUtc = now.AddMinutes(startsInMinutes),
+            EndsAtUtc = now.AddMinutes(startsInMinutes + 60),
+            State = ReservationStateNames.Confirmed,
+            Source = ReservationSourceNames.Online,
+            CancelReason = string.Empty,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now,
+            EstimatedCostMinorUnits = heldMinorUnits > 0 ? heldMinorUnits : null,
+            CurrencyCode = heldMinorUnits > 0 ? "TJS" : null,
+            Version = 1
+        };
+        db.Reservations.Add(reservation);
+        if (heldMinorUnits > 0)
+        {
+            db.LedgerEntries.Add(ReservationHold.Create(reservation, heldMinorUnits, "TJS", now));
+        }
+
+        await db.SaveChangesAsync();
+        return reservation.ReservationId;
+    }
+
+    private static async Task<HttpResponseMessage> SelfStartAsync(
+        PlatformApiFactory factory, HttpClient client, SelfStartContext ctx, int minutes) =>
+        await client.PostAsJsonAsync("/api/me/sessions/start",
+            new PlayerSelfStartRequest(
+                await SeatingCodeAsync(factory, ctx), ctx.TariffRuleVersionId, minutes, Guid.NewGuid().ToString("N")));
+
+    [Fact]
+    public async Task SelfStart_OnASeatBookedByAnotherGuest_OffersOnlyTimeUntilTheBooking()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 1_000_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        await BookSeatAsync(factory, ctx, ctx.SeatId, Guid.NewGuid(), startsInMinutes: 130);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            // Цены на телефоне берутся из тарифа: версия без самого тарифа в список не попадает.
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var version = await db.TariffVersions.SingleAsync(candidate => candidate.BranchId == ctx.BranchId);
+            db.Tariffs.Add(new TariffEntity
+            {
+                TariffId = version.TariffId,
+                OrganizationId = ctx.OrgId,
+                BranchId = ctx.BranchId,
+                Name = "Standard",
+                CreatedAtUtc = Now
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var offers = await client.GetFromJsonAsync<PlayerStartOffersDto>(
+            $"/api/me/this-pc/start-offers?seatingCode={await SeatingCodeAsync(factory, ctx)}");
+        var tooLong = await SelfStartAsync(factory, client, ctx, 180);
+        var fits = await SelfStartAsync(factory, client, ctx, 120);
+
+        Assert.NotNull(offers!.ReservedFromUtc);
+        Assert.Equal([60, 120], offers.Tariffs.SelectMany(tariff => tariff.Options).Select(option => option.Minutes));
+        Assert.Equal(HttpStatusCode.Conflict, tooLong.StatusCode);
+        Assert.Contains("seat_reserved", await tooLong.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, fits.StatusCode);
+    }
+
+    [Fact]
+    public async Task SelfStart_TenMinutesBeforeAnotherGuestsBooking_IsRefused_AndChargesNothing()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 100_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        await BookSeatAsync(factory, ctx, ctx.SeatId, playerAccountId: null, startsInMinutes: 10);
+
+        var response = await SelfStartAsync(factory, client, ctx, 60);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("seat_reserved", await response.Content.ReadAsStringAsync());
+        Assert.Equal(100_000, await WalletBalanceAsync(factory, ctx.PlayerId));
+    }
+
+    [Fact]
+    public async Task SelfExtend_IntoAnotherGuestsBooking_IsRefused_AndNotOffered()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 1_000_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var sessionId = await StartHourSessionAsync(factory, client, ctx);
+        // Сессия кончится через час; бронь через 100 минут оставляет место только «+30».
+        await BookSeatAsync(factory, ctx, ctx.SeatId, Guid.NewGuid(), startsInMinutes: 100);
+
+        var offers = await client.GetFromJsonAsync<PlayerExtendOffersDto>($"/api/me/sessions/{sessionId}/extend-offers");
+        var tooLong = await client.PostAsJsonAsync($"/api/me/sessions/{sessionId}/extend",
+            new PlayerSelfExtendRequest(60, Guid.NewGuid().ToString("N")));
+        var fits = await client.PostAsJsonAsync($"/api/me/sessions/{sessionId}/extend",
+            new PlayerSelfExtendRequest(30, Guid.NewGuid().ToString("N")));
+        var after = await client.GetFromJsonAsync<PlayerExtendOffersDto>($"/api/me/sessions/{sessionId}/extend-offers");
+
+        Assert.Equal([30], offers!.Options.Select(option => option.Minutes));
+        Assert.Equal(HttpStatusCode.Conflict, tooLong.StatusCode);
+        Assert.Contains("seat_reserved", await tooLong.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, fits.StatusCode);
+        Assert.Empty(after!.Options);
+        Assert.Equal(PlayerOfferUnavailableReasonNames.SeatReserved, after.UnavailableReason);
+    }
+
+    /// <summary>
+    /// Пришёл по своей брони раньше и сел сам: придержанное идёт в оплату, бронь становится «пришёл» и
+    /// переезжает на тот ПК, за который сели. Неявкой она уже не станет.
+    /// </summary>
+    [Fact]
+    public async Task SelfStart_WithOwnBooking_PaysWithTheHeldMoney_AndSeatsTheBooking()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 100_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var reservationId = await BookSeatAsync(
+            factory, ctx, Guid.NewGuid(), ctx.PlayerId, startsInMinutes: 15, heldMinorUnits: 60_000);
+
+        var offers = await client.GetFromJsonAsync<PlayerStartOffersDto>(
+            $"/api/me/this-pc/start-offers?seatingCode={await SeatingCodeAsync(factory, ctx)}");
+        var response = await SelfStartAsync(factory, client, ctx, 60);
+
+        Assert.Equal(100_000, offers!.Balance.MinorUnits);
+        Assert.NotNull(offers.OwnReservationStartsAtUtc);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(40_000, await WalletBalanceAsync(factory, ctx.PlayerId));
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var reservation = await db.Reservations.SingleAsync(candidate => candidate.ReservationId == reservationId);
+        var session = await db.Sessions.SingleAsync(candidate => candidate.PlayerAccountId == ctx.PlayerId);
+        Assert.Equal(ReservationStateNames.Seated, reservation.State);
+        Assert.Equal(session.SessionId, reservation.StartedSessionId);
+        Assert.Equal(ctx.SeatId, reservation.SeatId);
+        Assert.Equal(SessionOriginNames.Reservation, session.Origin);
+    }
+
+    /// <summary>Начал с телефона — ПК впускает его сам: встать и продлить можно, не набирая ПИН-код.</summary>
+    [Fact]
+    public async Task SelfStart_FromThePhone_AsksThePcToSignThePlayerIn()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 100_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var request = new PlayerSelfStartRequest(
+            await SeatingCodeAsync(factory, ctx), ctx.TariffRuleVersionId, 60, Guid.NewGuid().ToString("N"));
+
+        (await client.PostAsJsonAsync("/api/me/sessions/start", request)).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/me/sessions/start", request)).EnsureSuccessStatusCode();
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var claim = await db.PlayerSignInClaims.SingleAsync(candidate => candidate.DeviceId == ctx.DeviceId);
+        Assert.Equal(ctx.PlayerId, claim.PlayerAccountId);
+    }
+
+    /// <summary>Вопрос «Закончить сессию?» не обещает свободное место, когда за бар не заплачено.</summary>
+    [Fact]
+    public async Task EndQuote_WithAnUnpaidBarOrder_SaysItWaitsForTheCounter()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 100_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var sessionId = await StartHourSessionAsync(factory, client, ctx);
+        var paid = await client.GetFromJsonAsync<PlayerEndQuoteDto>($"/api/me/sessions/{sessionId}/end-quote");
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            db.PosSales.Add(new PosSaleEntity
+            {
+                PosSaleId = Guid.NewGuid(),
+                OrganizationId = ctx.OrgId,
+                BranchId = ctx.BranchId,
+                SessionId = sessionId,
+                State = PosSaleStateNames.PendingPayment,
+                CurrencyCode = "TJS",
+                TotalMinorUnits = 1_500,
+                CreatedAtUtc = DateTimeOffset.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var unpaid = await client.GetFromJsonAsync<PlayerEndQuoteDto>($"/api/me/sessions/{sessionId}/end-quote");
+
+        Assert.False(paid!.AwaitingCheckout);
+        Assert.True(unpaid!.AwaitingCheckout);
     }
 
     // ── Игрок сам встаёт из-за ПК ─────────────────────────────────────────────────────────

@@ -86,7 +86,8 @@ public sealed class PlayerReminderRunnerTests
         PlatformDbContext dbContext,
         DateTimeOffset startsAtUtc,
         string state = ReservationStateNames.Confirmed,
-        Guid? playerAccountId = null)
+        Guid? playerAccountId = null,
+        DateTimeOffset? createdAtUtc = null)
     {
         dbContext.Reservations.Add(new ReservationEntity
         {
@@ -101,7 +102,7 @@ public sealed class PlayerReminderRunnerTests
             State = state,
             Source = "player_app",
             CreatedByStaffUserId = Guid.NewGuid(),
-            CreatedAtUtc = Now,
+            CreatedAtUtc = createdAtUtc ?? Now.AddDays(-1),
             UpdatedAtUtc = Now,
         });
         dbContext.SaveChanges();
@@ -230,6 +231,32 @@ public sealed class PlayerReminderRunnerTests
     {
         using var dbContext = NewContext();
         AddReservation(dbContext, Now.AddDays(1));
+        var (runner, sent) = Build(dbContext);
+
+        await runner.RunAsync(CancellationToken.None);
+
+        Assert.Empty(sent.Requests);
+    }
+
+    /// Бронь уже началась — «скоро ваша бронь» про неё неправда.
+    [Fact]
+    public async Task Run_ReservationAlreadyStarted_StaysQuiet()
+    {
+        using var dbContext = NewContext();
+        AddReservation(dbContext, Now.AddMinutes(-5));
+        var (runner, sent) = Build(dbContext);
+
+        await runner.RunAsync(CancellationToken.None);
+
+        Assert.Empty(sent.Requests);
+    }
+
+    /// Только что забронировал на ближайшие минуты — напоминать ему об этом не о чем.
+    [Fact]
+    public async Task Run_ReservationMadeLessThanAnHourAhead_StaysQuiet()
+    {
+        using var dbContext = NewContext();
+        AddReservation(dbContext, Now.AddMinutes(18), createdAtUtc: Now.AddMinutes(-2));
         var (runner, sent) = Build(dbContext);
 
         await runner.RunAsync(CancellationToken.None);
