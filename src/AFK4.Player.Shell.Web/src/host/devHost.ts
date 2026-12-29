@@ -235,7 +235,7 @@ export function installDevHost(): DevHostControl {
   // Начало и оплата идущей сессии: из них считаются «Сыграно», возврат и чек. Сценарий «уже играет»
   // открывается с сорока сыгранными минутами, начатая здесь же сессия — с нуля.
   let startedAtMs = Date.now() - SCENARIO_PLAYED_MINUTES * 60_000;
-  let fromPackage = false;
+  let packageMinutes = 0;
   let ended: DevEnded | null = null;
   let launched: LaunchedAppDto[] = devScenarioState('session')?.launchedApps ?? [];
   let expiry: number | undefined;
@@ -255,14 +255,16 @@ export function installDevHost(): DevHostControl {
   const settle = (): DevEnded => {
     const endedAtMs = Date.now();
     const billedMinutes = Math.max(1, Math.ceil((Math.min(endedAtMs, sessionEndsAtMs) - startedAtMs) / 60_000));
-    const unused = Math.max(0, Math.round((sessionEndsAtMs - startedAtMs) / 60_000) - billedMinutes);
+    const total = Math.round((sessionEndsAtMs - startedAtMs) / 60_000);
+    // Сначала тратятся минуты пакета, деньгами — только то, что сверх них (продление).
+    const charge = devPrice(Math.max(0, billedMinutes - packageMinutes));
     return {
       startedAtMs,
       endedAtMs,
       billedMinutes,
-      charge: fromPackage ? 0 : devPrice(billedMinutes),
-      refund: fromPackage ? 0 : devPrice(unused + billedMinutes) - devPrice(billedMinutes),
-      packageMinutesReturned: fromPackage ? unused : 0
+      charge,
+      refund: devPrice(Math.max(0, total - packageMinutes)) - charge,
+      packageMinutesReturned: Math.max(0, packageMinutes - billedMinutes)
     };
   };
   const moveTo = (next: DevScenario) => {
@@ -274,7 +276,7 @@ export function installDevHost(): DevHostControl {
 
   const beginSession = (minutes: number, paidByPackage: boolean) => {
     startedAtMs = Date.now();
-    fromPackage = paidByPackage;
+    packageMinutes = paidByPackage ? minutes : 0;
     sessionEndsAtMs = startedAtMs + minutes * 60_000;
     launched = [];
     moveTo('session');
@@ -382,7 +384,7 @@ export function installDevHost(): DevHostControl {
       // Сценарий — всегда «с чистого места»: сессия идёт с полным временем, а вход игрока — только у сессии.
       sessionEndsAtMs = Date.now() + (DEFAULT_SESSION_MINUTES[next] ?? 0) * 60_000;
       startedAtMs = Date.now() - SCENARIO_PLAYED_MINUTES * 60_000;
-      fromPackage = false;
+      packageMinutes = 0;
       launched = devScenarioState('session')?.launchedApps ?? [];
       const wantsSignIn = next in DEFAULT_SESSION_MINUTES;
       if (auth.signedIn !== wantsSignIn) setAuth(wantsSignIn ? ALISHER : SIGNED_OUT);
@@ -446,7 +448,7 @@ function installDevApi(session: DevSessionControl): void {
     if (url.pathname.startsWith('/api/me/visits/') && url.pathname.endsWith('/receipt')) {
       const visit = session.ended();
       const posTotal = devOrders
-        .filter((order) => order.status !== ShopOrderStatusNames.Cancelled)
+        .filter((order) => order.status !== ShopOrderStatusNames.Cancelled && Date.parse(order.placedAtUtc) >= visit.startedAtMs)
         .reduce((sum, order) => sum + order.total.minorUnits, 0);
       return json({
         receiptNumber: 'S-000142', createdAtUtc: new Date(visit.endedAtMs).toISOString(),

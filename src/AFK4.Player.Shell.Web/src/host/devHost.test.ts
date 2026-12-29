@@ -48,4 +48,30 @@ describe('учебная сессия', () => {
       window.history.replaceState(null, '', '/');
     }
   });
+
+  it('пакет и продление деньгами: часы вернулись в пакет, деньги на баланс, чужой заказ не в чеке', async () => {
+    const realFetch = window.fetch;
+    window.history.replaceState(null, '', '/?scenario=approach');
+    installDevHost();
+    try {
+      const get = async (path: string, init?: RequestInit) => (await window.fetch(path, init)).json() as Promise<Record<string, any>>;
+      await get('/api/me/shop/orders', { method: 'POST', body: JSON.stringify({ lines: [{ productId: '00000000-0000-4000-8000-000000000301', quantity: 1 }] }) });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await get('/api/me/sessions/start', { method: 'POST', body: JSON.stringify({ tariffRuleVersionId: '00000000-0000-4000-8000-000000000101', durationMinutes: 60, playerPackageId: '00000000-0000-4000-8000-000000000201' }) });
+      await new Promise((resolve) => setTimeout(resolve, 700));
+
+      const sessionPath = '/api/me/sessions/00000000-0000-4000-8000-000000000010';
+      await get(`${sessionPath}/extend`, { method: 'POST', body: JSON.stringify({ additionalMinutes: 30 }) });
+      const quote = await get(`${sessionPath}/end-quote`);
+      expect(quote.packageMinutesReturned).toBe(59);
+      expect(quote.refund.minorUnits).toBe(500);
+      const receipt = await get('/api/me/visits/00000000-0000-4000-8000-000000000010/receipt');
+      expect(receipt.timeChargeMinorUnits).toBe(0);
+      expect(receipt.posTotalMinorUnits).toBe(0);
+    } finally {
+      window.fetch = realFetch;
+      delete (window as { chrome?: unknown }).chrome;
+      window.history.replaceState(null, '', '/');
+    }
+  });
 });
