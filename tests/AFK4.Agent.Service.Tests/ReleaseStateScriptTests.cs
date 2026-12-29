@@ -173,6 +173,12 @@ public sealed class ReleaseStateScriptTests : IDisposable
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
+        // Из git-хука тест получает GIT_DIR настоящего репозитория, и «origin» здесь стал бы настоящим.
+        foreach (var name in start.Environment.Keys.Where(name => name.StartsWith("GIT_", StringComparison.OrdinalIgnoreCase)).ToArray())
+        {
+            start.Environment.Remove(name);
+        }
+
         foreach (var (name, value) in environment)
         {
             start.Environment[name] = value;
