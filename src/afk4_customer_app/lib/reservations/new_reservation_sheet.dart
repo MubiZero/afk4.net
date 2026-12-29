@@ -328,7 +328,9 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
     return [
       const SizedBox(height: Space.s2),
       Text(
-        hours == null ? l.customerReservationsClubClosedDay : l.customerReservationsClubHours(hours),
+        hours == null
+            ? l.customerReservationsClubClosedDay
+            : l.customerReservationsClubHours(hours),
         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
       ),
     ];
@@ -402,17 +404,18 @@ class _NewReservationSheetState extends State<NewReservationSheet> {
         // её нечем.
         // Без счёта в клубе прайс не спрашивается (он идёт по профилю), и пустой список не значит,
         // что клуб его не выложил.
-        if (widget.accountOpen) TariffPicker(
-          tariffs: _tariffs,
-          selectedId: _tariffId,
-          quote: _quote,
-          quoting: _quoting,
-          problem: _priceProblem,
-          onSelected: (id) {
-            setState(() => _tariffId = id);
-            _refreshQuote();
-          },
-        ),
+        if (widget.accountOpen)
+          TariffPicker(
+            tariffs: _tariffs,
+            selectedId: _tariffId,
+            quote: _quote,
+            quoting: _quoting,
+            problem: _priceProblem,
+            onSelected: (id) {
+              setState(() => _tariffId = id);
+              _refreshQuote();
+            },
+          ),
         const SizedBox(height: Space.s3),
         Text(
           _seats > 1 ? l.customerReservationsGroupSeatNote : l.customerReservationsSeatNote,

@@ -1,3 +1,4 @@
+using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Reports;
@@ -216,5 +217,20 @@ public sealed class ReportCsvExporterTests
         Assert.Contains("Пополнение", csv);
     }
 
-    
+    // Каждый код журнала уходит в выгрузку словами, на всех трёх языках; старые записи тоже.
+    [Theory]
+    [InlineData("ru")]
+    [InlineData("en")]
+    [InlineData("tg")]
+    public void AuditAction_NamesEveryServerActionAndTheLegacySpellings(string locale)
+    {
+        var context = new ReportCsvContext(locale, TimeZoneInfo.Utc, new Dictionary<Guid, string>(), new Dictionary<Guid, string>());
+        var codes = typeof(AuditActionNames).GetFields()
+            .Where(field => field.IsLiteral)
+            .Select(field => (string)field.GetRawConstantValue()!)
+            .Concat(["pos.sale.create", "pos.sale.refund", "pos.sale.void", "session.start", "session.extend", "session.end", "identity.staff.create"]);
+
+        Assert.Equal([], codes.Where(code => context.AuditAction(code) == code || context.AuditAction(code).StartsWith("audit.", StringComparison.Ordinal)).ToArray());
+        Assert.Equal("что-то.новое", context.AuditAction("что-то.новое"));
+    }
 }

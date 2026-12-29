@@ -135,13 +135,9 @@ void main() {
         home: PcSignInScreen(api: _api(http), branchId: 'b1'),
       ),
     );
-    void scan() => tester
-        .widget<MobileScanner>(find.byType(MobileScanner))
-        .onDetect!(
-          const BarcodeCapture(
-            barcodes: [Barcode(rawValue: 'https://afk4.net/s/482913')],
-          ),
-        );
+    void scan() => tester.widget<MobileScanner>(find.byType(MobileScanner)).onDetect!(
+      const BarcodeCapture(barcodes: [Barcode(rawValue: 'https://afk4.net/s/482913')]),
+    );
 
     scan();
     await tester.pumpAndSettle();
@@ -163,10 +159,7 @@ void main() {
         theme: AppTheme.light(),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: appSupportedLocales,
-        home: PcSignInScreen(
-          api: _api(FakeHttpClient((_) => ('{}', 500))),
-          enableCamera: false,
-        ),
+        home: PcSignInScreen(api: _api(FakeHttpClient((_) => ('{}', 500))), enableCamera: false),
       ),
     );
 

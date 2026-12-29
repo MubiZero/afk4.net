@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using AFK4.Localization;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Platform.Analytics;
@@ -13,7 +12,7 @@ namespace AFK4.Platform.Api.Reports;
 /// Всё, чтобы файл отчёта читал человек: язык из общего каталога, время филиала, имена вместо
 /// идентификаторов.
 /// </summary>
-public sealed partial class ReportCsvContext(
+public sealed class ReportCsvContext(
     string locale,
     TimeZoneInfo timeZone,
     IReadOnlyDictionary<Guid, string> staffNames,
@@ -22,8 +21,26 @@ public sealed partial class ReportCsvContext(
     private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Catalogs =
         LocalizationService.ReadEmbeddedCatalogs();
 
-    // Подписи действий — тот же словарь, что читает Панель (packages/i18n/src/auditActionLabels.ts).
-    private static readonly IReadOnlyDictionary<string, string> AuditActionKeys = ReadAuditActionKeys();
+    private const string AuditActionPrefix = "audit.action.";
+
+    // Подписи действий лежат в общем словаре под audit.action.<код>, оттуда же их берёт Панель.
+    private static readonly IReadOnlyDictionary<string, string> AuditActionKeys = Catalogs[Locales.Default].Keys
+        .Where(key => key.StartsWith(AuditActionPrefix, StringComparison.Ordinal))
+        .ToDictionary(key => key[AuditActionPrefix.Length..], key => key, StringComparer.OrdinalIgnoreCase);
+
+    // Прежние написания тех же действий: они остались в старых записях журнала
+    // (LEGACY_ACTION_CODES в packages/i18n/src/auditActionLabels.ts).
+    private static readonly IReadOnlyDictionary<string, string> LegacyAuditActions =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["pos.sale.create"] = "pos.sales.create",
+            ["pos.sale.refund"] = "pos.sales.refund",
+            ["pos.sale.void"] = "pos.sales.void",
+            ["session.start"] = "sessions.start",
+            ["session.extend"] = "sessions.extend",
+            ["session.end"] = "sessions.end",
+            ["identity.staff.create"] = "identity.staff.invite.create"
+        };
 
     public static async Task<ReportCsvContext> LoadAsync(
         PlatformDbContext dbContext, Guid organizationId, Guid branchId, string? locale, CancellationToken cancellationToken)
@@ -107,34 +124,7 @@ public sealed partial class ReportCsvContext(
         };
     }
 
-    // Незнакомый код — хотя бы его группа, как auditActionLabel в Панели.
-    public string AuditAction(string action)
-    {
-        if (AuditActionKeys.TryGetValue(action, out var key))
-        {
-            return T(key);
-        }
-
-        bool Has(string part) => action.Contains(part, StringComparison.OrdinalIgnoreCase);
-        return T(Has("pos") ? "op.helper.audit.opPos"
-            : Has("session") ? "op.helper.audit.opSession"
-            : Has("reservation") ? "op.helper.audit.opReservation"
-            : Has("device") ? "op.helper.audit.opDevice"
-            : Has("shift") ? "op.helper.audit.opShift"
-            : Has("identity") || Has("staff") ? "op.helper.audit.opStaff"
-            : Has("update") ? "op.helper.audit.opUpdate"
-            : "op.helper.audit.opPlatform");
-    }
-
-    private static IReadOnlyDictionary<string, string> ReadAuditActionKeys()
-    {
-        using var stream = typeof(ReportCsvContext).Assembly.GetManifestResourceStream("AFK4.Platform.Api.auditActionLabels.ts")
-            ?? throw new InvalidOperationException("Embedded audit action labels were not found.");
-        using var reader = new StreamReader(stream);
-        return AuditActionLine().Matches(reader.ReadToEnd())
-            .ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value, StringComparer.OrdinalIgnoreCase);
-    }
-
-    [GeneratedRegex(@"^\s*'([^']+)':\s*'([^']+)',", RegexOptions.Multiline)]
-    private static partial Regex AuditActionLine();
+    // Незнакомый код пишется как есть, как и в Панели: выдуманная подпись выглядела бы ответом.
+    public string AuditAction(string action) =>
+        AuditActionKeys.TryGetValue(LegacyAuditActions.GetValueOrDefault(action, action), out var key) ? T(key) : action;
 }

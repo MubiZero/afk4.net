@@ -176,8 +176,10 @@ class _NewPersonHttp extends _FakeHttp {
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     paths.add('${request.method} ${request.url.path}');
     final body = switch ((request.method, request.url.path)) {
-      (_, '/api/public/register/confirm') =>
-        _sessionJson.replaceFirst('"Иван"', '"","profileCompleted":false'),
+      (_, '/api/public/register/confirm') => _sessionJson.replaceFirst(
+        '"Иван"',
+        '"","profileCompleted":false',
+      ),
       ('PATCH', '/api/me') =>
         '{"platformPersonId":"pp1","phoneNumber":"+992900000000","displayName":"Иван",'
             '"preferredLocale":"ru","phoneVerified":true,"pinSet":false,"networkBanned":false}',
@@ -353,11 +355,7 @@ void main() {
   testWidgets('после имени выбор клуба не мелькает у вошедшего ради клуба', (tester) async {
     final store = _SlowSessionStore();
     await tester.pumpWidget(
-      buildApp(
-        httpClient: _NewPersonHttp(),
-        clubs: const [_cyberx, _arena],
-        sessionStore: store,
-      ),
+      buildApp(httpClient: _NewPersonHttp(), clubs: const [_cyberx, _arena], sessionStore: store),
     );
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Посмотреть клубы'));
@@ -381,9 +379,7 @@ void main() {
   });
 
   testWidgets('новый гость входит ради клуба: после имени открывается он', (tester) async {
-    await tester.pumpWidget(
-      buildApp(httpClient: _NewPersonHttp(), clubs: const [_cyberx, _arena]),
-    );
+    await tester.pumpWidget(buildApp(httpClient: _NewPersonHttp(), clubs: const [_cyberx, _arena]));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Посмотреть клубы'));
     await tester.tap(find.text('Посмотреть клубы'));

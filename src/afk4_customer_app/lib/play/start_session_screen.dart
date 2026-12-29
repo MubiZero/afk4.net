@@ -210,11 +210,8 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
     final l = L.of(context);
     final outcome = await showAppSheet<TopUpOutcome>(
       context,
-      (_) => TopUpSheet(
-        api: widget.api,
-        currencyCode: _here!.balance.currencyCode,
-        intents: const [],
-      ),
+      (_) =>
+          TopUpSheet(api: widget.api, currencyCode: _here!.balance.currencyCode, intents: const []),
     );
     if (outcome == null || !mounted) return;
     showToast(context, topUpOutcomeText(l, outcome));
@@ -367,10 +364,7 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
           // За каким ПК садишься — крупно и первым: деньги спишутся именно за него, и ошибку
           // монитором надо увидеть до нажатия, а не после.
           if (_here case final here?) ...[
-            Text(
-              [?here.seatLabel, ?here.zoneName].join(' · '),
-              style: theme.textTheme.titleLarge,
-            ),
+            Text([?here.seatLabel, ?here.zoneName].join(' · '), style: theme.textTheme.titleLarge),
             Text(
               '${l.customerDashboardBalance}: ${here.balance.format(context.languageCode)}',
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -528,19 +522,16 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
             : _tariffId == null
             ? l.customerPlayPickTariff
             : l.customerPlayErrFunds,
-        primary: AppAction(
-          switch ((_starting, package, chosen)) {
-            (true, _, _) => l.customerPlayStarting,
-            (_, _?, _) =>
-              seat == null ? l.customerPlayConfirmPackage : l.customerPlayConfirmPackageAt(seat),
-            (_, _, final ready?) =>
-              seat == null
-                  ? l.customerPlayConfirm(ready.amount.format(locale))
-                  : l.customerPlayConfirmAt(seat, ready.amount.format(locale)),
-            _ => l.customerPlayTitle,
-          },
-          _starting || (package == null && chosen == null) ? null : _start,
-        ),
+        primary: AppAction(switch ((_starting, package, chosen)) {
+          (true, _, _) => l.customerPlayStarting,
+          (_, _?, _) =>
+            seat == null ? l.customerPlayConfirmPackage : l.customerPlayConfirmPackageAt(seat),
+          (_, _, final ready?) =>
+            seat == null
+                ? l.customerPlayConfirm(ready.amount.format(locale))
+                : l.customerPlayConfirmAt(seat, ready.amount.format(locale)),
+          _ => l.customerPlayTitle,
+        }, _starting || (package == null && chosen == null) ? null : _start),
         secondary: widget.canTopUp && short
             ? AppAction(l.customerWalletTopUp, _starting ? null : _topUp)
             : null,

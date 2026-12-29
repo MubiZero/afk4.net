@@ -80,6 +80,11 @@ public sealed class ShiftDiscrepancyHookTests
     private static async Task<Guid> SeedManagerAsync(PlatformDbContext db)
     {
         var managerId = Guid.NewGuid();
+        db.StaffUsers.Add(new StaffUserEntity
+        {
+            StaffUserId = managerId, OrganizationId = TestIds.OrganizationId, UserName = "manager", DisplayName = "Manager",
+            PasswordHash = "hash", IsActive = true, CreatedAtUtc = DateTimeOffset.UtcNow
+        });
         db.StaffRoleAssignments.Add(new StaffRoleAssignmentEntity
         {
             StaffRoleAssignmentId = Guid.NewGuid(), StaffUserId = managerId,

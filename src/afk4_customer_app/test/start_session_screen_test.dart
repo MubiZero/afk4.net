@@ -228,7 +228,9 @@ void main() {
     expect(find.text('5 ч'), findsNothing);
   });
 
-  testWidgets('отвергнутый при загрузке код возвращает на ввод, а не предлагает повтор', (tester) async {
+  testWidgets('отвергнутый при загрузке код возвращает на ввод, а не предлагает повтор', (
+    tester,
+  ) async {
     final http = _serve(
       seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
       offersError: ('{"error":"seating_code_invalid"}', 400),
@@ -306,7 +308,9 @@ void main() {
 
   // Код не подошёл — это не общий сбой: он истёк, набран с чужого экрана или с опечаткой, и
   // человеку надо сказать, куда смотреть.
-  testWidgets('код, протухший пока выбирали, возвращает на ввод, а не оставляет тупик', (tester) async {
+  testWidgets('код, протухший пока выбирали, возвращает на ввод, а не оставляет тупик', (
+    tester,
+  ) async {
     final http = _serve(
       seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
       start: ('{"error":"seating_code_invalid"}', 400),
@@ -322,7 +326,9 @@ void main() {
   });
 
   testWidgets('до списания видно, за какой ПК и в каком зале садишься, и баланс', (tester) async {
-    final http = _serve(seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]));
+    final http = _serve(
+      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+    );
     await tester.pumpWidget(harness(http));
     await open(tester);
 

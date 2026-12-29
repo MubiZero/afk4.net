@@ -594,7 +594,9 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('сессию за наличные у стойки приложение не предлагает продлить самому', (tester) async {
+  testWidgets('сессию за наличные у стойки приложение не предлагает продлить самому', (
+    tester,
+  ) async {
     final session = {
       ..._fixedSession(remainingSeconds: 1800),
       'extendUnavailableReason': 'not_prepaid',
@@ -607,7 +609,9 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('перед уходом из сессии без списания вперёд не обещают возврат на баланс', (tester) async {
+  testWidgets('перед уходом из сессии без списания вперёд не обещают возврат на баланс', (
+    tester,
+  ) async {
     final http = FakeHttpClient(
       (request) => switch (request.url.path) {
         '/api/me/dashboard' => (_dashboardJson(session: _openSession()), 200),

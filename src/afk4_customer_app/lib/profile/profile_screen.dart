@@ -682,10 +682,7 @@ class _NameSheetState extends State<_NameSheet> {
           onSubmitted: (_) => _save(),
         ),
       ],
-      actions: ActionStack(
-        error: _error,
-        primary: AppAction(l.commonSave, _saving ? null : _save),
-      ),
+      actions: ActionStack(error: _error, primary: AppAction(l.commonSave, _saving ? null : _save)),
     );
   }
 }

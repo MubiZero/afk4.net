@@ -110,6 +110,21 @@ public sealed class EfShiftServiceSignOffTests
     }
 
     [Fact]
+    public async Task Close_OverTolerance_SignOffByDismissedManager_Rejected()
+    {
+        await using var db = CreateDbContext();
+        await SeedOpenShiftAsync(db);
+        await SeedRoleAsync(db, Manager, OrganizationRoleNames.BranchManager, isActive: false);
+        var service = new EfShiftService(db, new FixedTimeProvider(Now));
+
+        var result = await service.CloseShiftAsync(
+            ShiftId, Closer, CloseRequest(counted: 40000, signOff: Manager), CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ShiftStateNames.Open, (await db.Shifts.SingleAsync()).State);
+    }
+
+    [Fact]
     public async Task Close_OverTolerance_BranchToleranceOverride_AllowsWithoutSignOff()
     {
         await using var db = CreateDbContext();
@@ -160,8 +175,13 @@ public sealed class EfShiftServiceSignOffTests
         await db.SaveChangesAsync();
     }
 
-    private static async Task SeedRoleAsync(PlatformDbContext db, Guid staffUserId, string role)
+    private static async Task SeedRoleAsync(PlatformDbContext db, Guid staffUserId, string role, bool isActive = true)
     {
+        db.StaffUsers.Add(new StaffUserEntity
+        {
+            StaffUserId = staffUserId, OrganizationId = TestIds.OrganizationId, UserName = staffUserId.ToString("N"),
+            DisplayName = "Подписант", PasswordHash = "hash", IsActive = isActive, CreatedAtUtc = Now
+        });
         db.StaffRoleAssignments.Add(new StaffRoleAssignmentEntity
         {
             StaffRoleAssignmentId = Guid.NewGuid(),

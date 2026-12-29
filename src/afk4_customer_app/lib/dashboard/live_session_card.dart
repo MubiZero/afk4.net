@@ -74,8 +74,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
     final session = widget.session;
     final now = widget.clock();
     final fixed = session.mode == SessionDurationMode.fixed;
-    final canExtend =
-        fixed && widget.onExtend != null && session.extendUnavailableReason == null;
+    final canExtend = fixed && widget.onExtend != null && session.extendUnavailableReason == null;
 
     final remaining = fixed
         ? projectRemainingSeconds(session.remainingSeconds ?? 0, widget.fetchedAt, now: now)
@@ -221,9 +220,7 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
                   ),
                 ),
               ),
-            if (canExtend ||
-                widget.onOrder != null ||
-                widget.onEnd != null) ...[
+            if (canExtend || widget.onOrder != null || widget.onEnd != null) ...[
               const SizedBox(height: Space.s4),
               ActionStack(
                 primary: canExtend

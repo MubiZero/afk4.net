@@ -4840,7 +4840,7 @@
   "notify.invoice.due_soon.text": "Здравствуйте, {displayName}. Напоминаем: счёт №{invoiceNumber} на сумму {amount} для клуба «{organizationName}» нужно оплатить до {dueDate}.",
   "notify.invoice.due_soon.html": "<p>Здравствуйте, {displayName}.</p><p>Напоминаем: счёт <strong>№{invoiceNumber}</strong> на сумму <strong>{amount}</strong> для клуба «{organizationName}» нужно оплатить до {dueDate}.</p>",
   "notify.invoice.issued.subject": "Счёт №{invoiceNumber} на {amount}, оплатить до {dueDate}",
-  "notify.invoice.issued.text": "Здравствуйте, {displayName}. Для клуба «{organizationName}» выставлен счёт №{invoiceNumber} на сумму {amount}. Срок оплаты: до {dueDate}.",
+  "notify.invoice.issued.text": "Здравствуйте, {displayName}. Для клуба «{organizationName}» выставлен счёт №{invoiceNumber} на сумму {amount}, срок оплаты: до {dueDate}.",
   "notify.invoice.issued.html": "<p>Здравствуйте, {displayName}.</p><p>Для клуба «{organizationName}» выставлен счёт <strong>№{invoiceNumber}</strong> на сумму <strong>{amount}</strong>.</p><p>Срок оплаты: до {dueDate}.</p>",
   "notify.invoice.overdue.subject": "Счёт №{invoiceNumber} просрочен: {amount}",
   "notify.invoice.overdue.text": "Здравствуйте, {displayName}. Счёт №{invoiceNumber} на сумму {amount} для клуба «{organizationName}» просрочен на {daysOverdue} дн. (срок оплаты был до {dueDate}). Пожалуйста, оплатите его, чтобы избежать приостановки обслуживания.",

@@ -61,7 +61,8 @@ public sealed class OrganizationOwnerInviteEmailEndpointTests
 
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        var row = await db.NotificationOutbox.SingleAsync(r => r.TemplateKey == NotificationTemplateKeys.OrganizationOwnerInvite);
+        var row = await db.NotificationOutbox.SingleAsync(r =>
+            r.TemplateKey == NotificationTemplateKeys.OrganizationOwnerInvite && r.RecipientAddress == "newowner@club.example");
         Assert.Contains(invite!.Code, row.BodyText, StringComparison.Ordinal);
     }
 
@@ -76,11 +77,13 @@ public sealed class OrganizationOwnerInviteEmailEndpointTests
         var response = await client.PostAsJsonAsync(
             $"/api/platform/organizations/{organizationId:D}/organization-owner-invitations",
             new CreateOrganizationOwnerInviteRequest(branchId, "newowner", "New Owner", null));
+        var invite = await response.Content.ReadFromJsonAsync<OrganizationOwnerInviteDto>();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-        Assert.Equal(0, await db.NotificationOutbox.CountAsync(r => r.TemplateKey == NotificationTemplateKeys.OrganizationOwnerInvite));
+        // Письмо о самом клубе ушло ещё при его создании; у этого приглашения адреса нет.
+        Assert.DoesNotContain(await db.NotificationOutbox.ToListAsync(), row => row.BodyText.Contains(invite!.Code, StringComparison.Ordinal));
     }
 
     [Fact]

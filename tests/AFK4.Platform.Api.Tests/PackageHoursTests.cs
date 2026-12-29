@@ -287,7 +287,7 @@ public sealed class PackageHoursTests
 
         var described = await PackageHours.DescribeAsync(
             db, package.OrganizationId, package.BranchId,
-            [package.ToDto(new PackageRemainingSeconds(3600, 0))], Local(21, hour), CancellationToken.None);
+            [package.ToDto(new PackageRemainingSeconds(3600, 0), hours: null)], Local(21, hour), CancellationToken.None);
 
         var dto = Assert.Single(described);
         Assert.Equal(TenPm, dto.AppliesFromMinuteOfDay);

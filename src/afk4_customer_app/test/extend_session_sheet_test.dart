@@ -217,8 +217,12 @@ void main() {
     expect(find.byType(ExtendSessionSheet), findsNothing);
   });
 
-  testWidgets('когда продлевает администратор, про списание с баланса не говорится', (tester) async {
-    final http = _serve(offers: _offers(unavailableReason: 'not_prepaid', options: []));
+  testWidgets('когда продлевает администратор, про списание с баланса не говорится', (
+    tester,
+  ) async {
+    final http = _serve(
+      offers: _offers(unavailableReason: 'not_prepaid', options: []),
+    );
     await tester.pumpWidget(harness(PlayerApiClient(baseUrl: 'https://api', httpClient: http)));
     await openSheet(tester);
 
