@@ -750,13 +750,54 @@ public sealed class EfSessionCommandService(
         return result;
     }
 
-    public async Task<PowerRestore?> RestoreAfterPowerLossAsync(
-        Guid deviceId,
-        DateTimeOffset fromUtc,
-        DateTimeOffset toUtc,
-        CancellationToken cancellationToken)
+    public async Task<PowerRestore?> RestoreAfterPowerLossAsync(Guid powerLossId, CancellationToken cancellationToken)
     {
-        var lost = toUtc - fromUtc;
+        for (var attempt = 1; ; attempt++)
+        {
+            // Каждая попытка читает базу заново: прежде прочитанное мог изменить соперник.
+            dbContext.ChangeTracker.Clear();
+            try
+            {
+                return await RestoreOnceAsync(powerLossId, cancellationToken);
+            }
+            catch (Exception exception) when (attempt < SerializableTransaction.MaxAttempts
+                && (exception is DbUpdateConcurrencyException
+                    || RelationalFailureClassifier.IsSerializationFailure(exception)
+                    || RelationalFailureClassifier.IsUniqueViolation(exception)))
+            {
+                await RelationalFailureClassifier.BackoffBeforeRetryAsync(attempt, cancellationToken);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Пометка «обработано» и сдвиг конца сессии — одной транзакцией: не прошёл сдвиг — не осталось и пометки.
+    /// Уровень по умолчанию, а не Serializable: ПК клуба включаются разом, и серийные транзакции отменяли друг
+    /// друга. Двойной возврат не пускают маркер <c>Compensated</c> и версия сессии.
+    /// </summary>
+    private async Task<PowerRestore?> RestoreOnceAsync(Guid powerLossId, CancellationToken cancellationToken)
+    {
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        if (transaction is not null)
+        {
+            // Все сердцебиения берутся за одни и те же записи: второй ждёт здесь и видит запись уже помеченной,
+            // а не сталкивается с первым на сохранении.
+            var lockKey = $"power-loss:{powerLossId:N}";
+            await dbContext.Database.ExecuteSqlAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", cancellationToken);
+        }
+
+        var loss = await dbContext.DevicePowerLosses.SingleOrDefaultAsync(
+            candidate => candidate.DevicePowerLossId == powerLossId && !candidate.Compensated, cancellationToken);
+        if (loss is null)
+        {
+            return null;
+        }
+
+        var (deviceId, fromUtc, lost) = (loss.DeviceId, loss.FromUtc, loss.ToUtc - loss.FromUtc);
+        loss.Compensated = true;
         // Только фиксированное время, которое к отключению ещё не вышло: за открытый счёт гость платит за
         // прошедшее, а сессия, чьё время кончилось до отключения, ничего не потеряла.
         var session = await dbContext.Sessions.SingleOrDefaultAsync(
@@ -767,56 +808,50 @@ public sealed class EfSessionCommandService(
             cancellationToken);
         if (session is null || lost <= TimeSpan.Zero)
         {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            if (transaction is not null) await transaction.CommitAsync(cancellationToken);
             return null;
         }
 
         var paused = lost > PowerRestore.LongOutage;
         var returnedMinutes = (int)Math.Ceiling(lost.TotalMinutes);
+        var now = timeProvider.GetUtcNow();
         DeviceCommandDto? commandToNotify = null;
-        var result = await ExecuteVersionedMutationAsync(session.SessionId, async () =>
+        loss.SessionId = session.SessionId;
+        loss.ReturnedMinutes = returnedMinutes;
+        session.EndsAtUtc = session.EndsAtUtc!.Value + lost;
+        SessionDeadline.MovedLater(session, now);
+        session.UpdatedAtUtc = now;
+        session.Version += 1;
+
+        if (paused)
         {
-            var now = timeProvider.GetUtcNow();
-            session.EndsAtUtc = session.EndsAtUtc!.Value + lost;
-            SessionDeadline.MovedLater(session, now);
-            session.UpdatedAtUtc = now;
-            session.Version += 1;
-            var key = $"power:{deviceId:N}:{fromUtc.ToUnixTimeSeconds()}";
-
-            if (paused)
-            {
-                // ПК только что включился и заперт; на паузе он таким и останется, пока администратор не продолжит.
-                session.State = SessionStateNames.Paused;
-                session.PausedAtUtc = now;
-                session.PauseReason = SessionPauseReasonNames.Power;
-                AddEvent(session, "session-power-paused", SystemActorIds.AutoProtection, deviceId, now);
-                await dbContext.SaveChangesAsync(cancellationToken);
-                return SessionCommandServiceResult.Ok(CreateResponse(key, session, null, [], now));
-            }
-
+            // ПК только что включился и заперт; на паузе он таким и останется, пока администратор не продолжит.
+            session.State = SessionStateNames.Paused;
+            session.PausedAtUtc = now;
+            session.PauseReason = SessionPauseReasonNames.Power;
+            AddEvent(session, "session-power-paused", SystemActorIds.AutoProtection, deviceId, now);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        else
+        {
             var lease = await IssueNextLeaseAsync(session, now, cancellationToken);
             AddEvent(session, "session-power-restored", SystemActorIds.AutoProtection, deviceId, now);
             await dbContext.SaveChangesAsync(cancellationToken);
             // Unlock, а не обновление аренды: пока ПК был обесточен, автозащита могла уже запереть его по времени.
             // Свет не снимает блокировку администратора.
-            IReadOnlyList<DeviceCommandDto> commands = [];
             if (!await SessionLockHold.IsHeldByStaffAsync(dbContext, deviceId, session.SessionId, cancellationToken))
             {
                 commandToNotify = await deviceCommandDispatchService.EnqueueAsync(
                     deviceId,
                     new CreateDeviceCommandRequest(DeviceCommandTypeNames.Unlock, LeasePayload(session.SessionId, lease, "power-restored")),
                     cancellationToken);
-                commands = [commandToNotify];
             }
 
             await dbContext.SaveChangesAsync(cancellationToken);
-            return SessionCommandServiceResult.Ok(CreateResponse(key, session, lease, commands, now));
-        }, IsolationLevel.Serializable, cancellationToken);
-
-        if (!result.Succeeded)
-        {
-            return null;
         }
 
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
         if (commandToNotify is not null)
         {
             await deviceCommandDispatchService.NotifyAsync(deviceId, commandToNotify, cancellationToken);

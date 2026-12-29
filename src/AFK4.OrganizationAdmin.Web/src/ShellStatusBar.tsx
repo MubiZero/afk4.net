@@ -12,6 +12,7 @@ export function ShellStatusBar({
   realtimeState,
   realtimeError,
   dataSource,
+  serverUnreachable,
   appVersion,
   workspaceFeedback
 }: {
@@ -21,6 +22,7 @@ export function ShellStatusBar({
   realtimeState: OperatorRealtimeConnectionState;
   realtimeError: string | null;
   dataSource: string;
+  serverUnreachable: boolean;
   appVersion: string;
   workspaceFeedback: string | null;
 }) {
@@ -30,11 +32,11 @@ export function ShellStatusBar({
     roleNames,
     clubName,
     realtimeState,
-    dataSource,
+    serverUnreachable,
     appVersion
   }, t);
   const time = useMinuteClock(locale);
-  const connectionTitle = `${realtimeLabel(realtimeState, realtimeError, t)} · ${dataSourceLabel(dataSource, t)}`;
+  const connectionTitle = serverUnreachable ? undefined : `${realtimeLabel(realtimeState, realtimeError, t)} · ${dataSourceLabel(dataSource, t)}`;
 
   return (
     <footer className="signals-strip">
@@ -62,10 +64,6 @@ export function ShellStatusBar({
         <span className={`signal-field tone-${model.connection.tone}`} title={connectionTitle}>
           <i className={`signal-dot ${model.connection.tone}`} aria-hidden="true" />
           {model.connection.value}
-        </span>
-        <span className={`signal-field tone-${model.server.tone}`}>
-          <span>{t('op.status.server')}:</span>
-          <strong>{model.server.value}</strong>
         </span>
         {model.version && (
           <span className="signal-field">

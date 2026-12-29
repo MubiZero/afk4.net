@@ -7,6 +7,7 @@ import { FilterChip, SectionHeader, Alert } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
 import { useDeferredFlag } from '@afk4/ui/react';
 import { offlineBannerText, type OperatorFloorMapState } from './floorMapState';
+import { useOfflineDeskContext } from './offline/useOfflineDesk';
 import type { OperatorAuthSession } from './authClient';
 import type { Feedback, MapFilterId, PcControlActionId, PcControlActionOptions, PcControlActionResult, SeatActionRequest, SeatActionResult } from './operatorTypes';
 import type { SeatSummary } from './operatorData';
@@ -102,7 +103,8 @@ export function MapWorkspace({
   const selectedSeat = floorMap.seats.find((seat) => seat.id === selectedSeatId) ?? null;
   const isLoadingSeats = floorMap.seats.length === 0 && (floorMap.loadStatus === 'loading' || floorMap.loadStatus === 'idle');
   const showSeatSkeleton = useDeferredFlag(isLoadingSeats);
-  const offlineBanner = offlineBannerText(floorMap, t);
+  const offlineDesk = useOfflineDeskContext();
+  const offlineBanner = offlineBannerText(floorMap, t, offlineDesk ? offlineDesk.unavailableReason : 'none');
   const selectedSeatVisible = visibleSeats.some((seat) => seat.id === selectedSeatId);
   const pickedSeats = useMemo(
     () => picked.map((id) => floorMap.seats.find((seat) => seat.id === id)).filter((seat): seat is SeatSummary => seat !== undefined),

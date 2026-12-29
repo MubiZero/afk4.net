@@ -1,3 +1,4 @@
+import { OfflineDeskProvider } from './offline/useOfflineDesk';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
@@ -490,9 +491,40 @@ describe('MapSidePanel: одна главная кнопка по положен
   it('пауза после отключения света — причина названа, снимается той же кнопкой', async () => {
     const onSeatAction = mock(async (_request: SeatActionRequest) => ({}));
     renderWith(seat({ sessionState: 'Paused', sessionPauseReason: 'power', remainingSeconds: 1800 }), { onSeatAction });
-    expect(screen.getByText('Пауза: отключали свет, время гостя сохранено')).toBeInTheDocument();
+    expect(screen.getByText('Пауза: свет')).toBeInTheDocument();
+    expect(screen.getByText('Отключали свет: время гостя сохранено.')).toBeInTheDocument();
     fireEvent.click(primaryButton()!);
     await waitFor(() => expect(onSeatAction.mock.calls[0]?.[0]).toMatchObject({ type: 'resume' }));
+  });
+
+  // Посаженного без связи ведёт касса без связи над карточкой: второго, мёртвого набора кнопок тут нет.
+  it('гость, посаженный без связи: серверных кнопок в карточке нет', () => {
+    renderWith(seat({ tone: 'active', hasActiveSession: true, activeSessionId: 'offline-1', remainingSeconds: 3600, isOfflineSession: true }), { actionsEnabled: false });
+    expect(primaryButton()).toBeUndefined();
+    expect(screen.queryByRole('button', { name: /15 мин|30 мин/ })).not.toBeInTheDocument();
+  });
+
+  // Без связи карточку свободного места ведёт касса без связи, но не у всякого места: консоль ПК не открыть,
+  // и без серверной кнопки с причиной карточка осталась бы пустой.
+  it('без связи: у ПК серверной кнопки нет, у консоли она остаётся с причиной', () => {
+    const desk = { isOffline: true, ready: true } as never;
+    const offlineCard = (s: SeatSummary) => render(
+      <I18nProvider initialLocale="ru">
+        <OfflineDeskProvider value={desk}>
+          <MapSidePanel seat={s} seats={[s]} currencyCode="TJS" backend={backend()} actionsEnabled={false} canUsePcControl
+            onSeatAction={async () => ({})} onPcControlAction={(async () => ({ detail: '' })) as never} onResolveAssistance={async () => ({ detail: '' })} />
+        </OfflineDeskProvider>
+      </I18nProvider>
+    );
+    offlineCard(free({ deviceId: 'pc-1' }));
+    expect(primaryButton()).toBeUndefined();
+    cleanup();
+    offlineCard(free({ deviceId: 'pc-1', tone: 'failed', command: 'Idle', lastFailedCommandType: 'lock' as never }));
+    expect(document.querySelector('.ui-inspector .ui-btn--primary')).toBeNull();
+    cleanup();
+    offlineCard(free({ deviceId: 'console-1', isConsole: true }));
+    expect(primaryButton()).toBeDisabled();
+    expect(screen.getByText(/Нет связи с сервером/)).toBeInTheDocument();
   });
 
   // Пока ПК не ответил на прошлую команду, вторая либо продублирует её, либо ударит по

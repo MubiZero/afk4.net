@@ -11982,6 +11982,50 @@ class OfflineLeaseKeyDto {
       };
 }
 
+/// Деньги, взятые без связи, которые сервер не принял: что и когда (Description — место или
+/// товары) и почему. Их проводят в открытую смену из «Кассы».
+///
+/// Контракт: Sessions/OfflineJournalContracts.cs
+class OfflineRejectedRecordDto {
+  const OfflineRejectedRecordDto({
+    required this.id,
+    required this.kind,
+    required this.occurredAtUtc,
+    required this.amountMinorUnits,
+    required this.currencyCode,
+    required this.code,
+    this.description,
+  });
+
+  final String id;
+  final String kind;
+  final DateTime occurredAtUtc;
+  final int amountMinorUnits;
+  final String currencyCode;
+  final String code;
+  final String? description;
+
+  factory OfflineRejectedRecordDto.fromJson(Map<String, dynamic> json) => OfflineRejectedRecordDto(
+        id: json['id'] as String,
+        kind: json['kind'] as String,
+        occurredAtUtc: DateTime.parse(json['occurredAtUtc'] as String),
+        amountMinorUnits: (json['amountMinorUnits'] as num).toInt(),
+        currencyCode: json['currencyCode'] as String,
+        code: json['code'] as String,
+        description: json['description'] == null ? null : json['description'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'kind': kind,
+        'occurredAtUtc': occurredAtUtc.toIso8601String(),
+        'amountMinorUnits': amountMinorUnits,
+        'currencyCode': currencyCode,
+        'code': code,
+        'description': description,
+      };
+}
+
 /// Товар, проданный без связи: цена — та, по которой взяли деньги (из кэша Панели).
 ///
 /// Контракт: Sessions/OfflineJournalContracts.cs

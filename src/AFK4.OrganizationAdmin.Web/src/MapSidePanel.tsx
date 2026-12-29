@@ -34,6 +34,8 @@ import {
 } from './operatorHelpers';
 import { CriticalActionConfirmation } from './operatorPrimitives';
 import { PaymentDialog, type PaymentBillLine } from './PaymentDialog';
+import { isOfflineDeskSeat } from './offline/OfflineSeatActions';
+import { useOfflineDeskContext } from './offline/useOfflineDesk';
 import { PcCommandDialog } from './pc/PcCommandDialog';
 import { planBulk, type BulkPlan } from './pc/pcBulk';
 import { DANGEROUS_PC_COMMANDS, PC_COMMAND_CONFIRM } from './pc/pcCommandCopy';
@@ -335,6 +337,7 @@ export function MapSidePanel({
 }) {
   const { t } = useI18n();
   const seat = useLiveSeat(loadedSeat);
+  const offlineDesk = useOfflineDeskContext();
   const session = backend?.session ?? null;
   const state = seatPanelState(seat);
   const lead = seatTileLead(seat);
@@ -421,7 +424,8 @@ export function MapSidePanel({
       return;
     }
     lastStartTokenRef.current = startRequestToken;
-    if (startRequestToken && seat.tone === 'ready' && !seat.activeSessionId) {
+    // Без связи окно «Новая сессия» мёртвое (тарифы не спросить) и прячет кассу без связи под собой.
+    if (startRequestToken && actionsEnabled && seat.tone === 'ready' && !seat.activeSessionId) {
       setDialog('start');
     }
   }, [startRequestToken]);
@@ -566,6 +570,14 @@ export function MapSidePanel({
     shownOnPanel.add('pc-maintenance-off');
     primary = <Button variant="primary" block disabled={!actionsEnabled || isBusy} onClick={() => void runPc(t('op.pc.maintenanceOff'), 'maintenance-off')}>{t('op.pc.maintenanceOff')}</Button>;
   }
+  // Посаженного без связи ведёт касса без связи над карточкой: второй набор тех же кнопок, мёртвый, не нужен.
+  // То же со свободным местом (и с упавшей на нём командой), пока касса без связи сама предлагает посадить.
+  const deskSeats = offlineDesk?.isOffline === true && offlineDesk.ready && isOfflineDeskSeat(seat)
+    && (state === 'free' || (state === 'failed' && !seat.activeSessionId));
+  if (seat.isOfflineSession || deskSeats) {
+    primary = null;
+    secondary = [];
+  }
   const secondaryButtons = secondary.filter((node): node is ReactElement => node !== null).slice(0, 3) as [] | [ReactElement] | [ReactElement, ReactElement] | [ReactElement, ReactElement, ReactElement];
   // Сервер недоступен — объясняет одна строка у главной, а не каждая кнопка. Ожидающему месту
   // объяснять нечего: вместо кнопки стоит строка «ждём ответа ПК».
@@ -657,6 +669,8 @@ export function MapSidePanel({
           {retryButton(false)}
         </div>
       )}
+
+      {state === 'paused' && seat.sessionPauseReason === 'power' && <p className="ui-blocked-reason">{t('op.map.panel.powerPausedHint')}</p>}
 
       {seat.healthIssue && <p className="ui-blocked-reason seat-health-line" role="status">{t(healthIssueKey(seat.healthIssue))}</p>}
 

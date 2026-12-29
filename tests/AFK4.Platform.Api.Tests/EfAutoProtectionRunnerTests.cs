@@ -173,7 +173,7 @@ public sealed class EfAutoProtectionRunnerTests
         public Task<SessionCommandServiceResult> ResumeSessionAsync(Guid sessionId, Guid actorStaffUserId, ResumeSessionRequest request, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<PowerRestore?> RestoreAfterPowerLossAsync(Guid deviceId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken) =>
+        public Task<PowerRestore?> RestoreAfterPowerLossAsync(Guid powerLossId, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<SessionCommandServiceResult> EndSessionAsync(Guid sessionId, Guid actorStaffUserId, EndSessionRequest request, CancellationToken cancellationToken)

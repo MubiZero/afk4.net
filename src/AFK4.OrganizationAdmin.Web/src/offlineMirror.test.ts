@@ -61,7 +61,7 @@ describe('offline mirror state', () => {
 
     const banner = offlineBannerText(state, t);
     expect(banner).not.toBeNull();
-    expect(banner).toContain('Офлайн');
+    expect(banner).toContain('Нет связи с сервером');
     expect(banner).toContain('только просмотр');
   });
 

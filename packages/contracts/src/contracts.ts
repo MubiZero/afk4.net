@@ -6557,6 +6557,22 @@ export interface OfflineLeaseKeyDto {
 }
 
 /**
+ * Деньги, взятые без связи, которые сервер не принял: что и когда (Description — место или
+ * товары) и почему. Их проводят в открытую смену из «Кассы».
+ *
+ * Контракт: Sessions/OfflineJournalContracts.cs
+ */
+export interface OfflineRejectedRecordDto {
+  id: string;
+  kind: string;
+  occurredAtUtc: IsoDateTime;
+  amountMinorUnits: number;
+  currencyCode: string;
+  code: string;
+  description: string | null;
+}
+
+/**
  * Товар, проданный без связи: цена — та, по которой взяли деньги (из кэша Панели).
  *
  * Контракт: Sessions/OfflineJournalContracts.cs

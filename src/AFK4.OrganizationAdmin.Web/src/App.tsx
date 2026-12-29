@@ -52,7 +52,7 @@ import { allowedManagementDestinations } from './management/managementNav';
 import { allowedNetworkDestinations } from './network/networkNav';
 import { allowedReportsDestinations } from './reports/reportsNav';
 import { useFloorMap } from './useFloorMap';
-import { floorActionsEnabled } from './floorMapState';
+import { floorActionsEnabled, seatStatusLabel } from './floorMapState';
 import { OfflineDeskProvider, useOfflineDesk, withOfflineSessions } from './offline/useOfflineDesk';
 import { OfflineSeatActions } from './offline/OfflineSeatActions';
 import { useHotkeys } from './useHotkeys';
@@ -277,7 +277,7 @@ function AppInner() {
   });
   const offlineGuestLabel = t('op.offline.guest');
   const mapForDisplay = floorMap.isOffline
-    ? { ...displayedFloorMap, seats: withOfflineSessions(displayedFloorMap.seats, offlineDesk.sessionsBySeat, offlineGuestLabel) }
+    ? { ...displayedFloorMap, seats: withOfflineSessions(displayedFloorMap.seats, offlineDesk.sessionsBySeat, offlineGuestLabel, seatStatusLabel('active', t)) }
     : displayedFloorMap;
   const seatForPanel = selectedSeat === null ? null : mapForDisplay.seats.find((seat) => seat.id === selectedSeat.id) ?? selectedSeat;
   const { realtimeState, realtimeError } = useOperatorRealtime({
@@ -669,19 +669,19 @@ function AppInner() {
           <ContextPanel>
             <OfflineDeskProvider value={offlineDesk}>
               <OfflineSeatActions seat={seatForPanel} />
+              <MapSidePanel
+                seat={seatForPanel}
+                seats={mapForDisplay.seats}
+                currencyCode={config.currencyCode}
+                backend={backendContext}
+                actionsEnabled={actionsEnabled}
+                canUsePcControl={canUsePcControl}
+                startRequestToken={startSeatToken}
+                onSeatAction={handleSeatAction}
+                onPcControlAction={handlePcControlAction}
+                onResolveAssistance={handleResolveAssistance}
+              />
             </OfflineDeskProvider>
-            <MapSidePanel
-              seat={seatForPanel}
-              seats={mapForDisplay.seats}
-              currencyCode={config.currencyCode}
-              backend={backendContext}
-              actionsEnabled={actionsEnabled}
-              canUsePcControl={canUsePcControl}
-              startRequestToken={startSeatToken}
-              onSeatAction={handleSeatAction}
-              onPcControlAction={handlePcControlAction}
-              onResolveAssistance={handleResolveAssistance}
-            />
           </ContextPanel>
         )}
 
@@ -692,6 +692,7 @@ function AppInner() {
           realtimeState={realtimeState}
           realtimeError={realtimeError}
           dataSource={floorMap.source}
+          serverUnreachable={floorMap.isOffline || (floorMap.loadStatus === 'failed' && floorMap.serverUnreachable === true)}
           appVersion={config.appVersion ?? ''}
           workspaceFeedback={workspaceFeedback}
         />

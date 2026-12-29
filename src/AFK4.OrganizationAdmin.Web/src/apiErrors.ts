@@ -305,7 +305,9 @@ function isAccessRefusal(error: unknown): boolean {
 
 /** Сервер не ответил по существу: связи нет или он сам лёг. Ответ 4xx сюда не относится. */
 export function isServerUnreachable(error: unknown): boolean {
-  return error instanceof TypeError || (error instanceof PlatformApiError && error.status >= 500);
+  // Обрыв сети и таймаут настоящий клиент (@afk4/http) отдаёт статусом 0, а не TypeError.
+  return error instanceof TypeError
+    || (error instanceof PlatformApiError && (error.status === 0 || error.status === 408 || error.status >= 500));
 }
 
 export function projectOperatorError(error: unknown, t: TFn): OperatorErrorProjection {

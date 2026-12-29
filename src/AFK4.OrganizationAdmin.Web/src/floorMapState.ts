@@ -15,6 +15,8 @@ export type FloorMapLoadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 export type FloorMapSource = 'fixture' | 'backend';
 
 export interface OperatorFloorMapState {
+  /** Карта не загрузилась, потому что сервер не ответил (а не отказал в праве). */
+  serverUnreachable?: boolean;
   branchId?: string;
   branchName: string;
   seats: SeatSummary[];
@@ -91,12 +93,14 @@ export function floorActionsEnabled(state: OperatorFloorMapState): boolean {
 // Баннер показываем ТОЛЬКО при настоящем обрыве связи: данные заморожены, режим «только
 // просмотр» — это операционно важно. Просто устаревший снимок при живой связи админу не нужен
 // (приложение тихо обновится) — раньше D8 показывал «снимок устарел», убрано как тех-шум.
-export function offlineBannerText(state: OperatorFloorMapState, t: TFn): string | null {
+export function offlineBannerText(state: OperatorFloorMapState, t: TFn, desk: string | null = 'none'): string | null {
   if (!state.isOffline || state.cachedAtMs === null) {
     return null;
   }
 
-  return t('op.floor.offlineBanner', { time: formatClock(new Date(state.cachedAtMs), activeLocaleTag()) });
+  // Касса без связи готова (null), ждёт новую смену или недоступна — от этого зависит, что здесь можно.
+  const key = desk === null ? 'op.floor.offlineBannerCash' : desk === 'shift-closed' ? 'op.floor.offlineBannerNoShift' : 'op.floor.offlineBanner';
+  return t(key, { time: formatClock(new Date(state.cachedAtMs), activeLocaleTag()) });
 }
 
 export function mapFloorMapSeats(nextSeats: SeatStatusDto[], t: TFn, loadedAtMs = Date.now()): SeatSummary[] {

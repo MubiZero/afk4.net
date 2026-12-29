@@ -52,6 +52,8 @@ export interface OfflineSession {
   seatId: string;
   deviceId: string;
   deviceAddress: string;
+  /** Смена, в которой посадили: ею помечается «конец», когда открытой смены уже нет. */
+  shiftId: string;
   tariffRuleVersionId: string;
   tariffName: string;
   pricePerHourMinorUnits: number;
@@ -82,6 +84,7 @@ export function foldOfflineSessions(records: OfflineJournalRecord[], tariffs: Ta
         seatId: record.seatId,
         deviceId: record.deviceId,
         deviceAddress: record.deviceAddress,
+        shiftId: record.shiftId,
         tariffRuleVersionId: record.tariffRuleVersionId ?? '',
         tariffName: record.tariffName ?? tariff?.name ?? '',
         pricePerHourMinorUnits: pricePerHour ?? 0,

@@ -172,6 +172,24 @@ describe('App', () => {
     expect(within(footer as HTMLElement).queryByText(/Касса:/)).toBeNull();
   });
 
+  // Отказ в праве на карту (бухгалтер) это не обрыв связи: в строке состояния «Офлайн» тут было бы неправдой.
+  it('отказ в карте зала не выдаёт себя за потерю связи, а молчащий сервер выдаёт', async () => {
+    installSessionBridge();
+    let answer = 403;
+    fetchMock.mockImplementation((input, init) => new URL(String(input)).pathname.endsWith('/floor-map')
+      ? Promise.resolve(new Response('{}', { status: answer }))
+      : mockPlatformFetch(input, init));
+
+    for (const [status, offline] of [[403, false], [503, true]] as const) {
+      answer = status;
+      const { container, unmount } = render(<App />);
+      await screen.findByRole('alert');
+      const footer = container.querySelector('.signals-strip') as HTMLElement;
+      expect(within(footer).queryByText('Офлайн') !== null).toBe(offline);
+      unmount();
+    }
+  });
+
   it('exposes native window drag, maximize, and resize commands', async () => {
     const bridge = installSessionBridge();
     const { container } = render(<App />);
@@ -894,14 +912,14 @@ describe('App', () => {
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Карта зала' })).toBeInTheDocument();
     await waitFor(() => expect(realtimeMock.clients).toHaveLength(1));
-    expect(screen.queryByText(/только просмотр/)).toBeNull();
+    expect(screen.queryByText(/Нет связи с сервером\. /)).toBeNull();
 
     networkDown = true;
     await act(async () => {
       realtimeMock.clients.at(-1)?.onConnectionStateChanged?.('reconnecting');
     });
 
-    await waitFor(() => expect(screen.getByText(/Офлайн: данные от .*только просмотр/)).toBeInTheDocument(), { timeout: 4000 });
+    await waitFor(() => expect(screen.getByText(/Нет связи с сервером\. .*/)).toBeInTheDocument(), { timeout: 4000 });
 
     // Приёмка 10.12.2026: касса без связи оставалась онлайн-экраном («Каталог пуст», «Откройте смену»),
     // потому что режим стойки доходил только до боковой панели карты.
