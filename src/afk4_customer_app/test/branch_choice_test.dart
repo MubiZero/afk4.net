@@ -174,6 +174,17 @@ void main() {
       expect(tester.widget<FilledButton>(_submit).onPressed, isNotNull);
     });
 
+    // Новичок видит тарифы до первой брони, а не после отказа «нужна предоплата».
+    testWidgets('названный зал показывает тарифы и без счёта в клубе', (tester) async {
+      final http = _serve();
+      await tester.pumpWidget(_reservations(http, branch: _chosen('b-somoni')));
+      await tester.pumpAndSettle();
+      await _openForm(tester);
+
+      expect(http.paths, contains('/api/me/branches/b-somoni/tariffs'));
+      expect(http.paths, isNot(contains('/api/me/profile')));
+    });
+
     testWidgets('бронь уезжает с названным залом', (tester) async {
       final http = _serve(create: (_reservationJson, 200));
       await tester.pumpWidget(_reservations(http, branch: _chosen('b-somoni')));

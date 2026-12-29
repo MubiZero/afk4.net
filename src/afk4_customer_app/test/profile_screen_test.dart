@@ -91,6 +91,47 @@ void main() {
     expect(http.bodies.last['displayName'], 'Фарход');
   });
 
+  // Игрока завёл клуб: имя есть в клубной карточке, у аккаунта сети пустое. Язык от него не зависит.
+  testWidgets('язык без имени в сети уходит на сервер без имени', (tester) async {
+    const person = MePersonDto(
+      platformPersonId: 'pp1',
+      phoneNumber: '+992900000000',
+      displayName: '',
+      preferredLocale: null,
+      phoneVerified: true,
+      pinSet: false,
+      networkBanned: false,
+    );
+    final http = FakeHttpClient(
+      (request) =>
+          request.method == 'PATCH' ? (jsonEncode(person.toJson()), 200) : (_profileJson(), 200),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: ProfileScreen(
+          api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+          person: person,
+          onSignOut: () {},
+          onChangeClub: () {},
+          onLocaleChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Тоҷикӣ'), 200);
+    await Scrollable.ensureVisible(tester.element(find.text('Тоҷикӣ')), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Тоҷикӣ'));
+    await tester.pumpAndSettle();
+
+    expect(http.bodies.single, {'preferredLocale': 'tg'});
+    expect(find.text('Сохранено'), findsOneWidget);
+  });
+
   // Веб оставлял вечный скелет: непонятно, грузится или сломалось.
   testWidgets('сбой загрузки виден и лечится повтором', (tester) async {
     var attempt = 0;
@@ -112,7 +153,7 @@ void main() {
     await tester.pumpWidget(harness(FakeHttpClient((_) => (_profileJson(), 200))));
     await tester.pumpAndSettle();
 
-    expect(find.text('Таджикский'), findsOneWidget);
+    expect(find.text('Тоҷикӣ'), findsOneWidget);
     expect(find.text('Русский'), findsOneWidget);
     expect(find.text('English'), findsOneWidget);
   });
@@ -123,7 +164,7 @@ void main() {
     await tester.pumpWidget(harness(http, onLocaleChanged: (locale) => applied = locale));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Таджикский'));
+    await tester.tap(find.text('Тоҷикӣ'));
     await tester.pumpAndSettle();
 
     expect(applied, const Locale('tg'));

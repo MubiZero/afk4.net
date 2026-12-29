@@ -104,14 +104,51 @@ BranchWorkingHoursDayDto? _dayFor(List<BranchWorkingHoursDayDto> schedule, int w
   };
 }
 
-/// Ближайший целый час не раньше [from], когда клуб открыт. Расписания нет или открытого часа в
-/// ближайшую неделю не нашлось — возвращается [from].
-DateTime firstOpenHour(List<BranchWorkingHoursDayDto> schedule, DateTime from) {
+/// Лежит ли отрезок по часам клуба целиком в часах работы. Порт `BranchWorkingHours.Covers`
+/// сервера: ночная смена кончается наутро, «00:00–23:59» — это до полуночи, соседние окна
+/// склеиваются. Незаполненные часы ничего не запрещают.
+bool coversHours(List<BranchWorkingHoursDayDto> schedule, DateTime start, DateTime end) {
+  if (schedule.isEmpty) return true;
+
+  DateTime? from;
+  DateTime? to;
+  for (
+    var date = DateTime(start.year, start.month, start.day - 1);
+    !date.isAfter(end);
+    date = DateTime(date.year, date.month, date.day + 1)
+  ) {
+    final day = _dayFor(schedule, date.weekday);
+    if (day == null || day.isClosed) continue;
+    final open = parseMinuteOfDay(day.openTime);
+    var close = parseMinuteOfDay(day.closeTime);
+    if (open == null || close == null) continue;
+
+    if (close == 23 * 60 + 59) {
+      close = 24 * 60;
+    } else if (close <= open) {
+      close += 24 * 60;
+    }
+    final opens = DateTime(date.year, date.month, date.day, 0, open);
+    final closes = DateTime(date.year, date.month, date.day, 0, close);
+    if (to != null && !opens.isAfter(to)) {
+      if (closes.isAfter(to)) to = closes;
+    } else {
+      from = opens;
+      to = closes;
+    }
+    if (!start.isBefore(from!) && !end.isAfter(to)) return true;
+  }
+  return false;
+}
+
+/// Ближайший целый час не раньше [from], с которого [minutes] минут клуб открыт. Расписания нет или
+/// такого часа в ближайшую неделю не нашлось — возвращается [from].
+DateTime firstOpenHour(List<BranchWorkingHoursDayDto> schedule, DateTime from, {int minutes = 60}) {
   for (var hours = 0; hours < 24 * 7; hours++) {
     final candidate = from.add(Duration(hours: hours));
-    final kind = openingStatusAt(schedule, candidate).kind;
-    if (kind == OpeningStatusKind.openUntil || kind == OpeningStatusKind.openAllDay)
+    if (coversHours(schedule, candidate, candidate.add(Duration(minutes: minutes)))) {
       return candidate;
+    }
   }
   return from;
 }

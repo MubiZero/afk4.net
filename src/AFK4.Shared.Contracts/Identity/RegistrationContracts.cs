@@ -37,4 +37,4 @@ public sealed record PlatformPersonSessionResponse(
 /// Имя и язык человека — ровно те два поля, которые спрашиваются при регистрации. PIN сюда не
 /// входит: его задают позже и в ту секунду, когда он впервые нужен.
 /// </summary>
-public sealed record UpdateMyProfileRequest(string DisplayName, string? PreferredLocale);
+public sealed record UpdateMyProfileRequest(string? DisplayName, string? PreferredLocale);

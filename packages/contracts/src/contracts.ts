@@ -7724,6 +7724,8 @@ export interface PlayerBookingRulesDto {
    * не заполнял.
    */
   workingHours?: BranchWorkingHoursDayDto[] | null;
+  /** Смещение пояса филиала от UTC сейчас. Время брони называют и читают по часам клуба, а не телефона. */
+  utcOffsetMinutes?: number | null;
 }
 
 /**
@@ -10792,7 +10794,7 @@ export interface UpdateManifestFileEntry {
  * Контракт: Identity/RegistrationContracts.cs
  */
 export interface UpdateMyProfileRequest {
-  displayName: string;
+  displayName: string | null;
   preferredLocale: string | null;
 }
 

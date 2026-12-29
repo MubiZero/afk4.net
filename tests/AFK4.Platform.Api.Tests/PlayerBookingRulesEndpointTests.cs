@@ -242,6 +242,48 @@ public sealed class PlayerBookingRulesEndpointTests
             PlayerAuthenticationMiddleware.OrganizationHeader, organizationId.ToString());
     }
 
+    // Новичок в клубе с предоплатой обязан увидеть прайс и цену до первой брони: иначе отказ «нужна
+    // предоплата» приходит на форму без единого тарифа. Чтение прайса счёта не открывает.
+    [Fact]
+    public async Task PersonWithoutAClubAccount_ReadsTariffsAndPrice_WithoutOpeningAnAccount()
+    {
+        await using var factory = new PlatformApiFactory();
+        var seeded = await SeedAsync(factory);
+        var person = await PlatformPersonTestData.AddPersonAsync(factory, "+992900000809");
+        using var client = factory.CreateClient();
+        await AuthenticateAsPersonAsync(factory, client, person.PlatformPersonId, seeded.OrgId);
+
+        var tariffs = await client.GetAsync($"/api/me/branches/{seeded.BranchId:D}/tariffs");
+        Assert.Equal(HttpStatusCode.OK, tariffs.StatusCode);
+
+        var start = DateTimeOffset.UtcNow.AddDays(1);
+        var quote = await client.PostAsJsonAsync(
+            "/api/me/reservations/quote", new ReservationQuoteRequest(Guid.NewGuid(), start, start.AddHours(1)));
+        // Тарифа нет — это ответ про тариф, а не «выберите клуб».
+        Assert.Equal(HttpStatusCode.NotFound, quote.StatusCode);
+        Assert.Contains(PlayerOfferErrorCodeNames.InvalidTariff, await quote.Content.ReadAsStringAsync());
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.False(await db.PlayerAccounts.AnyAsync(account => account.PlatformPersonId == person.PlatformPersonId));
+    }
+
+    // Приложение переводит время брони по поясу филиала, а не по часам телефона.
+    [Fact]
+    public async Task Rules_CarryTheBranchUtcOffset()
+    {
+        await using var factory = new PlatformApiFactory();
+        var seeded = await SeedAsync(factory);
+        await SetHoursAsync(factory, seeded.BranchId, "10:00", "22:00");
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, seeded.OrgId, seeded.Phone);
+
+        var rules = await client.GetFromJsonAsync<PlayerBookingRulesDto>(
+            $"/api/me/branches/{seeded.BranchId:D}/booking-rules");
+
+        Assert.Equal(300, rules!.UtcOffsetMinutes);
+    }
+
     [Fact]
     public async Task BranchOfAnotherClub_IsNotFound()
     {

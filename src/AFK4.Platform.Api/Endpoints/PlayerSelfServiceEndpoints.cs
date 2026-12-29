@@ -1288,12 +1288,23 @@ internal static class PlayerSelfServiceEndpoints
             var session = await dbContext.Sessions.AsNoTracking().SingleOrDefaultAsync(
                 s => s.SessionId == sessionId, cancellationToken);
 
-            // Чужая сессия неотличима от несуществующей — тем же правилом, что и продление.
-            if (session is null
-                || session.PlayerAccountId != player.PlayerAccountId
-                || !SessionStateNames.Live.Contains(session.State))
+            // Чужая сессия неотличима от несуществующей — тем же правилом, что и продление. Закрытая —
+            // тоже, кроме повтора того самого запроса, что её закрыл: ответ мог потеряться по дороге.
+            if (session is null || session.PlayerAccountId != player.PlayerAccountId)
             {
                 return Results.NotFound();
+            }
+
+            if (!SessionStateNames.Live.Contains(session.State))
+            {
+                var keyHash = IdempotencyRules.HashKey(request.IdempotencyKey);
+                var closedByThisRequest = await dbContext.SessionCommandIdempotency.AsNoTracking().AnyAsync(
+                    record => record.OrganizationId == session.OrganizationId
+                        && record.BranchId == session.BranchId
+                        && record.Operation == "end"
+                        && record.IdempotencyKeyHash == keyHash,
+                    cancellationToken);
+                if (!closedByThisRequest) return Results.NotFound();
             }
 
             // Возврат считает и записывает само завершение — в той же транзакции, что закрывает
@@ -1308,11 +1319,7 @@ internal static class PlayerSelfServiceEndpoints
             if (endResult.Conflict) return Results.Conflict(new { error = endResult.Error });
             if (!endResult.Succeeded) return Results.BadRequest(new { error = endResult.Error });
 
-            var quote = endResult.EarlyEnd ?? PlayerEarlyEndQuote.Nothing(CurrencyCodes.Default);
-            return Results.Ok(new PlayerSelfEndSessionResponse(
-                quote.BilledMinutes,
-                new MoneyDto(quote.CurrencyCode, quote.Money.RefundMinorUnits),
-                quote.PackageSecondsReturned / 60));
+            return Results.Ok(endResult.RecordedEarlyEnd ?? PlayerEarlyEnd.ResponseFor(endResult.EarlyEnd));
         }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         // «Сколько вернётся, если встать сейчас» — до нажатия (спека оболочки, §5.5). Тот же

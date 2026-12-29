@@ -1,5 +1,6 @@
 using AFK4.Platform.Api.Billing;
 using AFK4.Shared.Contracts.Platform.Organizations;
+using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Sessions;
 
 namespace AFK4.Platform.Api.Sessions;
@@ -21,7 +22,9 @@ public sealed record SessionCommandServiceResult(
     // закрыло. Повтор и завершение уже заканчивающейся сессии не возвращают ничего.
     PlayerEarlyEndQuote? EarlyEnd = null,
     // Сколько гость не заплатил — только у завершения без расчёта, которое сессию и закрыло.
-    long? UnpaidMinorUnits = null)
+    long? UnpaidMinorUnits = null,
+    // То, что завершение ответило бы игроку, прочитанное из записи по ключу: только у повтора.
+    PlayerSelfEndSessionResponse? RecordedEarlyEnd = null)
 {
     public static SessionCommandServiceResult Ok(SessionCommandResponse response) => new(true, false, false, null, response);
 

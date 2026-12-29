@@ -314,6 +314,10 @@ class _RootState extends State<_Root> {
     }
     final organization = await widget.organizationStore.read();
     final session = await widget.sessionStore.read();
+    // Вход не окончен (приложение закрыли на шаге имени) — клуб, ради которого входили, помним.
+    if (!(session?.profileCompleted ?? false)) {
+      _guestChoice = await widget.organizationStore.readGuest();
+    }
     // Клуб называется на каждом запросе: аккаунт один на всю сеть, и без этого сервер не
     // знает, чей кошелёк показывать.
     widget.api.organizationId = organization?.organizationId;
@@ -427,6 +431,7 @@ class _RootState extends State<_Root> {
       _browsing = false;
       _guestChoice = null;
     });
+    await widget.organizationStore.clearGuest();
     if (session != null) {
       await widget.sessionStore.write(session);
       await _push?.syncAfterSignIn();
@@ -448,16 +453,22 @@ class _RootState extends State<_Root> {
   void _openCatalog() => setState(() => _browsing = true);
 
   /// Гость ушёл с витрины ко входу сам, не выбрав клуба.
-  void _leaveCatalog() => setState(() {
-    _browsing = false;
-    _guestChoice = null;
-  });
+  void _leaveCatalog() {
+    unawaited(widget.organizationStore.clearGuest());
+    setState(() {
+      _browsing = false;
+      _guestChoice = null;
+    });
+  }
 
   /// Гость выбрал клуб на витрине: выбор начинается со входа.
-  void _signInFor(Organization club) => setState(() {
-    _browsing = false;
-    _guestChoice = club;
-  });
+  void _signInFor(Organization club) {
+    unawaited(widget.organizationStore.writeGuest(club));
+    setState(() {
+      _browsing = false;
+      _guestChoice = club;
+    });
+  }
 
   /// Выход стирает и сессию, и сохранённые данные: устройство бывает общим, и следующий
   /// вошедший не должен видеть чужой кошелёк. Правило перенесено из веб-версии.

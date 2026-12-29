@@ -396,6 +396,31 @@ void main() {
     await unmount(tester);
   });
 
+  // Приложение закрыли на шаге имени (пошли смотреть SMS, телефон выгрузил его) — клуб, ради
+  // которого входили, спрашивать второй раз незачем.
+  testWidgets('выбранный гостем клуб переживает перезапуск на шаге имени', (tester) async {
+    final server = _NewPersonHttp();
+    await tester.pumpWidget(buildApp(httpClient: server, clubs: const [_cyberx, _arena]));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Посмотреть клубы'));
+    await tester.tap(find.text('Посмотреть клубы'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CyberX').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Войти и выбрать клуб'));
+    await tester.pumpAndSettle();
+    await signIn(tester);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(buildApp(httpClient: server, clubs: const [_cyberx, _arena]));
+    await tester.pumpAndSettle();
+    await nameSelf(tester);
+
+    expect(find.text('Выберите клуб'), findsNothing);
+    expect(find.byKey(ValueKey(_cyberx.organizationId)), findsOneWidget);
+    await unmount(tester);
+  });
+
   testWidgets('единственный клуб игрока открывается сам, без выбора', (tester) async {
     await tester.pumpWidget(buildApp(clubs: const [_cyberx, _arena]));
     await tester.pumpAndSettle();

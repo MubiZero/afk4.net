@@ -668,6 +668,36 @@ public class PlayerSelfSessionEndpointTests
         Assert.Equal(50_000, body.Refunded.MinorUnits);
     }
 
+    /// <summary>Ответ потерялся в плохой сети: повтор с тем же ключом получает записанный ответ, а не
+    /// «сессии нет», и денег второй раз не возвращает.</summary>
+    [Fact]
+    public async Task SelfEnd_RepeatedWithTheSameKey_AnswersWhatWasRecorded()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 1_000_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var sessionId = await StartHourSessionAsync(factory, client, ctx);
+        await ShiftSessionAsync(factory, sessionId, startedMinutesAgo: 30, pausedMinutes: 20);
+        var request = new PlayerSelfEndSessionRequest(Guid.NewGuid().ToString("N"));
+
+        var first = await client.PostAsJsonAsync($"/api/me/sessions/{sessionId}/end", request);
+        first.EnsureSuccessStatusCode();
+        var wallet = await WalletBalanceAsync(factory, ctx.PlayerId);
+        var repeat = await client.PostAsJsonAsync($"/api/me/sessions/{sessionId}/end", request);
+
+        Assert.Equal(HttpStatusCode.OK, repeat.StatusCode);
+        Assert.Equal(
+            await first.Content.ReadFromJsonAsync<PlayerSelfEndSessionResponse>(),
+            await repeat.Content.ReadFromJsonAsync<PlayerSelfEndSessionResponse>());
+        Assert.Equal(wallet, await WalletBalanceAsync(factory, ctx.PlayerId));
+
+        // Другой ключ по закрытой сессии — по-прежнему «такой нет».
+        var another = await client.PostAsJsonAsync($"/api/me/sessions/{sessionId}/end",
+            new PlayerSelfEndSessionRequest(Guid.NewGuid().ToString("N")));
+        Assert.Equal(HttpStatusCode.NotFound, another.StatusCode);
+    }
+
     /// <summary>Экран обещает ровно то, что вернёт выход, — и ничего не пишет, пока не нажали.</summary>
     [Fact]
     public async Task EndQuote_PromisesWhatTheExitWillReturn_AndMovesNoMoney()

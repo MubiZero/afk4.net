@@ -18,6 +18,7 @@ import '../shell/actions.dart';
 import '../shell/skeleton.dart';
 import '../theme/space.dart';
 import '../shell/group_header.dart';
+import '../shell/language_picker.dart';
 import '../shell/api_error_text.dart';
 
 /// Профиль: кто вошёл, чем садиться за ПК, на каком языке говорить, в каком оформлении
@@ -222,7 +223,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     setState(() => _saving = true);
     try {
-      await widget.api.updateMe(displayName: person.displayName, preferredLocale: code);
+      await widget.api.updateMe(preferredLocale: code);
       await widget.onPersonChanged?.call();
       if (mounted) showToast(context, l.customerProfileSaved);
     } on PlayerApiException catch (error) {
@@ -507,15 +508,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // Таджикский здесь наравне с остальными: приложение работает в Таджикистане, и
           // веб-версия, предлагавшая только русский и английский, просто теряла эту часть
           // аудитории.
-          SegmentedButton<String>(
-            segments: [
-              ButtonSegment(value: SupportedLocales.russian, label: Text(l.customerProfileLangRu)),
-              ButtonSegment(value: SupportedLocales.tajik, label: Text(l.commonLangTg)),
-              ButtonSegment(value: SupportedLocales.english, label: Text(l.customerProfileLangEn)),
-            ],
-            selected: {current},
-            onSelectionChanged: _saving ? null : (selection) => _chooseLanguage(selection.first),
-          ),
+          LanguagePicker(selected: current, onSelected: _saving ? null : _chooseLanguage),
         ],
       ),
       const SizedBox(height: Space.s3),

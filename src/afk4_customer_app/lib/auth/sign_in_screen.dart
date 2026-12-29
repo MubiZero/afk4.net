@@ -5,10 +5,13 @@ import 'package:flutter/material.dart';
 import '../api/contracts.dart';
 import '../api/player_api_client.dart';
 import '../l10n/app_localizations.dart';
+import '../format/phone.dart';
+import '../phone/phone_field.dart';
 import '../phone/resend_countdown.dart';
 import '../shell/actions.dart';
 import '../theme/brand_mark.dart';
 import '../shell/group_header.dart';
+import '../shell/language_picker.dart';
 import '../theme/space.dart';
 import '../shell/api_error_text.dart';
 
@@ -138,19 +141,23 @@ class _SignInScreenState extends State<SignInScreen> {
         );
 
   Future<void> _requestCode() => _run(() async {
-    final phone = _phone.text.trim();
+    final phone = phoneNumberFrom(_phone.text);
+    if (phone == null) {
+      if (mounted) setState(() => _error = L.of(context).customerPhoneErrInvalidPhone);
+      return;
+    }
     final started = await widget.api.startSignIn(phone);
     if (!mounted) return;
     setState(() {
       _step = _Step.code;
-      _notice = L.of(context).customerSigninCodeSentAny(phone);
+      _notice = L.of(context).customerSigninCodeSentAny(displayPhone(phone));
     });
     _resend.start(started.resendAfterSeconds);
   });
 
   Future<void> _submitCode() => _run(() async {
     final session = await widget.api.confirmSignIn(
-      phoneNumber: _phone.text.trim(),
+      phoneNumber: phoneNumberFrom(_phone.text)!,
       code: _code.text.trim(),
     );
     if (!mounted) return;
@@ -256,18 +263,13 @@ class _SignInScreenState extends State<SignInScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         GroupHeader(l.customerSigninLangTitle),
-        SegmentedButton<String>(
-          segments: [
-            ButtonSegment(value: SupportedLocales.russian, label: Text(l.customerProfileLangRu)),
-            ButtonSegment(value: SupportedLocales.tajik, label: Text(l.commonLangTg)),
-            ButtonSegment(value: SupportedLocales.english, label: Text(l.customerProfileLangEn)),
-          ],
-          selected: {_locale},
-          onSelectionChanged: _busy
+        LanguagePicker(
+          selected: _locale,
+          onSelected: _busy
               ? null
-              : (selection) {
-                  setState(() => _picked = selection.first);
-                  widget.onLocaleChanged?.call(Locale(_locale));
+              : (code) {
+                  setState(() => _picked = code);
+                  widget.onLocaleChanged?.call(Locale(code));
                 },
         ),
       ],
@@ -276,12 +278,10 @@ class _SignInScreenState extends State<SignInScreen> {
 
   List<Widget> _fields(L l, ThemeData theme) => switch (_step) {
     _Step.phone => [
-      TextField(
+      PhoneField(
         controller: _phone,
+        label: l.commonPhone,
         enabled: !_busy,
-        keyboardType: TextInputType.phone,
-        autofillHints: const [AutofillHints.telephoneNumber],
-        decoration: InputDecoration(labelText: l.commonPhone),
         onSubmitted: (_) => _requestCode(),
       ),
       const SizedBox(height: Space.s3),
@@ -296,11 +296,7 @@ class _SignInScreenState extends State<SignInScreen> {
       _languagePicker(l),
     ],
     _Step.code => [
-      TextField(
-        controller: _phone,
-        enabled: false,
-        decoration: InputDecoration(labelText: l.commonPhone),
-      ),
+      PhoneField(controller: _phone, label: l.commonPhone, enabled: false),
       const SizedBox(height: Space.s3),
       TextField(
         controller: _code,

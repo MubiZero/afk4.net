@@ -48,7 +48,8 @@ internal static class PlayerBookingRules
         int ActiveBookings,
         int? MaxActiveBookings,
         IReadOnlyList<BranchWorkingHoursDayDto> WorkingHours,
-        TimeZoneInfo Zone)
+        TimeZoneInfo Zone,
+        int UtcOffsetMinutes)
     {
         public bool IsOpenFor(DateTimeOffset startsAtUtc, DateTimeOffset endsAtUtc) =>
             BranchWorkingHours.Covers(
@@ -73,7 +74,8 @@ internal static class PlayerBookingRules
             ActiveBookings,
             MaxActiveBookings,
             Settings.HoldSeatAfterStartMinutes,
-            WorkingHours);
+            WorkingHours,
+            UtcOffsetMinutes);
     }
 
     /// <summary>
@@ -102,6 +104,8 @@ internal static class PlayerBookingRules
             .Select(candidate => new { candidate.WorkingHoursJson, candidate.PreferredTimeZone })
             .SingleOrDefaultAsync(cancellationToken);
 
+        var zone = BranchLocalTime.ResolveZone(branch?.PreferredTimeZone);
+
         return new Evaluation(
             settings,
             PrepaymentRequired: isNewGuest && settings.RequirePrepaymentFromNewGuests,
@@ -110,7 +114,8 @@ internal static class PlayerBookingRules
                 : 0,
             MaxActiveBookings: isNewGuest ? settings.MaxActiveReservationsForNewGuests : null,
             WorkingHours: BranchWorkingHours.Filled(branch?.WorkingHoursJson),
-            Zone: BranchLocalTime.ResolveZone(branch?.PreferredTimeZone));
+            Zone: zone,
+            UtcOffsetMinutes: (int)zone.GetUtcOffset(now).TotalMinutes);
     }
 
     /// <summary>

@@ -15567,6 +15567,7 @@ class PlayerBookingRulesDto {
     this.maxActiveReservations,
     required this.holdSeatAfterStartMinutes,
     this.workingHours,
+    this.utcOffsetMinutes,
   });
 
   final String branchId;
@@ -15584,6 +15585,9 @@ class PlayerBookingRulesDto {
   /// не заполнял.
   final List<BranchWorkingHoursDayDto>? workingHours;
 
+  /// Смещение пояса филиала от UTC сейчас. Время брони называют и читают по часам клуба, а не телефона.
+  final int? utcOffsetMinutes;
+
   factory PlayerBookingRulesDto.fromJson(Map<String, dynamic> json) => PlayerBookingRulesDto(
         branchId: json['branchId'] as String,
         acceptanceMode: json['acceptanceMode'] as String,
@@ -15593,6 +15597,7 @@ class PlayerBookingRulesDto {
         maxActiveReservations: json['maxActiveReservations'] == null ? null : (json['maxActiveReservations'] as num).toInt(),
         holdSeatAfterStartMinutes: (json['holdSeatAfterStartMinutes'] as num).toInt(),
         workingHours: json['workingHours'] == null ? null : (json['workingHours'] as List<dynamic>).map((item) => BranchWorkingHoursDayDto.fromJson(item as Map<String, dynamic>)).toList(),
+        utcOffsetMinutes: json['utcOffsetMinutes'] == null ? null : (json['utcOffsetMinutes'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -15604,6 +15609,7 @@ class PlayerBookingRulesDto {
         'maxActiveReservations': maxActiveReservations,
         'holdSeatAfterStartMinutes': holdSeatAfterStartMinutes,
         'workingHours': workingHours?.map((item) => item.toJson()).toList(),
+        'utcOffsetMinutes': utcOffsetMinutes,
       };
 }
 
@@ -24064,15 +24070,15 @@ class UpdateManifestFileEntry {
 /// Контракт: Identity/RegistrationContracts.cs
 class UpdateMyProfileRequest {
   const UpdateMyProfileRequest({
-    required this.displayName,
+    this.displayName,
     this.preferredLocale,
   });
 
-  final String displayName;
+  final String? displayName;
   final String? preferredLocale;
 
   factory UpdateMyProfileRequest.fromJson(Map<String, dynamic> json) => UpdateMyProfileRequest(
-        displayName: json['displayName'] as String,
+        displayName: json['displayName'] == null ? null : json['displayName'] as String,
         preferredLocale: json['preferredLocale'] == null ? null : json['preferredLocale'] as String,
       );
 
