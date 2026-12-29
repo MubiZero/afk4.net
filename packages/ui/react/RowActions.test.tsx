@@ -97,3 +97,13 @@ describe('RowActions', () => {
     expect(screen.getAllByRole('separator')).toHaveLength(1);
   });
 });
+
+describe('RowActions: край таблицы', () => {
+  it('меню встаёт поверх окна и закрывается при прокрутке', () => {
+    render(<div style={{ overflow: 'hidden' }}><RowActions label="Действия" actions={actions()} /></div>);
+    open();
+    expect(screen.getByRole('menu').style.position).toBe('fixed');
+    fireEvent.scroll(window);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+});
