@@ -33,11 +33,13 @@ export function clearStockDrafts(): void {
 /**
  * Проведение кончилось — пора перечитать склад. Смотрим на общий черновик, а не на место запуска:
  * ушедший и вернувшийся до конца видит новый экран, а про окончание знало только старое.
+ * Только когда остаток и правда изменился: перечитывать после отказа без связи значит сменить
+ * накладную с причиной отказа на «не загрузилось».
  */
-export function useAfterPosting(posting: boolean, reload: () => void): void {
+export function useAfterPosting(posting: boolean, changed: boolean, reload: () => void): void {
   const was = useRef(posting);
   useEffect(() => {
-    if (was.current && !posting) reload();
+    if (was.current && !posting && changed) reload();
     was.current = posting;
-  }, [posting, reload]);
+  }, [posting, changed, reload]);
 }

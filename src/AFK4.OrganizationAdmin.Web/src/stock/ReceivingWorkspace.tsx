@@ -29,7 +29,7 @@ type TrackedProduct = PosProductDto & { barcodes: string[] };
 const NO_PRODUCTS: TrackedProduct[] = [];
 const NO_LINES: ReceiptLine[] = [];
 
-type PostState = { kind: 'idle' } | { kind: 'posting' } | { kind: 'done'; count: number } | { kind: 'error'; detail: string };
+type PostState = { kind: 'idle' } | { kind: 'posting' } | { kind: 'done'; count: number } | { kind: 'error'; detail: string; stale: boolean };
 
 export function ReceivingWorkspace({
   backend,
@@ -70,7 +70,7 @@ export function ReceivingWorkspace({
   const postBlocked = useBlockedReason(lines.length === 0 ? t('op.stock.receiving.postNeedsLines') : null);
 
   const [reloadNonce, setReloadNonce] = useState(0);
-  useAfterPosting(post.kind === 'posting', useCallback(() => {
+  useAfterPosting(post.kind === 'posting', post.kind === 'done' || (post.kind === 'error' && post.stale), useCallback(() => {
     setReloadNonce((n) => n + 1);
     onStockChanged?.();
   }, [onStockChanged]));
@@ -166,8 +166,8 @@ export function ReceivingWorkspace({
       setPost({ kind: 'done', count: posted });
     } catch (error) {
       setPost(posted > 0
-        ? { kind: 'error', detail: t('op.stock.partial', { posted, total: lines.length }) }
-        : { kind: 'error', detail: projectOperatorError(error, t).detail });
+        ? { kind: 'error', detail: t('op.stock.partial', { posted, total: lines.length }), stale: true }
+        : { kind: 'error', detail: projectOperatorError(error, t).detail, stale: false });
     }
   };
 

@@ -31,7 +31,7 @@ type TrackedProduct = PosProductDto & { barcodes: string[] };
 const NO_PRODUCTS: TrackedProduct[] = [];
 const NO_LINES: CountLine[] = [];
 
-type PostState = { kind: 'idle' } | { kind: 'posting' } | { kind: 'done'; count: number } | { kind: 'error'; detail: string };
+type PostState = { kind: 'idle' } | { kind: 'posting' } | { kind: 'done'; count: number } | { kind: 'error'; detail: string; stale: boolean };
 
 export function InventoryWorkspace({
   backend,
@@ -84,7 +84,7 @@ export function InventoryWorkspace({
 
   const trackedCatalog = useMemo(() => catalog.filter((p) => p.trackStock), [catalog]);
 
-  useAfterPosting(post.kind === 'posting', useCallback(() => {
+  useAfterPosting(post.kind === 'posting', post.kind === 'done' || (post.kind === 'error' && post.stale), useCallback(() => {
     setReloadNonce((n) => n + 1); // свежие учётные остатки
     onStockChanged?.(); // и метрики в шапке раздела
   }, [onStockChanged]));
@@ -160,7 +160,7 @@ export function InventoryWorkspace({
       const stockChanged = error instanceof PlatformApiError && error.code === InventoryErrorCodeNames.StockChanged;
       const partial = posted > 0 ? t('op.stock.partial', { posted, total: adjustments.length }) : null;
       const reason = stockChanged || partial === null ? projectOperatorError(error, t).detail : null;
-      setPost({ kind: 'error', detail: [partial, reason].filter(Boolean).join(' ') });
+      setPost({ kind: 'error', detail: [partial, reason].filter(Boolean).join(' '), stale: stockChanged || posted > 0 });
     }
   };
 

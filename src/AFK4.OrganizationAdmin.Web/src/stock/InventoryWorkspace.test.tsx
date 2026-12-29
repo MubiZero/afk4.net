@@ -211,4 +211,17 @@ describe('InventoryWorkspace: уход во время проведения', ()
     await act(async () => { finish({ stockMovementId: 'm1' }); });
     await waitFor(() => expect(getCatalog.mock.calls.length).toBeGreaterThan(before));
   });
+
+  it('отказ без связи не перечитывает каталог: причина остаётся на экране', async () => {
+    createStockMovement.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
+    view();
+    await screen.findByText('Cola 0.5');
+    fireEvent.change(factInput('Cola 0.5'), { target: { value: '10' } });
+    const before = getCatalog.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Провести инвентаризацию' }));
+    await screen.findByRole('alert');
+    await act(async () => {});
+    expect(getCatalog.mock.calls.length).toBe(before);
+    expect(factInput('Cola 0.5').value).toBe('10');
+  });
 });
