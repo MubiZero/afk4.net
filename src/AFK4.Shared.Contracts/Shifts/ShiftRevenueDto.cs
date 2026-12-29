@@ -43,7 +43,7 @@ public sealed record ShiftRevenueDto(
     CashReconciliationDto Cash,
     DateTimeOffset OpenedAtUtc,
     DateTimeOffset? ClosedAtUtc,
-    // Сколько за смену отпустили без оплаты («Завершить без оплаты»). В выручку и кассу не входит.
+    // Сколько за смену (и после закрытия предыдущей) отпустили без оплаты. В выручку и кассу не входит.
     MoneyDto? Unpaid = null);
 
 public sealed record ShiftRevenueListDto(IReadOnlyList<ShiftRevenueDto> Shifts, int Limit);

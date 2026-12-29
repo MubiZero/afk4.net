@@ -176,7 +176,7 @@ public sealed class EfAutoProtectionRunnerTests
         public Task<PowerRestore?> RestoreAfterPowerLossAsync(Guid powerLossId, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<SessionCommandServiceResult> EndSessionAsync(Guid sessionId, Guid actorStaffUserId, EndSessionRequest request, CancellationToken cancellationToken, bool requireUnpaidReason = false)
+        public Task<SessionCommandServiceResult> EndSessionAsync(Guid sessionId, Guid actorStaffUserId, EndSessionRequest request, CancellationToken cancellationToken, bool requireUnpaidReason = false, AFK4.Platform.Api.Audit.AuditOnCommit<SessionCommandServiceResult>? unpaidAudit = null)
         {
             Ended.Add((sessionId, actorStaffUserId, request.Reason));
             return Task.FromResult(SessionCommandServiceResult.Ok(null!));

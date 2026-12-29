@@ -31,4 +31,10 @@ public static class SessionPauseReasonNames
     /// закрывает правило долгой паузы — гость мог уйти переждать.
     /// </summary>
     public const string Power = "power";
+
+    /// <summary>
+    /// Игрок закончил сам или вышла долгая пауза, а за сессию не заплачено: время остановлено, ПК заперт,
+    /// сессия ждёт расчёта на кассе. Сама не закрывается.
+    /// </summary>
+    public const string Checkout = "checkout";
 }

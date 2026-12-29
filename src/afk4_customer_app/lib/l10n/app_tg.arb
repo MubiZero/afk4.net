@@ -1144,6 +1144,7 @@
     }
   },
   "customerSessionEndTitle": "Сессияро тамом кунем?",
+  "customerSessionEndUnpaid": "Пардохт нашуд: ба администратор муроҷиат кунед",
   "customerSessionErrDuration": "Ин қадар вақт гирифтан мумкин нест. Вақти дигарро интихоб кунед",
   "customerSessionExtendAction": "Дароз кардан",
   "customerSessionExtendConfirm": "Ба {duration} дароз кардан",

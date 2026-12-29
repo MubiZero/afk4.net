@@ -754,13 +754,26 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
         var openedFrom = await dbContext.Shifts
             .Where(s => shiftIds.Contains(s.ShiftId))
             .MinAsync(s => (DateTimeOffset?)s.OpenedAtUtc, cancellationToken);
+        // Отпустить без оплаты можно и между сменами: такое списание достаётся следующей смене, поэтому окно
+        // смены начинается с закрытия предыдущей.
+        var closings = openedFrom is null
+            ? []
+            : await dbContext.Shifts
+                .AsNoTracking()
+                .Where(s => s.OrganizationId == organizationId && s.BranchId == branchId && s.ClosedAtUtc != null)
+                .Select(s => s.ClosedAtUtc!.Value)
+                .ToListAsync(cancellationToken);
+        var earliestClosing = openedFrom is { } first
+            ? closings.Where(closedAt => closedAt <= first).Select(closedAt => (DateTimeOffset?)closedAt).Max()
+            : null;
+        var writeOffsFrom = earliestClosing ?? DateTimeOffset.MinValue;
         var writeOffs = openedFrom is null
             ? []
             : await dbContext.AuditRecords
                 .AsNoTracking()
                 .Where(a => a.OrganizationId == organizationId && a.BranchId == branchId &&
                     a.Action == AuditActionNames.EndSession && a.Outcome == AuditOutcome.Succeeded &&
-                    a.AmountMinorUnits != null && a.CreatedAtUtc >= openedFrom)
+                    a.AmountMinorUnits != null && a.CreatedAtUtc >= writeOffsFrom)
                 .ToListAsync(cancellationToken);
         return new ShiftRevenueSources(
             ledger.ToLookup(e => e.ShiftId!.Value),
@@ -769,7 +782,8 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
             cashMovements.ToLookup(m => m.ShiftId),
             revenue.ToLookup(e => e.ShiftId!.Value),
             cashLedger.ToLookup(e => e.ShiftId!.Value),
-            writeOffs);
+            writeOffs,
+            closings);
     }
 
     private sealed record ShiftRevenueSources(
@@ -779,12 +793,18 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
         ILookup<Guid, CashMovementEntity> CashMovements,
         ILookup<Guid, RevenueLedgerEntry> Revenue,
         ILookup<Guid, LedgerEntryEntity> CashLedger,
-        IReadOnlyList<AuditRecordEntity> WriteOffs);
+        IReadOnlyList<AuditRecordEntity> WriteOffs,
+        IReadOnlyList<DateTimeOffset> Closings);
 
     private static ShiftRevenueDto BuildShiftRevenue(ShiftEntity shift, ShiftRevenueSources data)
     {
         var currency = shift.CurrencyCode;
         bool Cur(string code) => IsCurrency(code, currency);
+
+        var previousClosing = data.Closings
+            .Where(closedAt => closedAt <= shift.OpenedAtUtc && closedAt != shift.ClosedAtUtc)
+            .DefaultIfEmpty(DateTimeOffset.MinValue)
+            .Max();
 
         // Refund payments are stored with a NEGATIVE AmountMinorUnits (see EfPosService.RefundSaleAsync),
         // so summing payment+refund amounts as-is yields the correct net; do not negate refunds.
@@ -848,7 +868,7 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
             shift.OpenedAtUtc,
             shift.ClosedAtUtc,
             Money(currency, data.WriteOffs
-                .Where(a => a.CreatedAtUtc >= shift.OpenedAtUtc && (shift.ClosedAtUtc is null || a.CreatedAtUtc <= shift.ClosedAtUtc))
+                .Where(a => a.CreatedAtUtc > previousClosing && (shift.ClosedAtUtc is null || a.CreatedAtUtc <= shift.ClosedAtUtc))
                 .Sum(a => a.AmountMinorUnits ?? 0)));
     }
 

@@ -182,16 +182,19 @@ export function App() {
             body={t('playerShell.offline.body')}
           />
         );
-      case 'paused':
+      case 'paused': {
+        // Сам закончил, а не оплачено: снимать паузу никто не будет, человеку надо на кассу.
+        const unpaid = ended?.selfEnd?.awaitingCheckout === true;
         return (
           <StatusScreen
             tone="warning"
             top={seat}
             icon={<Pause />}
-            title={t('playerShell.paused.title')}
-            body={t('playerShell.paused.body')}
+            title={t(unpaid ? 'playerShell.unpaid.title' : 'playerShell.paused.title')}
+            body={t(unpaid ? 'playerShell.unpaid.body' : 'playerShell.paused.body')}
           />
         );
+      }
       case 'powerPaused':
         return (
           <StatusScreen

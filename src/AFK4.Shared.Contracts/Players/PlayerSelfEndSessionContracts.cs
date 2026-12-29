@@ -19,7 +19,9 @@ public sealed record PlayerSelfEndSessionResponse(
     // Сколько вернулось на кошелёк. Ноль — значит время было отыграно полностью.
     MoneyDto Refunded,
     // Сколько минут вернулось в пакет — у сессии, начатой по пакету.
-    int PackageMinutesReturned = 0);
+    int PackageMinutesReturned = 0,
+    // За сессию или бар не заплачено: она не закрылась, а ждёт расчёта на кассе.
+    bool AwaitingCheckout = false);
 
 /// <summary>
 /// «Сколько вернётся, если встать сейчас» — до нажатия. Тот же расчёт, что у самого выхода: экран

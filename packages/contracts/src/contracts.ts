@@ -1188,6 +1188,8 @@ export const OfflineJournalStatusNames = {
    * взятые без связи, не теряются, их видит владелец.
    */
   Rejected: 'rejected',
+  /** Отклонённую запись убрал человек (провёл её сам или денег не было), с причиной в аудите. */
+  Dismissed: 'dismissed',
 } as const;
 export type OfflineJournalStatusName = (typeof OfflineJournalStatusNames)[keyof typeof OfflineJournalStatusNames];
 
@@ -2474,6 +2476,11 @@ export const SessionPauseReasonNames = {
    * закрывает правило долгой паузы — гость мог уйти переждать.
    */
   Power: 'power',
+  /**
+   * Игрок закончил сам или вышла долгая пауза, а за сессию не заплачено: время остановлено, ПК заперт,
+   * сессия ждёт расчёта на кассе. Сама не закрывается.
+   */
+  Checkout: 'checkout',
 } as const;
 export type SessionPauseReasonName = (typeof SessionPauseReasonNames)[keyof typeof SessionPauseReasonNames];
 
@@ -5658,6 +5665,15 @@ export interface DiskHealthDto {
 }
 
 /**
+ * Почему отклонённую запись убирают из списка: без причины деньги исчезали бы молча.
+ *
+ * Контракт: Sessions/OfflineJournalContracts.cs
+ */
+export interface DismissOfflineRecordRequest {
+  reason: string;
+}
+
+/**
  * Чем смена заработала: проданным временем, товаром, удержанной за неявку предоплатой и турнирами.
  * NoShow стоит отдельно от Time намеренно: удержание — это
  * не проданное время, и сложить их значит показать кассе наигранные часы, которых не было.
@@ -8194,6 +8210,8 @@ export interface PlayerSelfEndSessionResponse {
   refunded: MoneyDto;
   /** Сколько минут вернулось в пакет — у сессии, начатой по пакету. */
   packageMinutesReturned?: number;
+  /** За сессию или бар не заплачено: она не закрылась, а ждёт расчёта на кассе. */
+  awaitingCheckout?: boolean;
 }
 
 /** Контракт: Players/PlayerSelfExtendRequest.cs */
@@ -9870,7 +9888,7 @@ export interface ShiftRevenueDto {
   cash: CashReconciliationDto;
   openedAtUtc: IsoDateTime;
   closedAtUtc: IsoDateTime | null;
-  /** Сколько за смену отпустили без оплаты («Завершить без оплаты»). В выручку и кассу не входит. */
+  /** Сколько за смену (и после закрытия предыдущей) отпустили без оплаты. В выручку и кассу не входит. */
   unpaid?: MoneyDto | null;
 }
 

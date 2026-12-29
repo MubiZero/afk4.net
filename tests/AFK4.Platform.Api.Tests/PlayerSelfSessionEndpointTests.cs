@@ -621,6 +621,35 @@ public class PlayerSelfSessionEndpointTests
         Assert.Equal(0, await SumByTypeAsync(factory, sessionId, AFK4.Shared.Contracts.Billing.LedgerEntryTypeNames.Reversal));
     }
 
+    // Не оплачено — сессия не закрылась, и игрок обязан это услышать, а не «закончена».
+    [Fact]
+    public async Task SelfEnd_WithAnUnpaidBarOrder_SaysItAwaitsTheDesk()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 1_000_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var sessionId = await StartHourSessionAsync(factory, client, ctx);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var session = await db.Sessions.SingleAsync(s => s.SessionId == sessionId);
+            db.PosSales.Add(new PosSaleEntity
+            {
+                PosSaleId = Guid.NewGuid(), OrganizationId = session.OrganizationId, BranchId = session.BranchId,
+                SessionId = sessionId, ShiftId = Guid.NewGuid(), CurrencyCode = "TJS", TotalMinorUnits = 1200,
+                State = AFK4.Shared.Contracts.Pos.PosSaleStateNames.PendingPayment, CreatedAtUtc = Now
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var response = await client.PostAsJsonAsync($"/api/me/sessions/{sessionId}/end",
+            new PlayerSelfEndSessionRequest(Guid.NewGuid().ToString("N")));
+
+        response.EnsureSuccessStatusCode();
+        Assert.True((await response.Content.ReadFromJsonAsync<PlayerSelfEndSessionResponse>())!.AwaitingCheckout);
+    }
+
     [Fact]
     public async Task SelfEnd_RefundsTheUnplayedTime()
     {

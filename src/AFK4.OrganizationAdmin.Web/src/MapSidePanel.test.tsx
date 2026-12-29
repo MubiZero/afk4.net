@@ -497,6 +497,16 @@ describe('MapSidePanel: одна главная кнопка по положен
     await waitFor(() => expect(onSeatAction.mock.calls[0]?.[0]).toMatchObject({ type: 'resume' }));
   });
 
+  // Игрок закончил открытый счёт сам: деньги ещё не взяты, главное действие — принять их.
+  it('сессия ждёт расчёта — сказано почему, главная кнопка принимает оплату', async () => {
+    const onSeatAction = mock(async (_request: SeatActionRequest) => ({}));
+    renderWith(seat({ sessionState: 'Paused', sessionPauseReason: 'checkout' }), { onSeatAction });
+    expect(screen.getByText('Ждёт расчёта')).toBeInTheDocument();
+    expect(screen.getByText('Гость закончил, но не заплатил. Время остановлено.')).toBeInTheDocument();
+    expect(primaryButton()).toHaveTextContent('Принять оплату');
+    expect(screen.getByRole('button', { name: /Снять с паузы|Продолжить/ })).toBeInTheDocument();
+  });
+
   // Посаженного без связи ведёт касса без связи над карточкой: второго, мёртвого набора кнопок тут нет.
   it('гость, посаженный без связи: серверных кнопок в карточке нет', () => {
     renderWith(seat({ tone: 'active', hasActiveSession: true, activeSessionId: 'offline-1', remainingSeconds: 3600, isOfflineSession: true }), { actionsEnabled: false });

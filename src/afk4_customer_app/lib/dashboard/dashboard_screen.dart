@@ -546,7 +546,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       unawaited(HapticFeedback.lightImpact());
       showToast(
         context,
-        ended.refunded.minorUnits > 0
+        ended.awaitingCheckout == true
+            ? l.customerSessionEndUnpaid
+            : ended.refunded.minorUnits > 0
             ? l.customerSessionEndRefunded(ended.refunded.format(locale))
             : l.customerSessionEndNoRefund,
       );

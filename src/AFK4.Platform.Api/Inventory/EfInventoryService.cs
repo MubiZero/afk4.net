@@ -148,13 +148,11 @@ public sealed class EfInventoryService(
         CreateProductCategoryRequest request,
         CancellationToken cancellationToken)
     {
-        var idempotency = await GetExistingIdempotencyAsync<PosProductCategoryDto, CreateProductCategoryRequest>(
-            request.OrganizationId,
-            branchId,
-            CategoryCreateOperation,
-            request.IdempotencyKey,
-            request,
-            cancellationToken);
+        Task<BillingCommandServiceResult<PosProductCategoryDto>?> RecordedCategoryAsync() =>
+            GetExistingIdempotencyAsync<PosProductCategoryDto, CreateProductCategoryRequest>(
+                request.OrganizationId, branchId, CategoryCreateOperation, request.IdempotencyKey, request, cancellationToken);
+
+        var idempotency = await RecordedCategoryAsync();
 
         if (idempotency is not null)
         {
@@ -171,23 +169,29 @@ public sealed class EfInventoryService(
             return BillingCommandServiceResult<PosProductCategoryDto>.Invalid("Category name is required.");
         }
 
-        var normalizedName = NormalizeName(request.Name);
-        var exists = await dbContext.PosProductCategories
-            .AsNoTracking()
-            .AnyAsync(
-                category =>
-                    category.OrganizationId == request.OrganizationId &&
-                    category.BranchId == branchId &&
-                    category.Name.ToUpper() == normalizedName,
-                cancellationToken);
-
-        if (exists)
-        {
-            return BillingCommandServiceResult<PosProductCategoryDto>.Invalid("Product category name already exists.", InventoryErrorCodeNames.CategoryNameTaken);
-        }
-
         return await ExecuteInTransactionAsync(async () =>
         {
+            // Тот же запрос мог записаться только что: ему положен его ответ, а не «такое уже есть».
+            if (await RecordedCategoryAsync() is { } recorded)
+            {
+                return recorded;
+            }
+
+            var normalizedName = NormalizeName(request.Name);
+            var exists = await dbContext.PosProductCategories
+                .AsNoTracking()
+                .AnyAsync(
+                    category =>
+                        category.OrganizationId == request.OrganizationId &&
+                        category.BranchId == branchId &&
+                        category.Name.ToUpper() == normalizedName,
+                    cancellationToken);
+
+            if (exists)
+            {
+                return BillingCommandServiceResult<PosProductCategoryDto>.Invalid("Product category name already exists.", InventoryErrorCodeNames.CategoryNameTaken);
+            }
+
             var now = timeProvider.GetUtcNow();
             // Новая категория встаёт в конец, а не в начало: порядок на стойке расставлен руками,
             // и свежезаведённый «Мерч» не должен прыгать перед «Напитками» только потому, что он новый.
@@ -224,13 +228,7 @@ public sealed class EfInventoryService(
             await dbContext.SaveChangesAsync(cancellationToken);
 
             return BillingCommandServiceResult<PosProductCategoryDto>.Ok(response);
-        }, () => GetExistingIdempotencyAsync<PosProductCategoryDto, CreateProductCategoryRequest>(
-            request.OrganizationId,
-            branchId,
-            CategoryCreateOperation,
-            request.IdempotencyKey,
-            request,
-            cancellationToken), cancellationToken);
+        }, RecordedCategoryAsync, cancellationToken);
     }
 
     public async Task<BillingCommandServiceResult<PosProductDto>> CreateProductAsync(
@@ -239,13 +237,11 @@ public sealed class EfInventoryService(
         CreateProductRequest request,
         CancellationToken cancellationToken)
     {
-        var idempotency = await GetExistingIdempotencyAsync<PosProductDto, CreateProductRequest>(
-            request.OrganizationId,
-            branchId,
-            ProductCreateOperation,
-            request.IdempotencyKey,
-            request,
-            cancellationToken);
+        Task<BillingCommandServiceResult<PosProductDto>?> RecordedProductAsync() =>
+            GetExistingIdempotencyAsync<PosProductDto, CreateProductRequest>(
+                request.OrganizationId, branchId, ProductCreateOperation, request.IdempotencyKey, request, cancellationToken);
+
+        var idempotency = await RecordedProductAsync();
 
         if (idempotency is not null)
         {
@@ -258,38 +254,44 @@ public sealed class EfInventoryService(
             return BillingCommandServiceResult<PosProductDto>.Invalid(validation);
         }
 
-        var categoryExists = await dbContext.PosProductCategories
-            .AsNoTracking()
-            .AnyAsync(
-                category =>
-                    category.OrganizationId == request.OrganizationId &&
-                    category.BranchId == branchId &&
-                    category.CategoryId == request.CategoryId &&
-                    category.IsActive,
-                cancellationToken);
-
-        if (!categoryExists)
-        {
-            return BillingCommandServiceResult<PosProductDto>.Missing("Product category was not found.");
-        }
-
-        var normalizedSku = NormalizeSku(request.Sku);
-        var skuExists = await dbContext.PosProducts
-            .AsNoTracking()
-            .AnyAsync(
-                product =>
-                    product.OrganizationId == request.OrganizationId &&
-                    product.BranchId == branchId &&
-                    product.Sku == normalizedSku,
-                cancellationToken);
-
-        if (skuExists)
-        {
-            return BillingCommandServiceResult<PosProductDto>.Invalid("Product SKU already exists.", InventoryErrorCodeNames.SkuTaken);
-        }
-
         return await ExecuteInTransactionAsync(async () =>
         {
+            // Тот же запрос мог записаться только что: ему положен его ответ, а не «такое уже есть».
+            if (await RecordedProductAsync() is { } recorded)
+            {
+                return recorded;
+            }
+
+            var categoryExists = await dbContext.PosProductCategories
+                .AsNoTracking()
+                .AnyAsync(
+                    category =>
+                        category.OrganizationId == request.OrganizationId &&
+                        category.BranchId == branchId &&
+                        category.CategoryId == request.CategoryId &&
+                        category.IsActive,
+                    cancellationToken);
+
+            if (!categoryExists)
+            {
+                return BillingCommandServiceResult<PosProductDto>.Missing("Product category was not found.");
+            }
+
+            var normalizedSku = NormalizeSku(request.Sku);
+            var skuExists = await dbContext.PosProducts
+                .AsNoTracking()
+                .AnyAsync(
+                    product =>
+                        product.OrganizationId == request.OrganizationId &&
+                        product.BranchId == branchId &&
+                        product.Sku == normalizedSku,
+                    cancellationToken);
+
+            if (skuExists)
+            {
+                return BillingCommandServiceResult<PosProductDto>.Invalid("Product SKU already exists.", InventoryErrorCodeNames.SkuTaken);
+            }
+
             var now = timeProvider.GetUtcNow();
             var product = new PosProductEntity
             {
@@ -326,13 +328,7 @@ public sealed class EfInventoryService(
             await dbContext.SaveChangesAsync(cancellationToken);
 
             return BillingCommandServiceResult<PosProductDto>.Ok(response);
-        }, () => GetExistingIdempotencyAsync<PosProductDto, CreateProductRequest>(
-            request.OrganizationId,
-            branchId,
-            ProductCreateOperation,
-            request.IdempotencyKey,
-            request,
-            cancellationToken), cancellationToken);
+        }, RecordedProductAsync, cancellationToken);
     }
 
     public async Task<BillingCommandServiceResult<PosProductDto>> UpdateProductAsync(
@@ -974,65 +970,16 @@ public sealed class EfInventoryService(
         });
     }
 
-    private async Task<BillingCommandServiceResult<TResponse>> ExecuteInTransactionAsync<TResponse>(
+    private Task<BillingCommandServiceResult<TResponse>> ExecuteInTransactionAsync<TResponse>(
         Func<Task<BillingCommandServiceResult<TResponse>>> action,
         Func<Task<BillingCommandServiceResult<TResponse>?>>? recoverIdempotencyRaceAsync,
-        CancellationToken cancellationToken)
-    {
-        if (!dbContext.Database.IsRelational())
-        {
-            try
-            {
-                return await action();
-            }
-            catch (DbUpdateException) when (recoverIdempotencyRaceAsync is not null)
-            {
-                dbContext.ChangeTracker.Clear();
-                var recovered = await recoverIdempotencyRaceAsync();
-
-                if (recovered is not null)
-                {
-                    return recovered;
-                }
-
-                throw;
-            }
-        }
-
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        try
-        {
-            var result = await action();
-            await transaction.CommitAsync(cancellationToken);
-
-            return result;
-        }
-        catch (Exception exception) when (RelationalFailureClassifier.IsSerializationFailure(exception))
-        {
-            await RelationalFailureClassifier.RollbackIfActiveAsync(transaction, cancellationToken);
-            dbContext.ChangeTracker.Clear();
-            return BillingCommandServiceResult<TResponse>.RequestConflict(CommonErrorCodeNames.VersionConflict);
-        }
-        catch (DbUpdateException) when (recoverIdempotencyRaceAsync is not null)
-        {
-            await RelationalFailureClassifier.RollbackIfActiveAsync(transaction, cancellationToken);
-            dbContext.ChangeTracker.Clear();
-            var recovered = await recoverIdempotencyRaceAsync();
-
-            if (recovered is not null)
-            {
-                return recovered;
-            }
-
-            throw;
-        }
-        catch
-        {
-            await RelationalFailureClassifier.RollbackIfActiveAsync(transaction, cancellationToken);
-            dbContext.ChangeTracker.Clear();
-            throw;
-        }
-    }
+        CancellationToken cancellationToken) =>
+        SerializableTransaction.RunAsync(
+            dbContext,
+            action,
+            recoverIdempotencyRaceAsync,
+            () => BillingCommandServiceResult<TResponse>.RequestConflict(CommonErrorCodeNames.VersionConflict),
+            cancellationToken);
 
     private static string NormalizeName(string name)
     {

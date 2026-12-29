@@ -180,13 +180,13 @@ internal static class SessionEndpoints
 
         MapSessionAction<ExtendSessionRequest>(
             app, "extend", OrganizationPermissionNames.ExtendSession, AuditActionNames.ExtendSession,
-            (service, sessionId, staffUserId, request, ct) => service.ExtendSessionAsync(sessionId, staffUserId, request, ct),
+            (service, sessionId, staffUserId, request, _, ct) => service.ExtendSessionAsync(sessionId, staffUserId, request, ct),
             (_, denialReason) => new { DenialReason = denialReason },
             (request, _) => new { request.AdditionalMinutes, request.TariffRuleVersionId });
 
         MapSessionAction<TransferSessionRequest>(
             app, "transfer", OrganizationPermissionNames.TransferSession, AuditActionNames.TransferSession,
-            (service, sessionId, staffUserId, request, ct) => service.TransferSessionAsync(sessionId, staffUserId, request, ct),
+            (service, sessionId, staffUserId, request, _, ct) => service.TransferSessionAsync(sessionId, staffUserId, request, ct),
             (request, denialReason) => new { request.TargetSeatId, DenialReason = denialReason },
             (request, _) => new { request.TargetSeatId });
 
@@ -194,19 +194,20 @@ internal static class SessionEndpoints
         // (обе правят время сессии), версия сессии проверяется, отказ пишется в журнал.
         MapSessionAction<PauseSessionRequest>(
             app, "pause", OrganizationPermissionNames.PauseSession, AuditActionNames.PauseSession,
-            (service, sessionId, staffUserId, request, ct) => service.PauseSessionAsync(sessionId, staffUserId, request, ct),
+            (service, sessionId, staffUserId, request, _, ct) => service.PauseSessionAsync(sessionId, staffUserId, request, ct),
             (request, denialReason) => new { request.Reason, DenialReason = denialReason },
             (request, _) => new { request.Reason });
 
         MapSessionAction<ResumeSessionRequest>(
             app, "resume", OrganizationPermissionNames.PauseSession, AuditActionNames.ResumeSession,
-            (service, sessionId, staffUserId, request, ct) => service.ResumeSessionAsync(sessionId, staffUserId, request, ct),
+            (service, sessionId, staffUserId, request, _, ct) => service.ResumeSessionAsync(sessionId, staffUserId, request, ct),
             (request, denialReason) => new { request.Reason, DenialReason = denialReason },
             (request, _) => new { request.Reason });
 
         MapSessionAction<EndSessionRequest>(
             app, "end", OrganizationPermissionNames.EndSession, AuditActionNames.EndSession,
-            (service, sessionId, staffUserId, request, ct) => service.EndSessionAsync(sessionId, staffUserId, request, ct, requireUnpaidReason: true),
+            (service, sessionId, staffUserId, request, onCommit, ct) => service.EndSessionAsync(
+                sessionId, staffUserId, request, ct, requireUnpaidReason: true, unpaidAudit: onCommit),
             (request, denialReason) => new { request.Reason, DenialReason = denialReason },
             (request, result) => new
             {
@@ -410,7 +411,7 @@ internal static class SessionEndpoints
         string verb,
         string permission,
         string auditAction,
-        Func<ISessionCommandService, Guid, Guid, TRequest, CancellationToken, Task<SessionCommandServiceResult>> action,
+        Func<ISessionCommandService, Guid, Guid, TRequest, AuditOnCommit<SessionCommandServiceResult>, CancellationToken, Task<SessionCommandServiceResult>> action,
         Func<TRequest, string?, object> deniedDetails,
         Func<TRequest, SessionCommandServiceResult, object> succeededDetails,
         Func<SessionCommandServiceResult, long?>? succeededAmount = null)
@@ -462,6 +463,9 @@ internal static class SessionEndpoints
                 sessionId,
                 authorization.StaffContext!.StaffUserId,
                 request,
+                committed => [SessionAudit(
+                    authorization, session.BranchId, auditAction, sessionId, AuditOutcome.Succeeded,
+                    succeededDetails(request, committed), succeededAmount?.Invoke(committed))],
                 cancellationToken);
 
             if (ToSessionCommandFailure(result) is { } failure)
@@ -469,16 +473,19 @@ internal static class SessionEndpoints
                 return failure;
             }
 
-            await WriteSessionAuditAsync(
-                auditRecordWriter,
-                authorization,
-                session.BranchId,
-                auditAction,
-                sessionId,
-                AuditOutcome.Succeeded,
-                succeededDetails(request, result),
-                cancellationToken,
-                succeededAmount?.Invoke(result));
+            if (!result.AuditedOnCommit)
+            {
+                await WriteSessionAuditAsync(
+                    auditRecordWriter,
+                    authorization,
+                    session.BranchId,
+                    auditAction,
+                    sessionId,
+                    AuditOutcome.Succeeded,
+                    succeededDetails(request, result),
+                    cancellationToken,
+                    succeededAmount?.Invoke(result));
+            }
 
             return Results.Ok(result.Response);
         });
@@ -516,7 +523,19 @@ internal static class SessionEndpoints
         object details,
         CancellationToken cancellationToken,
         long? amountMinorUnits = null) =>
-        auditRecordWriter.WriteAsync(new AuditRecordWriteRequest(
+        auditRecordWriter.WriteAsync(
+            SessionAudit(authorization, branchId, action, sessionId, outcome, details, amountMinorUnits),
+            cancellationToken);
+
+    private static AuditRecordWriteRequest SessionAudit(
+        StaffAuthorizationResult authorization,
+        Guid branchId,
+        string action,
+        Guid sessionId,
+        string outcome,
+        object details,
+        long? amountMinorUnits) =>
+        new(
             authorization.StaffContext!.OrganizationId,
             branchId,
             authorization.StaffContext.StaffUserId,
@@ -528,6 +547,5 @@ internal static class SessionEndpoints
             JsonSerializer.Serialize(details))
         {
             AmountMinorUnits = amountMinorUnits
-        },
-            cancellationToken);
+        };
 }

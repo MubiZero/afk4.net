@@ -193,6 +193,45 @@ public sealed class OfflineJournalIngest(
         return result;
     }
 
+    /// <summary>
+    /// Убрать отклонённую запись из списка: её провели вручную или она не легла бы никогда. Строка остаётся в
+    /// журнале под новым статусом, поэтому ни досылка той же записи, ни «Провести» её больше не проведут.
+    /// </summary>
+    /// <returns>null — такой записи в филиале нет; false — она уже проведена или убрана.</returns>
+    public Task<DismissedRecord?> DismissAsync(
+        Guid organizationId, Guid branchId, Guid staffUserId, string recordId, string reason, CancellationToken cancellationToken) =>
+        SerializableTransaction.RunAsync<DismissedRecord>(db, async () =>
+        {
+            var row = await db.OfflineJournalRecords.SingleOrDefaultAsync(
+                candidate => candidate.OrganizationId == organizationId && candidate.BranchId == branchId && candidate.RecordId == recordId,
+                cancellationToken);
+            if (row is null)
+            {
+                return null!;
+            }
+
+            if (row.Status != OfflineJournalStatusNames.Rejected)
+            {
+                return new DismissedRecord(false);
+            }
+
+            var record = Read(row);
+            row.Status = OfflineJournalStatusNames.Dismissed;
+            // Без кода отказа: повтор досылки получит «уже принято», а не попробует применить заново.
+            row.RejectionCode = null;
+            await audit.WriteAsync(new AuditRecordWriteRequest(
+                organizationId, branchId, staffUserId, AuditActionNames.DismissOfflineRecord, "OfflineJournalRecord", recordId,
+                AuditOutcome.Succeeded, "PlatformApi",
+                JsonSerializer.Serialize(new { offline = true, recordId, record.Kind, record.OccurredAtUtc, record.ChargeMinorUnits, reason }, JsonSerializerOptions.Web))
+            {
+                AmountMinorUnits = record.ChargeMinorUnits
+            }, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+            return new DismissedRecord(true);
+        }, null, () => new DismissedRecord(false), cancellationToken)!;
+
+    public sealed record DismissedRecord(bool Dismissed);
+
     private sealed class CarryRefusedException(string code) : Exception
     {
         public string Code { get; } = code;

@@ -163,7 +163,7 @@ public sealed class OrganizationSuspensionEnforcementTests
     }
 
     [Fact]
-    public async Task DeviceHeartbeat_OnSuspendedOrganization_Returns403OrganizationSuspended()
+    public async Task DeviceHeartbeat_OnSuspendedOrganization_KeepsThePcOnlineButOffersNoNewSessions()
     {
         await using var factory = new PlatformApiFactory();
         using var client = factory.CreateClient();
@@ -173,9 +173,14 @@ public sealed class OrganizationSuspensionEnforcementTests
         await SetOrganizationStatusAsync(factory, OrganizationStatusNames.Suspended, "Unpaid invoice");
 
         using var message = BuildHeartbeatRequest(enrollment);
-        var response = await client.SendAsync(message);
+        // Агент ходит со своим ключом, без токена сотрудника.
+        var response = await factory.CreateClient().SendAsync(message);
 
-        await AssertOrganizationSuspendedAsync(response, OrganizationStatusNames.Suspended, "Unpaid invoice");
+        // Связь принята — на карте ПК не «нет связи», а кода посадки и ключей офлайн-аренды нет.
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var beat = await response.Content.ReadFromJsonAsync<DeviceHeartbeatResponse>();
+        Assert.Null(beat!.SeatingCode);
+        Assert.Empty(beat.OfflineLeaseKeys ?? []);
     }
 
     [Fact]
@@ -209,7 +214,7 @@ public sealed class OrganizationSuspensionEnforcementTests
     }
 
     [Fact]
-    public async Task DeviceSessionReconciliation_OnSuspendedOrganization_Returns403OrganizationSuspended()
+    public async Task DeviceSessionReconciliation_OnSuspendedOrganization_IsAccepted()
     {
         await using var factory = new PlatformApiFactory();
         using var client = factory.CreateClient();
@@ -233,9 +238,10 @@ public sealed class OrganizationSuspensionEnforcementTests
             Content = JsonContent.Create(request)
         };
         message.Headers.Add(DeviceCredentialHeaders.CredentialSecret, enrollment.CredentialSecret);
-        var response = await client.SendAsync(message);
+        // Агент ходит со своим ключом, без токена сотрудника.
+        var response = await factory.CreateClient().SendAsync(message);
 
-        await AssertOrganizationSuspendedAsync(response, OrganizationStatusNames.Suspended, "Suspended");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     // Тихая установка по коду не проходит через OrganizationSuspensionMiddleware (нет сотрудника —

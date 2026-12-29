@@ -15,7 +15,10 @@ namespace AFK4.Platform.Api.Data;
 /// </summary>
 internal static class SerializableTransaction
 {
-    public const int MaxAttempts = 4;
+    // Serializable отменяет и команды по разным ПК (общие страницы индексов, одна смена): восемь одновременных
+    // расчётов не укладывались в три-четыре попытки и отвечали отказом. С растущей паузой десять — это меньше
+    // секунды ожидания в худшем случае.
+    public const int MaxAttempts = 10;
 
     private const string ReceiptNumberIndex = "IX_receipts_OrganizationId_BranchId_ReceiptNumber";
 

@@ -245,8 +245,11 @@ public sealed class SessionEndpointTests
     }
 
     // «Завершить без оплаты» отпускало гостя одним нажатием: ни причины, ни суммы.
-    [Fact]
-    public async Task EndSession_WithAnUnpaidOpenTab_NeedsAReasonAndWritesTheAmountToAuditAndShiftReport()
+    [Theory]
+    [InlineData(false)]
+    // Списали, когда смена уже закрыта: сумма достаётся следующей смене, а не пропадает из отчётов.
+    [InlineData(true)]
+    public async Task EndSession_WithAnUnpaidOpenTab_NeedsAReasonAndWritesTheAmountToAuditAndShiftReport(bool betweenShifts)
     {
         await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
         using var client = factory.CreateClient();
@@ -262,6 +265,14 @@ public sealed class SessionEndpointTests
             session.TariffRuleVersionId = tariffVersion.TariffVersionId.ToString("D");
             session.StartedAtUtc = DateTimeOffset.UtcNow.AddMinutes(-60);
             session.EndsAtUtc = null;
+            if (betweenShifts)
+            {
+                var closed = await dbContext.Shifts.SingleAsync();
+                closed.State = ShiftStateNames.Closed;
+                closed.OpenedAtUtc = DateTimeOffset.UtcNow.AddHours(-2);
+                closed.ClosedAtUtc = DateTimeOffset.UtcNow.AddMinutes(-1);
+            }
+
             await dbContext.SaveChangesAsync();
         }
 
@@ -283,6 +294,17 @@ public sealed class SessionEndpointTests
             Assert.True(audit.AmountMinorUnits >= 3000);
             Assert.Contains("UnpaidReason", audit.DetailsJson);
             var shift = await dbContext.Shifts.SingleAsync();
+            if (betweenShifts)
+            {
+                var next = (ShiftEntity)dbContext.Entry(shift).CurrentValues.ToObject();
+                next.ShiftId = Guid.NewGuid();
+                next.State = ShiftStateNames.Open;
+                next.OpenedAtUtc = DateTimeOffset.UtcNow;
+                next.ClosedAtUtc = null;
+                dbContext.Shifts.Add(next);
+                await dbContext.SaveChangesAsync();
+                shift = next;
+            }
             var reports = scope.ServiceProvider.GetRequiredService<IReportService>();
             var revenue = await reports.GetShiftRevenueAsync(TestIds.OrganizationId, TestIds.BranchId, shift.ShiftId, CancellationToken.None);
             Assert.Equal(audit.AmountMinorUnits, revenue!.Unpaid!.MinorUnits);

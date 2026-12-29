@@ -66,7 +66,7 @@ export function SeatTile({
   const pausedMark = paused ? (
     <span className="seat-paused-mark">
       <PauseCircle size={12} aria-hidden="true" />
-      {t('op.map.seatPaused')}
+      {t(seat.sessionPauseReason === 'checkout' ? 'op.map.seatAwaiting' : 'op.map.seatPaused')}
     </span>
   ) : null;
   // У сессии пауза стоит на месте подписи над цифрой: в шапке она наезжала на имя ПК.
@@ -158,9 +158,10 @@ export function SeatTile({
         // рядом с именем игрока и сжимала его до пары букв.
         <div className="seat-body seat-body--metric">
           {pausedMark ?? <span className="seat-open-tab">{t('op.map.seatOpenTab')}</span>}
-          <strong className="seat-clock seat-amount" title={t('op.map.seatRising')}>
+          <strong className="seat-clock seat-amount" title={paused ? undefined : t('op.map.seatRising')}>
             {lead.amount}
-            <TrendingUp size={13} aria-hidden="true" />
+            {/* На паузе сумма стоит — стрелка «растёт» соврала бы. */}
+            {!paused && <TrendingUp size={13} aria-hidden="true" />}
           </strong>
         </div>
       ) : (

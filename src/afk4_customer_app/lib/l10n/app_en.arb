@@ -1144,6 +1144,7 @@
     }
   },
   "customerSessionEndTitle": "Finish the session?",
+  "customerSessionEndUnpaid": "Not paid yet: please go to the desk",
   "customerSessionErrDuration": "That much time is not available. Pick another length",
   "customerSessionExtendAction": "Add time",
   "customerSessionExtendConfirm": "Add {duration}",

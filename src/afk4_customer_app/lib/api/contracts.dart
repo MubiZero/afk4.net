@@ -991,6 +991,8 @@ abstract final class OfflineJournalStatusNames {
   /// Отказ окончательный: повтор не поможет. Запись всё равно хранится у сервера целиком — деньги,
   /// взятые без связи, не теряются, их видит владелец.
   static const String rejected = 'rejected';
+  /// Отклонённую запись убрал человек (провёл её сам или денег не было), с причиной в аудите.
+  static const String dismissed = 'dismissed';
 }
 
 /// Словарь: Sessions/OfflineLeaseContracts.cs
@@ -2050,6 +2052,9 @@ abstract final class SessionPauseReasonNames {
   /// В клубе отключали свет дольше получаса: время гостя возвращено, сессия ждёт его. Такую паузу не
   /// закрывает правило долгой паузы — гость мог уйти переждать.
   static const String power = 'power';
+  /// Игрок закончил сам или вышла долгая пауза, а за сессию не заплачено: время остановлено, ПК заперт,
+  /// сессия ждёт расчёта на кассе. Сама не закрывается.
+  static const String checkout = 'checkout';
 }
 
 /// Что сервер велит ПК после сверки сессии. Запереть и отпереть совпадают с типами команд
@@ -9324,6 +9329,25 @@ class DiskHealthDto {
         'wearPercent': wearPercent,
         'powerOnHours': powerOnHours,
         'readErrorsUncorrected': readErrorsUncorrected,
+      };
+}
+
+/// Почему отклонённую запись убирают из списка: без причины деньги исчезали бы молча.
+///
+/// Контракт: Sessions/OfflineJournalContracts.cs
+class DismissOfflineRecordRequest {
+  const DismissOfflineRecordRequest({
+    required this.reason,
+  });
+
+  final String reason;
+
+  factory DismissOfflineRecordRequest.fromJson(Map<String, dynamic> json) => DismissOfflineRecordRequest(
+        reason: json['reason'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'reason': reason,
       };
 }
 
@@ -16703,6 +16727,7 @@ class PlayerSelfEndSessionResponse {
     required this.billedMinutes,
     required this.refunded,
     this.packageMinutesReturned,
+    this.awaitingCheckout,
   });
 
   final int billedMinutes;
@@ -16713,16 +16738,21 @@ class PlayerSelfEndSessionResponse {
   /// Сколько минут вернулось в пакет — у сессии, начатой по пакету.
   final int? packageMinutesReturned;
 
+  /// За сессию или бар не заплачено: она не закрылась, а ждёт расчёта на кассе.
+  final bool? awaitingCheckout;
+
   factory PlayerSelfEndSessionResponse.fromJson(Map<String, dynamic> json) => PlayerSelfEndSessionResponse(
         billedMinutes: (json['billedMinutes'] as num).toInt(),
         refunded: MoneyDto.fromJson(json['refunded'] as Map<String, dynamic>),
         packageMinutesReturned: json['packageMinutesReturned'] == null ? null : (json['packageMinutesReturned'] as num).toInt(),
+        awaitingCheckout: json['awaitingCheckout'] == null ? null : json['awaitingCheckout'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
         'billedMinutes': billedMinutes,
         'refunded': refunded.toJson(),
         'packageMinutesReturned': packageMinutesReturned,
+        'awaitingCheckout': awaitingCheckout,
       };
 }
 
@@ -21337,7 +21367,7 @@ class ShiftRevenueDto {
   final DateTime openedAtUtc;
   final DateTime? closedAtUtc;
 
-  /// Сколько за смену отпустили без оплаты («Завершить без оплаты»). В выручку и кассу не входит.
+  /// Сколько за смену (и после закрытия предыдущей) отпустили без оплаты. В выручку и кассу не входит.
   final MoneyDto? unpaid;
 
   factory ShiftRevenueDto.fromJson(Map<String, dynamic> json) => ShiftRevenueDto(

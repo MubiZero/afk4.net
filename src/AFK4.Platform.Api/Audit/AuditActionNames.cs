@@ -47,6 +47,8 @@ public static class AuditActionNames
 
     public const string CheckoutSession = "sessions.checkout";
 
+    public const string DismissOfflineRecord = "offline_journal.dismiss";
+
     public const string CreatePlayerAccount = "players.create";
 
     public const string ViewPlayers = "players.view";

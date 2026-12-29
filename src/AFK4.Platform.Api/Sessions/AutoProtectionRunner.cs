@@ -141,7 +141,9 @@ public sealed class AutoProtectionRunner(
     private async Task<int> EndExpiredPausesAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         var paused = await dbContext.Sessions
-            .Where(session => session.State == SessionStateNames.Paused && session.PausedAtUtc != null)
+            // Ждущую расчёта не закрывает никакой срок: за неё не заплачено.
+            .Where(session => session.State == SessionStateNames.Paused && session.PausedAtUtc != null
+                && session.PauseReason != SessionPauseReasonNames.Checkout)
             .ToListAsync(cancellationToken);
         if (paused.Count == 0)
         {
