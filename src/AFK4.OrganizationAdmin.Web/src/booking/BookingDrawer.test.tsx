@@ -37,7 +37,7 @@ function renderDrawer(groupConflicts = new Set<string>()) {
     groupConflicts, groupSize: 0, searchClients: async () => [], reputation: idleReputation(), onClose: () => {},
     onChangeDraft: () => {}, onCreate: () => {}, onCreateGroup: () => {}, onRemoveSeat: () => {},
     onCancelGroup: () => {}, onStart: () => {}, onMove: () => {}, onCancel: () => {}, onReject: () => {}, onMarkNoShow: () => {},
-    onConfirm: () => {}, onOpenMap: () => {}, onSeat: () => {}
+    onConfirm: () => {}, onOpenMap: () => {}, onSeat: () => {}, onReschedule: () => {}
   };
   return render(<I18nProvider><BookingDrawer {...props} /></I18nProvider>);
 }
@@ -65,7 +65,7 @@ function detail(
     seatConflict: false, groupConflicts: new Set(), groupSize: 0, searchClients: async () => [], reputation: idleReputation(),
     onClose: () => {}, onChangeDraft: () => {}, onCreate: () => {}, onCreateGroup: () => {},
     onRemoveSeat: () => {}, onCancelGroup: () => {}, onStart, onMove: () => {}, onCancel: () => {}, onReject: () => {}, onMarkNoShow,
-    onConfirm, onOpenMap: () => {}, onSeat, ...propsOver
+    onConfirm, onOpenMap: () => {}, onSeat, onReschedule: () => {}, ...propsOver
   };
   return render(<I18nProvider><BookingDrawer {...props} /></I18nProvider>);
 }
@@ -78,7 +78,7 @@ it('blocks drawer close while a reservation command is pending', () => {
     groupConflicts: new Set(), groupSize: 0, searchClients: async () => [], reputation: idleReputation(), onClose,
     onChangeDraft: () => {}, onCreate: () => {}, onCreateGroup: () => {}, onRemoveSeat: () => {},
     onCancelGroup: () => {}, onStart: () => {}, onMove: () => {}, onCancel: () => {}, onReject: () => {}, onMarkNoShow: () => {},
-    onConfirm: () => {}, onOpenMap: () => {}, onSeat: () => {}
+    onConfirm: () => {}, onOpenMap: () => {}, onSeat: () => {}, onReschedule: () => {}
   };
   const result = render(<I18nProvider><BookingDrawer {...props} /></I18nProvider>);
   const close = result.getByRole('button', { name: 'Закрыть' });
@@ -277,5 +277,26 @@ describe('BookingDrawer · бронь без места', () => {
     const result = detail('confirmed');
     expect(result.queryByText(/У брони нет места/)).toBeNull();
     expect(result.getByRole('button', { name: 'Открыть карту' }).getAttribute('aria-describedby')).toBeNull();
+  });
+});
+
+// Гость звонит «приду в 23:30»: время той же брони меняется, а не отменяется и заводится заново.
+describe('BookingDrawer · изменить время', () => {
+  it('открывает поля времени и отдаёт новую длительность', () => {
+    const onReschedule = mock((_startsAt: string, _minutes: number) => {});
+    const result = detail('confirmed', undefined, undefined, undefined, undefined, undefined, { onReschedule });
+
+    fireEvent.click(result.getByRole('button', { name: 'Изменить время' }));
+    const save = result.getByRole('button', { name: 'Сохранить время' });
+    expect(save).toBeDisabled();
+    fireEvent.click(result.getByRole('button', { name: '2 ч' }));
+    fireEvent.click(save);
+
+    expect(onReschedule).toHaveBeenCalledWith(expect.any(String), 120);
+  });
+
+  it('у отменённой брони времени не меняют', () => {
+    const result = detail('cancelled');
+    expect(result.queryByRole('button', { name: 'Изменить время' })).toBeNull();
   });
 });

@@ -232,4 +232,74 @@ public sealed class ReservationMoveTests
         Assert.True(moved.Succeeded);
         Assert.Equal(3_500, await WalletAsync(options));
     }
+
+    private static async Task<ReservationServiceResult<ReservationDto>> ExtendByStaffAsync(
+        DbContextOptions<PlatformDbContext> options, ReservationDto booked, int durationMinutes)
+    {
+        await using var db = new PlatformDbContext(options);
+        var service = new EfReservationService(db, TimeProvider.System);
+        return await service.UpdateAsync(
+            booked.ReservationId,
+            Guid.NewGuid(),
+            new UpdateReservationRequest(
+                OrgId, null, null, null, null, null, durationMinutes, null, null, booked.Version),
+            CancellationToken.None);
+    }
+
+    // Стойка меняет длительность брони из приложения: заморозка едет вместе с ценой, иначе за два
+    // часа держали бы деньги одного.
+    [Fact]
+    public async Task ChangingTheDurationByStaff_RepricesTheHold()
+    {
+        var options = NewOptions();
+        await SeedAsync(options, walletMinor: 5_000);
+        var booked = await BookAsync(options);
+
+        var changed = await ExtendByStaffAsync(options, booked, 120);
+
+        Assert.True(changed.Succeeded);
+        Assert.Equal(120, changed.Response!.DurationMinutes);
+        Assert.Equal(2_000, await WalletAsync(options));
+    }
+
+    [Fact]
+    public async Task ChangingTheDurationByStaff_WithoutMoneyForIt_ChangesNothing()
+    {
+        var options = NewOptions();
+        await SeedAsync(options, walletMinor: 2_000);
+        var booked = await BookAsync(options);
+
+        var changed = await ExtendByStaffAsync(options, booked, 120);
+
+        Assert.False(changed.Succeeded);
+        Assert.Equal(500, await WalletAsync(options));
+    }
+
+    // После смены времени у брони две записи заморозки с одной причиной: снята должна быть живая,
+    // иначе деньги остаются замороженными навсегда.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task CancellingAfterATimeChange_ReturnsAllTheMoney(int changes)
+    {
+        var options = NewOptions();
+        await SeedAsync(options, walletMinor: 10_000);
+        var booked = await BookAsync(options);
+        var current = booked;
+        for (var change = 1; change <= changes; change++)
+        {
+            var changed = await ExtendByStaffAsync(options, current, 60 + 30 * change);
+            Assert.True(changed.Succeeded);
+            current = changed.Response!;
+        }
+
+        await using (var db = new PlatformDbContext(options))
+        {
+            var service = new EfReservationService(db, TimeProvider.System);
+            var cancelled = await service.CancelOnlineAsync(booked.ReservationId, PlayerId, CancellationToken.None);
+            Assert.True(cancelled.Succeeded);
+        }
+
+        Assert.Equal(10_000, await WalletAsync(options));
+    }
 }

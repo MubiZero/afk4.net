@@ -1619,7 +1619,7 @@ describe('App', () => {
     const createDrawer = await screen.findByRole('complementary', { name: 'Новая бронь' });
     expect(createDrawer).toBeInTheDocument();
     fireEvent.click(within(createDrawer).getByRole('button', { name: 'Создать бронь' }));
-    expect(await screen.findByText('Создать бронь: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Бронь создана')).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/branches/acfc0212-967f-4d84-94be-9003387b09c2/reservations') &&
       init?.method === 'POST')).toBe(true);
@@ -1648,7 +1648,7 @@ describe('App', () => {
         String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/reservations/99999999-9999-9999-9999-999999999999/cancel') &&
         init?.method === 'POST')).toBe(true);
     });
-    expect(await screen.findByText('Отменить бронь: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Бронь отменена')).toBeInTheDocument();
   });
 
   // Без права вести брони кнопок изменения нет вовсе — не серые, а не нарисованные: строка
@@ -1700,7 +1700,7 @@ describe('App', () => {
     await screen.findByText('Бронь для клиента');
     fireEvent.click(screen.getByRole('button', { name: 'Создать бронь' }));
 
-    expect(await screen.findByText('Создать бронь: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Бронь создана')).toBeInTheDocument();
     const reservationCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/branches/acfc0212-967f-4d84-94be-9003387b09c2/reservations') &&
       init?.method === 'POST');
@@ -1743,7 +1743,7 @@ describe('App', () => {
     await waitFor(() => expect(topUpWalletButton).toBeEnabled());
     fireEvent.click(topUpWalletButton);
 
-    expect(await screen.findByText('Пополнить баланс: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Баланс пополнен')).toBeInTheDocument();
     const topUpCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/players/12121212-1212-1212-1212-121212121212/wallet/top-ups') &&
       init?.method === 'POST');
@@ -1775,7 +1775,7 @@ describe('App', () => {
     fireEvent.change(within(payDebtDialog).getByLabelText('Причина долга'), { target: { value: 'cash debt payment' } });
     fireEvent.click(within(payDebtDialog).getByRole('button', { name: 'Оплатить долг' }));
 
-    expect(await screen.findByText('Оплатить долг: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Долг оплачен')).toBeInTheDocument();
     // модалка закрывается сама на успехе
     expect(screen.queryByRole('dialog', { name: 'Оплатить долг' })).toBeNull();
     const debtCall = fetchMock.mock.calls.find(([input, init]) =>
@@ -1805,7 +1805,7 @@ describe('App', () => {
     await waitFor(() => expect(topUpWalletButton).toBeEnabled());
     fireEvent.click(topUpWalletButton);
 
-    expect(await screen.findByText('Пополнить баланс: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Баланс пополнен')).toBeInTheDocument();
     const topUpCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/players/12121212-1212-1212-1212-121212121212/wallet/top-ups') &&
       init?.method === 'POST');
@@ -1835,7 +1835,7 @@ describe('App', () => {
     await waitFor(() => expect(payDebtButton).toBeEnabled());
     fireEvent.click(payDebtButton);
 
-    expect(await screen.findByText('Оплатить долг: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Долг оплачен')).toBeInTheDocument();
     const debtCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/players/34343434-3434-3434-3434-343434343434/debts/payments') &&
       init?.method === 'POST');
@@ -1858,7 +1858,7 @@ describe('App', () => {
     fireEvent.change(within(dialog).getByLabelText('Телефон нового клиента'), { target: { value: '+992 90 777 88 99' } });
     fireEvent.click(within(dialog).getByRole('button', { name: /Создать/ }));
 
-    expect(await screen.findByText('Новая карта: подтверждено')).toBeInTheDocument();
+    expect(await screen.findByText('Клиент добавлен')).toBeInTheDocument();
     const createPlayerCall = fetchMock.mock.calls.find(([input, init]) =>
       String(input).includes('/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08/branches/acfc0212-967f-4d84-94be-9003387b09c2/players') &&
       init?.method === 'POST');

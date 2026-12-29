@@ -16040,6 +16040,7 @@ class PlayerPackageDto {
     this.expiresAtUtc,
     this.appliesFromMinuteOfDay,
     this.appliesToMinuteOfDay,
+    this.appliesNow,
   });
 
   final String playerPackageId;
@@ -16054,9 +16055,12 @@ class PlayerPackageDto {
   final DateTime purchasedAtUtc;
   final DateTime? expiresAtUtc;
 
-  /// Часы действия из прайса клуба, по ним же сервер и отказывает. Оба пусты — круглые сутки.
+  /// Часы действия из прайса клуба (см. PackageHours), по ним же сервер и отказывает. Оба пусты — круглые сутки.
   final int? appliesFromMinuteOfDay;
   final int? appliesToMinuteOfDay;
+
+  /// Действует ли пакет в эту минуту. Пусто: не спрашивали.
+  final bool? appliesNow;
 
   factory PlayerPackageDto.fromJson(Map<String, dynamic> json) => PlayerPackageDto(
         playerPackageId: json['playerPackageId'] as String,
@@ -16072,6 +16076,7 @@ class PlayerPackageDto {
         expiresAtUtc: json['expiresAtUtc'] == null ? null : DateTime.parse(json['expiresAtUtc'] as String),
         appliesFromMinuteOfDay: json['appliesFromMinuteOfDay'] == null ? null : (json['appliesFromMinuteOfDay'] as num).toInt(),
         appliesToMinuteOfDay: json['appliesToMinuteOfDay'] == null ? null : (json['appliesToMinuteOfDay'] as num).toInt(),
+        appliesNow: json['appliesNow'] == null ? null : json['appliesNow'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -16088,6 +16093,7 @@ class PlayerPackageDto {
         'expiresAtUtc': expiresAtUtc?.toIso8601String(),
         'appliesFromMinuteOfDay': appliesFromMinuteOfDay,
         'appliesToMinuteOfDay': appliesToMinuteOfDay,
+        'appliesNow': appliesNow,
       };
 }
 

@@ -45,10 +45,11 @@ export function PackagesSection({ packages, loading, errorDetail, canSellPackage
         const view = projectPlayerPackage(pkg, t, locale);
         return <article key={view.id}>
           <b>{view.name}</b>
-          <em>{view.isExpired ? t('op.players.packages.expired') : t('op.players.status.active')}</em>
+          <em>{view.isExpired ? t('op.players.packages.expired') : view.outsideNow ? t('op.players.packages.outsideNow') : t('op.players.status.active')}</em>
           <p>
             <span>{t('op.players.packages.included', { duration: formatDuration(view.remainingIncludedMinutes, t) })}</span>
             <span>{t('op.players.packages.bonus', { duration: formatDuration(view.remainingBonusMinutes, t) })}</span>
+            {view.hoursLabel !== null && <span>{t('op.players.packages.hours', { hours: view.hoursLabel })}</span>}
             <span>{view.expiryLabel ? t('op.players.packages.expiresOn', { date: view.expiryLabel }) : t('op.players.packages.perpetual')}</span>
           </p>
         </article>;

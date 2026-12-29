@@ -7921,9 +7921,11 @@ export interface PlayerPackageDto {
   remainingBonusSeconds: number;
   purchasedAtUtc: IsoDateTime;
   expiresAtUtc: IsoDateTime | null;
-  /** Часы действия из прайса клуба, по ним же сервер и отказывает. Оба пусты — круглые сутки. */
+  /** Часы действия из прайса клуба (см. PackageHours), по ним же сервер и отказывает. Оба пусты — круглые сутки. */
   appliesFromMinuteOfDay?: number | null;
   appliesToMinuteOfDay?: number | null;
+  /** Действует ли пакет в эту минуту. Пусто: не спрашивали. */
+  appliesNow?: boolean | null;
 }
 
 /** Контракт: Players/PlayerOfferContracts.cs */

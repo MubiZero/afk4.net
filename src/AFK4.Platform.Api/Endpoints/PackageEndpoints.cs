@@ -264,6 +264,7 @@ internal static class PackageEndpoints
             PlatformDbContext dbContext,
             IStaffContextAccessor staffContextAccessor,
             StaffAuthorizationService authorizationService,
+            TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
             var player = await LoadPlayerScopedEndpointAsync(
@@ -293,9 +294,6 @@ internal static class PackageEndpoints
                 .OrderByDescending(package => package.PurchasedAtUtc)
                 .ToListAsync(cancellationToken);
 
-            var hours = await PackageHours.ByDefinitionAsync(
-                dbContext, packages.Select(package => package.PackageDefinitionId).ToList(), cancellationToken);
-
             var response = new List<PlayerPackageDto>();
             foreach (var package in packages)
             {
@@ -303,10 +301,16 @@ internal static class PackageEndpoints
                     dbContext,
                     package.PlayerPackageId,
                     cancellationToken);
-                response.Add(package.ToDto(remaining, hours.GetValueOrDefault(package.PackageDefinitionId)));
+                response.Add(package.ToDto(remaining));
             }
 
-            return Results.Ok(response);
+            return Results.Ok(await PackageHours.DescribeAsync(
+                dbContext,
+                authorization.StaffContext!.OrganizationId,
+                player.BranchId,
+                response,
+                timeProvider.GetUtcNow(),
+                cancellationToken));
         });
 
     }

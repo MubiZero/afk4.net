@@ -10,6 +10,7 @@ import type { BranchWorkingHoursDay } from '../../api/clients/settings';
 import { WorkingHoursEditor } from './WorkingHoursEditor';
 import { parseMapPoint, type MapPoint } from './mapPoint';
 import { SkeletonControl, SkeletonLine } from '../../LoadingSkeleton';
+import type { useFormErrors } from '../../useFormErrors';
 
 export interface ClubProfileForm {
   name: string;
@@ -62,22 +63,25 @@ interface ClubProfileFieldsProps {
   // «Как видит игрок» кладём между панелями — грид (club-profile-layout) сам ставит его в правый
   // верхний угол, поэтому порядок в DOM не важен.
   preview: ReactNode;
+  // Чего не хватает для сохранения, сказано у самих полей.
+  errors?: ReturnType<typeof useFormErrors<'name' | 'city'>>;
 }
 
 // Две панели одинаковой сетки полей (единая ширина колонок = консистентность):
 //  1. «Профиль» — лицо игрока + контакты (рядом превью).
 //  2. «Часы и настройки» — 7-дневный график + пояс/язык/валюта (во всю ширину под превью).
-export function ClubProfileFields({ form, brand, currencyCode, backend, disabled, onField, onBrandField, preview }: ClubProfileFieldsProps) {
+export function ClubProfileFields({ form, brand, currencyCode, backend, disabled, onField, onBrandField, preview, errors }: ClubProfileFieldsProps) {
   const { t } = useI18n();
 
   return (
     <>
       <section className="management-panel club-area-profile">
-        <div className="mgmt-form">
+        <div className="mgmt-form" onInput={errors?.formProps.onInput}>
           <div className="mgmt-section-title"><span>{t('op.club.section.identity')}</span></div>
           <div className="club-identity-grid">
             <label className="club-identity-name">{t('op.settings.profile.clubName')}
-              <input value={form.name} maxLength={NameLimits.NameMax} disabled={disabled} onChange={(e) => onField('name', e.currentTarget.value)} />
+              <input {...errors?.fieldProps('name')} value={form.name} maxLength={NameLimits.NameMax} disabled={disabled} onChange={(e) => onField('name', e.currentTarget.value)} />
+              {errors?.note('name')}
             </label>
             <label className="club-identity-desc">{t('common.description')}
               <textarea value={form.description} placeholder={t('op.club.ph.description')} disabled={disabled} onChange={(e) => onField('description', e.currentTarget.value)} />
@@ -125,7 +129,8 @@ export function ClubProfileFields({ form, brand, currencyCode, backend, disabled
           <div className="mgmt-section-title"><span>{t('op.club.section.contacts')}</span></div>
           <div className="club-field-grid">
             <label>{t('common.city')}
-              <input value={form.city} placeholder={t('op.club.ph.city')} disabled={disabled} onChange={(e) => onField('city', e.currentTarget.value)} />
+              <input {...errors?.fieldProps('city')} value={form.city} placeholder={t('op.club.ph.city')} disabled={disabled} onChange={(e) => onField('city', e.currentTarget.value)} />
+              {errors?.note('city')}
             </label>
             <label>{t('common.address')}
               <input value={form.address} placeholder={t('op.club.ph.address')} disabled={disabled} onChange={(e) => onField('address', e.currentTarget.value)} />

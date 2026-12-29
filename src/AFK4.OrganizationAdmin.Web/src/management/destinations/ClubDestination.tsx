@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useFormErrors } from '../../useFormErrors';
 import { useLoadable } from '@afk4/ui/react';
 import { useAdoptLoaded } from '../../useAdoptLoaded';
 import { useI18n } from '@afk4/i18n';
@@ -10,8 +11,7 @@ import { mapProfileToForm, buildUpdateBranchProfileRequest } from '../../setting
 import { projectOperatorError, } from '../../apiErrors';
 import {
   createAuthenticatedOperatorClients,
-  emptyFeedback,
-  triggerFeedback
+  emptyFeedback
 } from '../../operatorHelpers';
 import { useFeedbackToasts } from '../../useFeedbackToasts';
 import type { BranchProfileDto } from '../../api/clients/settings';
@@ -43,6 +43,7 @@ export function ClubDestination({ backend, currencyCode, onDirtyChange }: Destin
   // форма над умолчаниями («AFK4», «Dushanbe», пустые адрес и фото) проходила проверку
   // обязательных полей: поправил телефон при сбое сети — и затёр клубу название, адрес и часы.
   useFeedbackToasts(feedback);
+  const errors = useFormErrors<'name' | 'city'>();
 
   // Профиль филиала и оформление сети приходят разными запросами, но на экране это одна
   // страница клуба: показывать её без бренда значило бы открыть форму пустой и затереть
@@ -86,8 +87,11 @@ export function ClubDestination({ backend, currencyCode, onDirtyChange }: Destin
 
   const save = async () => {
     if (backend === null) return;
-    if (!form.name.trim() || !form.city.trim()) {
-      triggerFeedback(setFeedback, t('op.settings.profile.feedbackLabel'), 'failed', t('op.settings.profile.errorRequiredFields'));
+    if (!errors.check({
+      name: !form.name.trim() && t('op.form.required'),
+      city: !form.city.trim() && t('op.form.required')
+    })) {
+      setFeedback(emptyFeedback);
       return;
     }
     setSaving(true);
@@ -141,6 +145,7 @@ export function ClubDestination({ backend, currencyCode, onDirtyChange }: Destin
       <div className="club-profile-layout">
         {backend !== null && (
           <ClubProfileFields
+            errors={errors}
             form={form}
             brand={brand}
             currencyCode={currencyCode}

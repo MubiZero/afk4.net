@@ -151,7 +151,7 @@ describe('PackagesTab', () => {
     fireEvent.change(within(dialog).getByLabelText('С'), { target: { value: '22:00' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Создать пакет' }));
 
-    await waitFor(() => expect(onFeedback).toHaveBeenCalledWith(expect.objectContaining({ state: 'failed' })));
+    expect(await screen.findByText('Укажите оба конца окна, и пусть они различаются')).toBeInTheDocument();
     expect(createPackageDefinition).not.toHaveBeenCalled();
   });
 

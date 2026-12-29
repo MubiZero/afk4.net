@@ -9,6 +9,8 @@ import { hasPermission, permissionNames } from './operatorPermissions';
 import { retryKeys } from './unsettledKeys';
 import { projectOperatorError } from './apiErrors';
 import { SkeletonControl } from './LoadingSkeleton';
+import { formatDuration } from '@afk4/formatting';
+import { packageHoursLabel } from './players/playersModel';
 
 type PurchasePackage = ReturnType<typeof createAuthenticatedOperatorClients>['players']['purchasePackage'];
 
@@ -29,6 +31,14 @@ export function PackagePurchasePanel({ backend, player, options, shiftOpen, onPu
   const [purchasedName, setPurchasedName] = useState<string | null>(null);
   const [refreshFailure, setRefreshFailure] = useState<string | null>(null);
   const selected = options.find((option) => option.packageDefinitionId === selectedId) ?? options[0] ?? null;
+  // Что именно покупают: сколько времени, в какие часы и до какого срока. Без этого ночной пакет
+  // продавали, не зная часов, и объяснялись с гостем после оплаты.
+  const hours = selected === null ? null : packageHoursLabel(selected);
+  const terms = selected === null ? '' : [
+    formatDuration((selected.includedSeconds + selected.bonusSeconds) / 60, t),
+    hours === null ? null : t('op.players.packages.hours', { hours }),
+    selected.expiresAfterDays > 0 ? t('op.pos.packages.validDays', { count: selected.expiresAfterDays }) : null
+  ].filter(Boolean).join(' · ');
   const allowed = shiftOpen === true && player.isActive && selected !== null && hasPermission(backend.session, permissionNames.purchasePackage);
 
   const submit = async () => {
@@ -70,8 +80,12 @@ export function PackagePurchasePanel({ backend, player, options, shiftOpen, onPu
       value={selected?.packageDefinitionId ?? ''}
       disabled={busy || options.length === 0}
       onChange={setSelectedId}
-      options={options.map((option) => ({ value: option.packageDefinitionId, label: `${option.name} · ${formatMinorUnits(option.priceMinorUnits, option.currencyCode)}` }))}
+      options={options.map((option) => ({
+        value: option.packageDefinitionId,
+        label: [option.name, formatMinorUnits(option.priceMinorUnits, option.currencyCode), packageHoursLabel(option)].filter(Boolean).join(' · ')
+      }))}
     />
+    {selected !== null && <p className="ui-field-hint">{terms}</p>}
     {shiftOpen === false && <p>{t('op.pos.packages.shiftRequired')}</p>}
     {errorDetail && <p role="alert">{errorDetail}</p>}
     {purchasedName !== null && <p role="status">{refreshFailure === null

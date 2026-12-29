@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useFormErrors } from '../../useFormErrors';
 import { useI18n } from '@afk4/i18n';
 import { PIN_LENGTH, isWellFormedPin, keepPinDigits } from '@afk4/contracts';
 import { groupCode, PHONE_PREFIX } from '@afk4/formatting';
@@ -11,6 +12,7 @@ import { projectOperatorError } from '../../apiErrors';
 import { hasPermission, ownerRoleName, permissionNames, staffRoleOptions } from '../../operatorPermissions';
 import {
   createAuthenticatedOperatorClients,
+  emptyFeedback,
   isGuid,
   operatorDisplayNameLabel,
   requireBackend,
@@ -68,6 +70,8 @@ export function StaffRolesDestination({
 
   const [selectedStaffUserId, setSelectedStaffUserId] = useState<string | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const inviteForm = useFormErrors<'phone' | 'name' | 'roles'>();
+  const profileForm = useFormErrors<'login' | 'name'>(selectedStaffUserId);
   const [networkOpen, setNetworkOpen] = useState(false);
   const [criticalAction, setCriticalAction] = useState<CriticalAction | null>(null);
   const [inviteDisplayName, setInviteDisplayName] = useState(() => t('op.settings.prefill.inviteDisplayName'));
@@ -139,6 +143,7 @@ export function StaffRolesDestination({
   };
 
   const openInvite = () => {
+    inviteForm.reset();
     setInviteDisplayName(t('op.settings.prefill.inviteDisplayName'));
     setInvitePhone('');
     setInviteEmail('');
@@ -166,8 +171,13 @@ export function StaffRolesDestination({
       const email = inviteEmail.trim();
       // Телефон обязателен, почта — нет: сотрудник входит номером, а почты у администратора зала
       // может не быть вовсе.
-      if (!userName || !displayName || inviteRoleNames.length === 0) {
-        throw new Error(t('op.settings.staff.error.fillInvite'));
+      if (!inviteForm.check({
+        phone: !userName && t('op.form.required'),
+        name: !displayName && t('op.form.required'),
+        roles: inviteRoleNames.length === 0 && t('op.form.required')
+      })) {
+        onFeedback?.(emptyFeedback);
+        return;
       }
 
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
@@ -205,7 +215,14 @@ export function StaffRolesDestination({
       const staffUserId = selectedStaffUser.staffUserId;
       const userName = profileUserName.trim();
       const displayName = profileDisplayName.trim();
-      if (!isGuid(staffUserId) || !userName || !displayName) {
+      if (!profileForm.check({
+        login: !userName && t('op.form.required'),
+        name: !displayName && t('op.form.required')
+      })) {
+        onFeedback?.(emptyFeedback);
+        return;
+      }
+      if (!isGuid(staffUserId)) {
         throw new Error(t('op.settings.staff.error.fillProfile'));
       }
 
@@ -462,13 +479,13 @@ export function StaffRolesDestination({
           >
             <div className="mgmt-drawer-section">
               <div className="mgmt-section-title"><span>{t('common.profile')}</span></div>
-              <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitProfile(); }}>
+              <form className="mgmt-form" {...profileForm.formProps} onSubmit={(event) => { event.preventDefault(); void submitProfile(); }}>
                 <div className="mgmt-form-grid">
                   <label>{t('op.settings.staff.profileLogin')}
-                    <input value={profileUserName} disabled={!canManageBranchStaff || busy} onChange={(event) => setProfileUserName(event.currentTarget.value)} />
+                    <input {...profileForm.fieldProps('login')} value={profileUserName} disabled={!canManageBranchStaff || busy} onChange={(event) => setProfileUserName(event.currentTarget.value)} />{profileForm.note('login')}
                   </label>
                   <label>{t('op.settings.staff.profileName')}
-                    <input value={profileDisplayName} disabled={!canManageBranchStaff || busy} onChange={(event) => setProfileDisplayName(event.currentTarget.value)} />
+                    <input {...profileForm.fieldProps('name')} value={profileDisplayName} disabled={!canManageBranchStaff || busy} onChange={(event) => setProfileDisplayName(event.currentTarget.value)} />{profileForm.note('name')}
                   </label>
                 </div>
                 <div className="mgmt-form-actions">
@@ -580,13 +597,13 @@ export function StaffRolesDestination({
 
       {inviteOpen && (
         <Dialog title={t('op.management.staff.inviteModal.title')} onClose={() => setInviteOpen(false)} closeDisabled={busy}>
-          <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitInvite(); }}>
+          <form className="mgmt-form" {...inviteForm.formProps} onSubmit={(event) => { event.preventDefault(); void submitInvite(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.staff.phone')}
-                <input type="tel" inputMode="tel" placeholder={`${PHONE_PREFIX} 93 738 00 70`} value={invitePhone} disabled={busy} onChange={(event) => setInvitePhone(event.currentTarget.value)} autoFocus />
+                <input {...inviteForm.fieldProps('phone')} type="tel" inputMode="tel" placeholder={`${PHONE_PREFIX} 93 738 00 70`} value={invitePhone} disabled={busy} onChange={(event) => setInvitePhone(event.currentTarget.value)} autoFocus />{inviteForm.note('phone')}
               </label>
               <label>{t('op.settings.staff.displayName')}
-                <input value={inviteDisplayName} disabled={busy} onChange={(event) => setInviteDisplayName(event.currentTarget.value)} />
+                <input {...inviteForm.fieldProps('name')} value={inviteDisplayName} disabled={busy} onChange={(event) => setInviteDisplayName(event.currentTarget.value)} />{inviteForm.note('name')}
               </label>
               <label>{t('op.settings.staff.emailOptional')}
                 <input type="email" value={inviteEmail} disabled={busy} onChange={(event) => setInviteEmail(event.currentTarget.value)} />
@@ -596,6 +613,7 @@ export function StaffRolesDestination({
                 {staffRoleOptions.map((role) => (
                   <label key={role} className="mgmt-check">
                     <input
+                      {...inviteForm.fieldProps('roles')}
                       type="checkbox"
                       checked={inviteRoleNames.includes(role)}
                       disabled={busy}
@@ -604,6 +622,7 @@ export function StaffRolesDestination({
                     {staffRoleLabel(role, t)}
                   </label>
                 ))}
+                {inviteForm.note('roles')}
               </fieldset>
             </div>
 

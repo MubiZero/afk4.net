@@ -2,6 +2,7 @@ import { toDateInputValue } from '@afk4/formatting';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
+import { toDateInputValue } from '@afk4/formatting';
 import type { OperatorFloorMapState } from './floorMapState';
 import type { SeatSummary } from './operatorData';
 import type { OperatorBackendContext } from './operatorTypes';
@@ -171,10 +172,9 @@ describe('BackendBookingWorkspace modifier draft transitions', () => {
     globalThis.fetch = (async (input, init) => {
       const url = new URL(String(input));
       if (url.pathname.endsWith('/reservations') && init?.method === 'GET') {
-        const from = url.searchParams.get('fromUtc') ?? '';
-        const requested = toDateInputValue(new Date(from));
-        requestedDays.push(requested);
-        return json({ reservations: requested === day ? [reservation] : [], limit: 40 });
+        const from = toDateInputValue(new Date(url.searchParams.get('fromUtc') ?? ''));
+        requestedDays.push(from);
+        return json({ reservations: from === day ? [reservation] : [], limit: 40 });
       }
       if (url.pathname.endsWith('/sessions/timeline')) {
         return json({ sessions: [], limit: 40 });
@@ -634,5 +634,69 @@ describe('BackendBookingWorkspace no-show', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Отметить неявку' }));
 
     expect(await screen.findByText(/Ничего не удерживали/)).toBeInTheDocument();
+  });
+});
+
+// Сервер не ответил: пустая лента читалась бы как «всё свободно», и забронированный ПК отдали бы
+// другому. На месте ленты причина и «Повторить».
+describe('BackendBookingWorkspace без ответа сервера', () => {
+  it('не рисует пустой день и даёт повторить', async () => {
+    const realFetch = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = (async () => { calls += 1; return new Response('', { status: 500 }); }) as unknown as typeof fetch;
+    try {
+      const view = render(
+        <I18nProvider initialLocale="ru">
+          <ToastProvider>
+            <BackendBookingWorkspace
+              floorMap={{ seats: [] } as never}
+              backend={{ config: { platformBaseUrl: 'http://test' }, session: { accessToken: 't', organizationId: 'org', permissions: ['organization.reservations.manage'] }, branchId: 'b1' } as never}
+              currencyCode="TJS"
+              onOpenSeat={() => {}}
+            />
+          </ToastProvider>
+        </I18nProvider>
+      );
+      const retry = await view.findByRole('button', { name: 'Повторить' }, { timeout: 10000 });
+      expect(view.getByText('Брони не загрузились')).toBeTruthy();
+      expect(view.container.querySelector('.booking-layout')).toBeNull();
+      expect(view.queryByRole('button', { name: 'Добавить бронь' })).toBeNull();
+      const before = calls;
+      fireEvent.click(retry);
+      await waitFor(() => expect(calls).toBeGreaterThan(before));
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  }, 20000);
+});
+
+// Клуб в Душанбе работает ночью: бронь на 01:00 обязана быть на своём дне, а не на вчерашнем.
+describe('BackendBookingWorkspace · сутки по часам клуба', () => {
+  it('спрашивает брони с местной полуночи до местной полуночи', async () => {
+    const realFetch = globalThis.fetch;
+    const urls: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => { urls.push(String(input)); return new Response('', { status: 500 }); }) as unknown as typeof fetch;
+    try {
+      render(
+        <I18nProvider initialLocale="ru">
+          <ToastProvider>
+            <BackendBookingWorkspace
+              floorMap={{ seats: [] } as never}
+              backend={{ config: { platformBaseUrl: 'http://test' }, session: { accessToken: 't', organizationId: 'org', permissions: [] }, branchId: 'b1' } as never}
+              currencyCode="TJS"
+              onOpenSeat={() => {}}
+            />
+          </ToastProvider>
+        </I18nProvider>
+      );
+      await waitFor(() => expect(urls.some((url) => url.includes('/reservations'))).toBe(true));
+      const query = new URL(urls.find((url) => url.includes('/reservations'))!).searchParams;
+      const from = new Date(query.get('fromUtc')!);
+      expect([from.getHours(), from.getMinutes()]).toEqual([0, 0]);
+      expect(from.toDateString()).toBe(new Date().toDateString());
+      expect(new Date(query.get('toUtc')!).toDateString()).toBe(new Date().toDateString());
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 });

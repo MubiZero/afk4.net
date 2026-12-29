@@ -69,6 +69,10 @@ export function feedbackText(feedback: Feedback, t: TFunc) {
   }
 
   if (feedback.state === 'confirmed') {
+    if (feedback.done) {
+      return feedback.done;
+    }
+
     if (feedback.detail) {
       return `${feedback.label}: ${feedback.detail}`;
     }

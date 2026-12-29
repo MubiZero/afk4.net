@@ -6,7 +6,7 @@ import { formatMinorUnits, formatTime, type PlayerClientItem, type TFunc, cashRe
 import type { LedgerEntryDto, PlayerPackageDto, ReservationDto, SessionTimelineItemDto } from '../operatorApiClients';
 import type { LedgerEntryTypeName } from '@afk4/contracts';
 import type { MessageKey } from '@afk4/i18n';
-import { formatDateParts, formatDuration } from '@afk4/formatting';
+import { formatDateParts, formatDuration, formatMinuteOfDay } from '@afk4/formatting';
 
 export { projectPlayerClient, playerPackageLabel, type PlayerClientItem } from '../operatorHelpers';
 
@@ -118,6 +118,15 @@ export interface PlayerPackageView {
   totalRemainingMinutes: number;
   expiryLabel: string | null; // локализованная дата срока; null = бессрочно
   isExpired: boolean;
+  hoursLabel: string | null; // «22:00–08:00»; null = круглые сутки
+  outsideNow: boolean; // часы есть, и сейчас не они
+}
+
+/** Часы действия пакета по времени клуба, «22:00–08:00»; null — действует круглые сутки. */
+export function packageHoursLabel(pkg: { appliesFromMinuteOfDay?: number | null; appliesToMinuteOfDay?: number | null }): string | null {
+  const from = pkg.appliesFromMinuteOfDay;
+  const to = pkg.appliesToMinuteOfDay;
+  return from == null || to == null || from === to ? null : `${formatMinuteOfDay(from)}–${formatMinuteOfDay(to)}`;
 }
 
 export function projectPlayerPackage(pkg: PlayerPackageDto, t: TFunc, locale: string): PlayerPackageView {
@@ -132,7 +141,9 @@ export function projectPlayerPackage(pkg: PlayerPackageDto, t: TFunc, locale: st
     remainingBonusMinutes: bonusMinutes,
     totalRemainingMinutes: includedMinutes + bonusMinutes,
     expiryLabel: validExpiry ? formatDateParts(expiresAt!, locale, { day: '2-digit', month: 'short', year: 'numeric' }) : null,
-    isExpired: validExpiry ? expiresAt!.getTime() < Date.now() : false
+    isExpired: validExpiry ? expiresAt!.getTime() < Date.now() : false,
+    hoursLabel: packageHoursLabel(pkg),
+    outsideNow: pkg.appliesNow === false
   };
 }
 

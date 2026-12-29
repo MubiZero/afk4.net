@@ -144,7 +144,8 @@
   transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease;
 }
 
-.start-duration-chips button:last-child {
+/* Пятая кнопка («Открытый счёт») занимает свой ряд; на пакете её нет, и четыре стоят в один. */
+.start-duration-chips button:nth-child(5) {
   grid-column: 1 / -1;
 }
 
