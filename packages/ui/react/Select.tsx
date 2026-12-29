@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
+import { useI18n } from '@afk4/i18n';
 import { cx } from './cx';
 import { useDismiss } from './useDismiss';
 
@@ -9,9 +10,49 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
+// С какого числа пунктов над списком появляется поиск: дальше прокрутка и «первые буквы» уже не помогают.
+const SEARCH_FROM = 15;
+
+// Отдельным компонентом: переводы нужны только длинному списку, короткий живёт и без I18nProvider.
+function SelectSearch({ value, onChange, listboxId, activeId, onKeyDown }: {
+  value: string;
+  onChange: (value: string) => void;
+  listboxId: string;
+  activeId: string | undefined;
+  onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
+}) {
+  const { t } = useI18n();
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { inputRef.current?.focus({ preventScroll: true }); }, []);
+  return (
+    <>
+      <input
+        ref={inputRef}
+        type="text"
+        className="ui-dropdown-search"
+        value={value}
+        placeholder={t('common.search')}
+        aria-label={t('common.search')}
+        aria-controls={listboxId}
+        aria-activedescendant={activeId}
+        autoComplete="off"
+        spellCheck={false}
+        onChange={event => onChange(event.currentTarget.value)}
+        onKeyDown={onKeyDown}
+      />
+    </>
+  );
+}
+
+function NothingFound() {
+  const { t } = useI18n();
+  return <p className="ui-dropdown-empty" role="status">{t('common.nothingFound')}</p>;
+}
+
 // Выпадающий список кита вместо нативного <select>: попап ОС не берёт тему и акцент приложения
 // (белый список на тёмном фоне). Клавиатура как у нативного: стрелки, Home/End, Enter/пробел,
-// Escape, поиск по первым буквам; фокус после выбора возвращается на кнопку.
+// Escape, поиск по первым буквам; фокус после выбора возвращается на кнопку. У длинного списка
+// вместо первых букв — поле поиска по любой части названия.
 // `id` уходит на кнопку, поэтому <label htmlFor> подписывает список, как и раньше.
 export function Select({
   value,
@@ -49,9 +90,13 @@ export function Select({
   const baseId = useId();
   const listboxId = `${baseId}-listbox`;
   const optionId = (index: number) => `${baseId}-option-${index}`;
+  const searchable = options.length > SEARCH_FROM;
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLocaleLowerCase();
+  const shown = needle ? options.filter(option => option.label.toLocaleLowerCase().includes(needle)) : options;
 
   const selected = options.find(option => option.value === value);
-  const enabled = (index: number) => options[index] !== undefined && options[index].disabled !== true;
+  const enabled = (index: number) => shown[index] !== undefined && shown[index].disabled !== true;
   const canOpen = !disabled && options.some(option => option.disabled !== true);
 
   useDismiss(open, () => setOpen(false), [rootRef], { closeOnEscape: false });
@@ -61,6 +106,7 @@ export function Select({
   // до открытия: список, открывшийся сначала внутри окна, успевал бы прокрутить его под собой.
   const [floating, setFloating] = useState<CSSProperties>();
   const openList = () => {
+    setQuery('');
     const trigger = triggerRef.current;
     if (trigger?.closest('.panel-modal')) {
       const rect = trigger.getBoundingClientRect();
@@ -86,7 +132,7 @@ export function Select({
   useEffect(() => {
     if (!open || floating === undefined) return undefined;
     const onScroll = (event: Event) => {
-      if (!listRef.current?.contains(event.target as Node)) setOpen(false);
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
     window.addEventListener('scroll', onScroll, true);
     return () => window.removeEventListener('scroll', onScroll, true);
@@ -99,7 +145,7 @@ export function Select({
     const index = selectedIndex >= 0 ? selectedIndex : options.findIndex(option => option.disabled !== true);
     setActiveIndex(index);
     const list = listRef.current;
-    list?.focus({ preventScroll: true });
+    if (!searchable) list?.focus({ preventScroll: true });
     const item = list?.children[index] as HTMLElement | undefined;
     if (list && item) list.scrollTop = item.offsetTop - list.clientHeight / 2 + item.clientHeight / 2;
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -119,15 +165,23 @@ export function Select({
     triggerRef.current?.focus();
   };
 
+  const search = (next: string) => {
+    setQuery(next);
+    const wanted = next.trim().toLocaleLowerCase();
+    const found = wanted ? options.filter(option => option.label.toLocaleLowerCase().includes(wanted)) : options;
+    setActiveIndex(found.findIndex(option => option.disabled !== true));
+    if (listRef.current) listRef.current.scrollTop = 0;
+  };
+
   const commit = (index: number) => {
     if (!enabled(index)) return;
-    if (options[index].value !== value) onChange(options[index].value);
+    if (shown[index].value !== value) onChange(shown[index].value);
     close();
   };
 
   // Шаг по стрелке перескакивает неактивные пункты; у края списка остаётся на месте.
   const step = (from: number, delta: 1 | -1) => {
-    for (let index = from + delta; index >= 0 && index < options.length; index += delta) {
+    for (let index = from + delta; index >= 0 && index < shown.length; index += delta) {
       if (enabled(index)) return index;
     }
     return from;
@@ -150,17 +204,19 @@ export function Select({
     }
   };
 
-  const onListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+  const onListKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const keys: Record<string, () => void> = {
       // Escape закрывает только список, а не окно, в котором он стоит.
       Escape: () => { event.stopPropagation(); close(); },
       ArrowDown: () => setActiveIndex(index => step(index, 1)),
       ArrowUp: () => setActiveIndex(index => step(index, -1)),
       Home: () => setActiveIndex(step(-1, 1)),
-      End: () => setActiveIndex(step(options.length, -1)),
+      End: () => setActiveIndex(step(shown.length, -1)),
       Enter: () => commit(activeIndex),
       ' ': () => commit(activeIndex)
     };
+    // В поле поиска пробел и Home/End принадлежат тексту.
+    if (searchable && [' ', 'Home', 'End'].includes(event.key)) return;
     if (event.key === 'Tab') {
       setOpen(false);
       return;
@@ -169,10 +225,48 @@ export function Select({
     if (action !== undefined) {
       event.preventDefault();
       action();
-    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    } else if (!searchable && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
       typeahead(event.key);
     }
   };
+
+  const list = (
+    <ul
+      ref={listRef}
+      id={listboxId}
+      className={searchable ? 'ui-dropdown-options' : 'ui-dropdown-list'}
+      style={searchable ? undefined : floating}
+      role="listbox"
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabel === undefined ? ariaLabelledBy : undefined}
+      aria-activedescendant={shown[activeIndex] ? optionId(activeIndex) : undefined}
+      tabIndex={-1}
+      onKeyDown={searchable ? undefined : onListKeyDown}
+    >
+      {shown.map((option, index) => {
+        const isSelected = option.value === value;
+        return (
+          <li
+            key={option.value}
+            id={optionId(index)}
+            role="option"
+            aria-selected={isSelected}
+            aria-disabled={option.disabled === true || undefined}
+            className={cx('ui-dropdown-option', index === activeIndex && 'is-active', isSelected && 'is-selected')}
+            onPointerEnter={() => { if (enabled(index)) setActiveIndex(index); }}
+            onClick={event => {
+              // Пункт стоит внутри <label> формы: без отмены браузер «нажмёт» подписанную кнопку и откроет список снова.
+              event.preventDefault();
+              commit(index);
+            }}
+          >
+            <span>{option.label}</span>
+            {isSelected && <Check size={14} aria-hidden="true" />}
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   return (
     <div ref={rootRef} className={cx('ui-dropdown', size === 'sm' && 'ui-dropdown--sm', className)}>
@@ -196,43 +290,21 @@ export function Select({
         <span className={cx('ui-dropdown-value', !selected && 'is-placeholder')}>{selected?.label ?? placeholder ?? ''}</span>
         <ChevronDown size={15} aria-hidden="true" className="ui-dropdown-caret" />
       </button>
-      {open && (
-        <ul
-          ref={listRef}
-          id={listboxId}
-          className="ui-dropdown-list"
-          style={floating}
-          role="listbox"
-          aria-label={ariaLabel}
-          aria-labelledby={ariaLabel === undefined ? ariaLabelledBy : undefined}
-          aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
-          tabIndex={-1}
-          onKeyDown={onListKeyDown}
-        >
-          {options.map((option, index) => {
-            const isSelected = option.value === value;
-            return (
-              <li
-                key={option.value}
-                id={optionId(index)}
-                role="option"
-                aria-selected={isSelected}
-                aria-disabled={option.disabled === true || undefined}
-                className={cx('ui-dropdown-option', index === activeIndex && 'is-active', isSelected && 'is-selected')}
-                onPointerEnter={() => { if (enabled(index)) setActiveIndex(index); }}
-                onClick={event => {
-                  // Пункт стоит внутри <label> формы: без отмены браузер «нажмёт» подписанную кнопку и откроет список снова.
-                  event.preventDefault();
-                  commit(index);
-                }}
-              >
-                <span>{option.label}</span>
-                {isSelected && <Check size={14} aria-hidden="true" />}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {open && (searchable
+        ? (
+          <div className="ui-dropdown-list ui-dropdown-list--search" style={floating}>
+            <SelectSearch
+              value={query}
+              onChange={search}
+              listboxId={listboxId}
+              activeId={shown[activeIndex] ? optionId(activeIndex) : undefined}
+              onKeyDown={onListKeyDown}
+            />
+            {list}
+            {shown.length === 0 && <NothingFound />}
+          </div>
+        )
+        : list)}
     </div>
   );
 }

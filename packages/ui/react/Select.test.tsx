@@ -90,3 +90,34 @@ describe('Select', () => {
     expect(screen.getByRole('combobox', { name: 'Зал' })).toHaveTextContent('Выберите зал');
   });
 });
+
+describe('Select: длинный список', () => {
+  const many: SelectOption[] = Array.from({ length: 30 }, (_, index) => ({ value: `a${index}`, label: index === 17 ? 'Вернул деньги' : `Действие ${index}` }));
+
+  it('ищет по любой части названия и выбирает с клавиатуры', () => {
+    const onChange = mock((_: string) => {});
+    render(<I18nProvider initialLocale="ru"><Select aria-label="Действие" value="a0" options={many} onChange={onChange} /></I18nProvider>);
+    const trigger = screen.getByRole('combobox', { name: 'Действие' });
+    key(trigger, 'Enter');
+    const search = screen.getByRole('textbox', { name: 'Поиск' });
+    expect(document.activeElement).toBe(search);
+    fireEvent.change(search, { target: { value: 'деньги' } });
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    key(search, 'Enter');
+    expect(onChange).toHaveBeenCalledWith('a17');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('говорит, когда ничего не нашлось, и Escape закрывает только список', () => {
+    render(<I18nProvider initialLocale="ru"><Select aria-label="Действие" value="a0" options={many} onChange={() => {}} /></I18nProvider>);
+    fireEvent.click(screen.getByRole('combobox', { name: 'Действие' }));
+    const search = screen.getByRole('textbox', { name: 'Поиск' });
+    fireEvent.change(search, { target: { value: 'щщщ' } });
+    expect(screen.getByText('Ничего не найдено')).toBeTruthy();
+    key(search, 'Enter');
+    expect(screen.getByRole('listbox')).toBeTruthy();
+    key(search, 'Escape');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+});
