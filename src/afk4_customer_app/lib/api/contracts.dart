@@ -1974,6 +1974,8 @@ abstract final class SessionErrorCodeNames {
   static const String notResumable = 'session_not_resumable';
   /// Закончить можно только идущую или на паузе сессию.
   static const String notEndable = 'session_not_endable';
+  /// Завершить без оплаты сессию с долгом можно только с причиной.
+  static const String unpaidReasonRequired = 'unpaid_reason_required';
   /// Рассчитать и закрыть счёт можно только по идущей сессии — эту уже закрыли.
   static const String notCheckoutable = 'session_not_checkoutable';
   /// Сумма разбивки по способам оплаты не сходится со счётом — счёт успел измениться.
@@ -9335,22 +9337,28 @@ class EndSessionRequest {
     required this.reason,
     required this.idempotencyKey,
     this.expectedVersion,
+    this.unpaidReason,
   });
 
   final String reason;
   final String idempotencyKey;
   final int? expectedVersion;
 
+  /// Почему сотрудник отпускает гостя без оплаты: обязательна, когда по сессии есть долг.
+  final String? unpaidReason;
+
   factory EndSessionRequest.fromJson(Map<String, dynamic> json) => EndSessionRequest(
         reason: json['reason'] as String,
         idempotencyKey: json['idempotencyKey'] as String,
         expectedVersion: json['expectedVersion'] == null ? null : (json['expectedVersion'] as num).toInt(),
+        unpaidReason: json['unpaidReason'] == null ? null : json['unpaidReason'] as String,
       );
 
   Map<String, dynamic> toJson() => {
         'reason': reason,
         'idempotencyKey': idempotencyKey,
         'expectedVersion': expectedVersion,
+        'unpaidReason': unpaidReason,
       };
 }
 
@@ -21167,6 +21175,7 @@ class ShiftRevenueDto {
     required this.cash,
     required this.openedAtUtc,
     this.closedAtUtc,
+    this.unpaid,
   });
 
   final String shiftId;
@@ -21181,6 +21190,9 @@ class ShiftRevenueDto {
   final DateTime openedAtUtc;
   final DateTime? closedAtUtc;
 
+  /// Сколько за смену отпустили без оплаты («Завершить без оплаты»). В выручку и кассу не входит.
+  final MoneyDto? unpaid;
+
   factory ShiftRevenueDto.fromJson(Map<String, dynamic> json) => ShiftRevenueDto(
         shiftId: json['shiftId'] as String,
         organizationId: json['organizationId'] as String,
@@ -21193,6 +21205,7 @@ class ShiftRevenueDto {
         cash: CashReconciliationDto.fromJson(json['cash'] as Map<String, dynamic>),
         openedAtUtc: DateTime.parse(json['openedAtUtc'] as String),
         closedAtUtc: json['closedAtUtc'] == null ? null : DateTime.parse(json['closedAtUtc'] as String),
+        unpaid: json['unpaid'] == null ? null : MoneyDto.fromJson(json['unpaid'] as Map<String, dynamic>),
       );
 
   Map<String, dynamic> toJson() => {
@@ -21207,6 +21220,7 @@ class ShiftRevenueDto {
         'cash': cash.toJson(),
         'openedAtUtc': openedAtUtc.toIso8601String(),
         'closedAtUtc': closedAtUtc?.toIso8601String(),
+        'unpaid': unpaid?.toJson(),
       };
 }
 

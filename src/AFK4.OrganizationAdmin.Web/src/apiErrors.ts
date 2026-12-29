@@ -149,6 +149,7 @@ const codeMessageKeys = {
   [SessionErrorCodeNames.NotResumable]: 'op.error.code.sessionNotResumable',
   [SessionErrorCodeNames.NotEndable]: 'op.error.code.sessionNotEndable',
   [SessionErrorCodeNames.NotCheckoutable]: 'op.error.code.sessionNotCheckoutable',
+  [SessionErrorCodeNames.UnpaidReasonRequired]: 'op.error.code.unpaidReasonRequired',
   // Продление и старт по условиям сессии: отказ называет причину, а не просит «проверить ввод».
   [BillingErrorCodeNames.InsufficientPackageTime]: 'op.error.code.insufficientPackageTime',
   [TariffErrorCodeNames.OutsideItsHours]: 'op.error.code.tariffOutsideItsHours',

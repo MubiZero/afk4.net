@@ -716,3 +716,83 @@ describe('MapSidePanel: «Ещё» — всё остальное, с причи�
   });
 });
 
+
+describe('MapSidePanel: деньги и тупики карточки', () => {
+  function renderLive(s: SeatSummary, onSeatAction: (request: SeatActionRequest) => Promise<Record<string, never>>) {
+    return render(
+      <I18nProvider>
+        <MapSidePanel seat={s} seats={[s]} currencyCode="TJS" backend={backend()} actionsEnabled canUsePcControl={false} onSeatAction={onSeatAction} onPcControlAction={async () => ({ detail: '' })} />
+      </I18nProvider>
+    );
+  }
+  const allSessionRights = () => {
+    const context = backend();
+    context.session.permissions = ['organization.sessions.extend', 'organization.sessions.end', 'organization.sessions.transfer', 'organization.sessions.pause'];
+    return context;
+  };
+
+  it('следующее окно «Новая сессия» не помнит клиента и режим прошлого', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = mock(async (input: RequestInfo | URL) =>
+      json(String(input).includes('/tariffs/options') ? tariffOptions() : [player('p-1', 'Мадина С.', 10_000)])) as unknown as typeof fetch;
+    try {
+      const dialog = openClientStartDialog();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Посадить гостя' }));
+      const next = screen.getByRole('dialog', { name: 'Новая сессия' });
+      expect(within(next).getByRole('tab', { name: 'Гость' }).getAttribute('aria-selected')).toBe('true');
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it('на открытом счёте нет «+15/+30»', () => {
+    const s = seat({ remainingSeconds: null, accruedCostMinorUnits: 4200, hasActiveSession: true });
+    render(
+      <I18nProvider>
+        <MapSidePanel seat={s} seats={[s]} currencyCode="TJS" backend={allSessionRights()} actionsEnabled canUsePcControl={false} onSeatAction={async () => ({})} onPcControlAction={async () => ({ detail: '' })} />
+      </I18nProvider>
+    );
+    expect(screen.getByRole('button', { name: /Завершить/ })).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /30 мин/ })).toBeNull();
+  });
+
+  it('заканчивающаяся сессия без связи с ПК говорит, что ждём, и не предлагает ни продлить, ни перенести', () => {
+    const s = seat({ tone: 'offline', stateLabel: 'Завершаем', sessionState: 'Ending', isDeviceOnline: false, hasActiveSession: true, remainingSeconds: null });
+    renderLive(s, async () => ({}));
+    expect(screen.getByText('Завершаем')).not.toBeNull();
+    expect(screen.getByText(/Ждём ответа ПК/)).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /30 мин|Перенести|Завершить/ })).toBeNull();
+  });
+
+  it('«Завершить без оплаты» называет сумму и не отпускает без причины', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = mock(async () => json({
+      sessionId: 's', timeCharge: { currencyCode: 'TJS', minorUnits: 4200 }, posTotal: { currencyCode: 'TJS', minorUnits: 0 },
+      grandTotal: { currencyCode: 'TJS', minorUnits: 4200 }, billableSeconds: 60, playerAccountId: null, walletBalance: null
+    })) as unknown as typeof fetch;
+    const onSeatAction = mock(async (_request: SeatActionRequest) => ({}));
+    try {
+      const s = seat({ remainingSeconds: null, accruedCostMinorUnits: 4200, hasActiveSession: true });
+      render(
+        <I18nProvider>
+          <MapSidePanel seat={s} seats={[s]} currencyCode="TJS" backend={allSessionRights()} actionsEnabled canUsePcControl={false} onSeatAction={onSeatAction} onPcControlAction={async () => ({ detail: '' })} />
+        </I18nProvider>
+      );
+      fireEvent.click(screen.getByRole('button', { name: /Завершить/ }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Завершить без оплаты' }));
+      expect(onSeatAction).not.toHaveBeenCalled();
+      expect(screen.getByText(/Гость не заплатит 42/)).not.toBeNull();
+      // Шапка окна не должна и дальше обещать приём оплаты.
+      expect(screen.queryByText('Завершить и принять оплату')).toBeNull();
+      const confirm = screen.getByRole('button', { name: 'Завершить без оплаты' });
+      expect(confirm).toBeDisabled();
+      fireEvent.change(screen.getByLabelText('Причина'), { target: { value: 'гость ушёл' } });
+      fireEvent.click(confirm);
+      await waitFor(() => expect(onSeatAction).toHaveBeenCalled());
+      expect(onSeatAction.mock.calls[0]![0]).toMatchObject({ type: 'end', unpaidReason: 'гость ушёл' });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});

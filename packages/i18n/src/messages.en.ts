@@ -1374,7 +1374,7 @@ export const en = {
   "op.error.code.seatUnavailable": "The selected seat is unavailable for session start.",
   "op.error.code.sessionNotCheckoutable": "Only a running session can be checked out. This one is already closed.",
   "op.error.code.sessionNotEndable": "Only a running or paused session can be ended. Refresh the map.",
-  "op.error.code.sessionNotExtendable": "This session can no longer be extended: it's already closed or cancelled. Refresh the map.",
+  "op.error.code.sessionNotExtendable": "This session can't be extended: it's an open tab or already closed. Refresh the map.",
   "op.error.code.sessionNotPausable": "Only a running session can be paused. Refresh the map.",
   "op.error.code.sessionNotResumable": "Only a paused session can be resumed. Refresh the map.",
   "op.error.code.sessionNotTransferable": "Only a running session can be transferred. Refresh the map.",
@@ -5223,5 +5223,13 @@ export const en = {
   "op.offline.rejected.reason.invalid": "The amount, currency or time does not fit",
   "op.offline.rejected.reason.notAllowed": "Not enough rights",
   "op.offline.rejected.reason.alreadyOpen": "Another shift is already open",
-  "op.offline.rejected.reason.conflict": "The seat or receipt number was taken at the same moment"
+  "op.offline.rejected.reason.conflict": "The seat or receipt number was taken at the same moment",
+  "op.cash.report.unpaid": "Ended without payment",
+  "op.map.panel.endingStatus": "Ending",
+  "op.map.panel.endingWait": "Waiting for the PC. The seat frees itself within a minute.",
+  "op.map.panel.outcomeUnknown": "The connection dropped, so we cannot tell if it went through. Check the seat before trying again.",
+  "op.map.panel.writeOffBody": "The amount and reason go to the log and the shift report. Not paid: {amount}",
+  "op.map.panel.writeOffReason": "Reason",
+  "op.pos.error.outcomeUnknown": "The connection dropped, so we cannot tell if it went through. Open the receipt and check before handing out money.",
+  "op.error.code.unpaidReasonRequired": "Say why you are ending it without payment."
 } as const;

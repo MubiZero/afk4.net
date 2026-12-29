@@ -21,7 +21,8 @@ public sealed class AutoProtectionRunner(
     IDeviceCommandDispatchService deviceCommandDispatchService,
     ISessionCommandService sessionCommandService,
     AutoProtectionOptions options,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ISessionLifecycleNotifier? lifecycleNotifier = null)
 {
     private static readonly string[] UnpaidPosStates =
     [
@@ -40,7 +41,8 @@ public sealed class AutoProtectionRunner(
         {
             // Активных нет — но паузы всё равно надо разобрать: место держит именно приостановленная
             // сессия, и ранний выход отсюда оставлял бы его занятым навсегда.
-            return await EndExpiredPausesAsync(now, cancellationToken);
+            return await EndExpiredPausesAsync(now, cancellationToken)
+                + await CompleteStuckEndingsAsync(now, cancellationToken);
         }
 
         var branchIds = sessions.Select(session => session.BranchId).Distinct().ToList();
@@ -80,7 +82,53 @@ public sealed class AutoProtectionRunner(
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 
-        return changedCount + await EndExpiredPausesAsync(now, cancellationToken);
+        return changedCount + await EndExpiredPausesAsync(now, cancellationToken)
+            + await CompleteStuckEndingsAsync(now, cancellationToken);
+    }
+
+    /// <summary>
+    /// Освобождает места, где ПК так и не подтвердил блокировку: деньги по такой сессии уже
+    /// посчитаны, а место иначе оставалось бы занятым, пока этот ПК не выйдет на связь.
+    /// </summary>
+    private async Task<int> CompleteStuckEndingsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var deadline = now - options.EndingTimeout;
+        var stuck = await dbContext.Sessions
+            .Where(session => session.State == SessionStateNames.Ending && session.UpdatedAtUtc <= deadline)
+            .ToListAsync(cancellationToken);
+        if (stuck.Count == 0)
+        {
+            return 0;
+        }
+
+        foreach (var session in stuck)
+        {
+            await SessionEnding.CompleteAsync(dbContext, session, now, new { reason = "device-not-responding" }, cancellationToken);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        foreach (var session in stuck)
+        {
+            if (lifecycleNotifier is not null)
+            {
+                await lifecycleNotifier.NotifyAsync(
+                    new SessionLifecycleChangedDto(
+                        OrganizationId: session.OrganizationId,
+                        BranchId: session.BranchId,
+                        SeatId: session.SeatId,
+                        SessionId: session.SessionId,
+                        Kind: SessionLifecycleKinds.Ended,
+                        State: session.State,
+                        Version: session.Version,
+                        StartedAtUtc: session.StartedAtUtc,
+                        EndsAtUtc: session.EndsAtUtc,
+                        ObservedAtUtc: now),
+                    cancellationToken);
+            }
+        }
+
+        return stuck.Count;
     }
 
     /// <summary>

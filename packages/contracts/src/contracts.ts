@@ -2380,6 +2380,8 @@ export const SessionErrorCodeNames = {
   NotResumable: 'session_not_resumable',
   /** Закончить можно только идущую или на паузе сессию. */
   NotEndable: 'session_not_endable',
+  /** Завершить без оплаты сессию с долгом можно только с причиной. */
+  UnpaidReasonRequired: 'unpaid_reason_required',
   /** Рассчитать и закрыть счёт можно только по идущей сессии — эту уже закрыли. */
   NotCheckoutable: 'session_not_checkoutable',
   /** Сумма разбивки по способам оплаты не сходится со счётом — счёт успел измениться. */
@@ -5653,6 +5655,8 @@ export interface EndSessionRequest {
   reason: string;
   idempotencyKey: string;
   expectedVersion?: number | null;
+  /** Почему сотрудник отпускает гостя без оплаты: обязательна, когда по сессии есть долг. */
+  unpaidReason?: string | null;
 }
 
 /**
@@ -9795,6 +9799,8 @@ export interface ShiftRevenueDto {
   cash: CashReconciliationDto;
   openedAtUtc: IsoDateTime;
   closedAtUtc: IsoDateTime | null;
+  /** Сколько за смену отпустили без оплаты («Завершить без оплаты»). В выручку и кассу не входит. */
+  unpaid?: MoneyDto | null;
 }
 
 /** Контракт: Shifts/ShiftRevenueDto.cs */

@@ -8,6 +8,7 @@ using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Common;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
+using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Sessions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -223,6 +224,15 @@ public sealed class EfSessionCommandService(
             return extendStale;
         }
 
+        // Открытый счёт конца не имеет: «продлить» поставило бы ему конец «сейчас + 30 минут» и
+        // переписало бы тариф, а всё уже набежавшее пропало бы без следа.
+        if (session.EndsAtUtc is null)
+        {
+            return SessionCommandServiceResult.Invalid(
+                "An open tab cannot be extended.",
+                SessionErrorCodeNames.NotExtendable);
+        }
+
         // Продление не меняет, чья сессия: игрока к гостевой сессии им не привязать, а чужого — не
         // подменить. Раньше гостевая сессия с игроком в запросе молча становилась его сессией.
         if (request.PlayerAccountId is not null && request.PlayerAccountId != session.PlayerAccountId)
@@ -281,7 +291,7 @@ public sealed class EfSessionCommandService(
             session.TariffRuleVersionId = string.IsNullOrWhiteSpace(billingValidation.TariffRuleVersionId)
                 ? request.TariffRuleVersionId
                 : billingValidation.TariffRuleVersionId;
-            session.EndsAtUtc = (session.EndsAtUtc ?? now).AddMinutes(request.AdditionalMinutes);
+            session.EndsAtUtc = session.EndsAtUtc!.Value.AddMinutes(request.AdditionalMinutes);
             var wasAutoLocked = session.AutoLockedAtUtc is not null;
             SessionDeadline.MovedLater(session, now);
             session.UpdatedAtUtc = now;
@@ -864,16 +874,18 @@ public sealed class EfSessionCommandService(
         Guid sessionId,
         Guid actorStaffUserId,
         EndSessionRequest request,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        bool requireUnpaidReason = false) =>
         ReplayIfRacedAsync(
             sessionId, "end", request.IdempotencyKey, request,
-            () => EndSessionOnceAsync(sessionId, actorStaffUserId, request, cancellationToken),
+            () => EndSessionOnceAsync(sessionId, actorStaffUserId, request, requireUnpaidReason, cancellationToken),
             cancellationToken);
 
     private async Task<SessionCommandServiceResult> EndSessionOnceAsync(
         Guid sessionId,
         Guid actorStaffUserId,
         EndSessionRequest request,
+        bool requireUnpaidReason,
         CancellationToken cancellationToken)
     {
         var session = await dbContext.Sessions.SingleOrDefaultAsync(
@@ -932,6 +944,16 @@ public sealed class EfSessionCommandService(
         {
             var now = timeProvider.GetUtcNow();
 
+            // Завершение без расчёта отпускает гостя с долгом: сотрудник обязан назвать причину, а
+            // сумма уходит в журнал и отчёт смены.
+            var unpaid = requireUnpaidReason ? await ComputeUnpaidAsync(session, now, cancellationToken) : 0;
+            if (unpaid > 0 && string.IsNullOrWhiteSpace(request.UnpaidReason))
+            {
+                return SessionCommandServiceResult.Invalid(
+                    "A reason is required to end an unpaid session.",
+                    SessionErrorCodeNames.UnpaidReasonRequired);
+            }
+
             // Ранний выход возвращает неиграное — кто бы ни нажал «Закончить»: игрок, стойка или
             // автозащита на слишком долгой паузе. Раньше возвращал только выход самого игрока, и
             // та же ситуация стоила по-разному в зависимости от того, чья рука нажала кнопку.
@@ -982,7 +1004,7 @@ public sealed class EfSessionCommandService(
                 now);
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            return SessionCommandServiceResult.Ended(response, earlyEnd);
+            return SessionCommandServiceResult.Ended(response, earlyEnd) with { UnpaidMinorUnits = unpaid > 0 ? unpaid : null };
         }, isolationLevel: null, cancellationToken);
 
         if (result.Succeeded && deviceIdToNotify is not null && commandToNotify is not null)
@@ -1041,6 +1063,18 @@ public sealed class EfSessionCommandService(
                 : await GetExistingIdempotencyAsync(
                     session.OrganizationId, session.BranchId, operation, idempotencyKey, request, cancellationToken);
         }
+    }
+
+    /// <summary>Что гость ещё не заплатил: время по тарифу и неоплаченные заказы бара на сессии.</summary>
+    private async Task<long> ComputeUnpaidAsync(SessionEntity session, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var time = await sessionBillingService.ComputeCheckoutChargeAsync(session.SessionId, now, cancellationToken);
+        var bar = await dbContext.PosSales
+            .Where(sale => sale.SessionId == session.SessionId &&
+                (sale.State == PosSaleStateNames.Draft || sale.State == PosSaleStateNames.PendingPayment))
+            .SumAsync(sale => (long?)sale.TotalMinorUnits, cancellationToken) ?? 0;
+
+        return (time.Succeeded ? time.AmountMinorUnits : 0) + bar;
     }
 
     private async Task<IReadOnlyList<DeviceCommandDto>> GetPendingEndCommandsAsync(

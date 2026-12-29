@@ -12,6 +12,8 @@ export interface ShiftReportData {
   earned: { time: Money; goods: Money; noShow: Money; tournaments: Money; total: Money };
   inflow: { cash: Money; nonCash: Money; walletTopUps: Money };
   cash: { starting: Money; expected: Money; counted: Money | null; difference: Money | null };
+  // Отпущено без оплаты: в выручку и кассу не входит, но владелец обязан это видеть.
+  unpaid?: Money | null;
 }
 
 // X = снимок текущей выручки/сверки как есть. Z = тот же снимок, но counted/difference/closedAt
@@ -25,7 +27,8 @@ export function buildShiftReportData(revenue: ShiftRevenueDto, closeResult?: Shi
     closedAtUtc,
     earned: revenue.earned,
     inflow: revenue.inflow,
-    cash: { starting: revenue.cash.starting, expected: revenue.cash.expected, counted, difference }
+    cash: { starting: revenue.cash.starting, expected: revenue.cash.expected, counted, difference },
+    unpaid: revenue.unpaid
   };
 }
 
@@ -50,6 +53,7 @@ export function buildShiftReportText(data: ShiftReportData, variant: 'x' | 'z', 
     row('op.shifts.cash', data.inflow.cash),
     row('op.shifts.nonCash', data.inflow.nonCash),
     row('op.shifts.walletTopUps', data.inflow.walletTopUps),
+    ...(data.unpaid && data.unpaid.minorUnits > 0 ? [row('op.cash.report.unpaid', data.unpaid)] : []),
     '',
     t('op.cash.report.reconcileSection'),
     row('op.cash.shift.starting', data.cash.starting),

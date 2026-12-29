@@ -182,6 +182,11 @@ export function isPendingSeatCommand(seat: SeatSummary): boolean {
   return seat.tone === 'pending' || seat.command.toLowerCase().includes('pending');
 }
 
+/** Сессию уже завершают, ПК ещё не подтвердил блокировку. */
+export function isEndingSeat(seat: Pick<SeatSummary, 'sessionState'>): boolean {
+  return seat.sessionState === 'Ending';
+}
+
 function mapFloorMapSeat(dto: SeatStatusDto, t: TFn, loadedAtMs: number): SeatSummary {
   const normalizedState = normalizeState(dto.state);
   const hasActiveSession = dto.activeSessionId !== null && dto.activeSessionId !== undefined;
@@ -202,11 +207,14 @@ function mapFloorMapSeat(dto: SeatStatusDto, t: TFn, loadedAtMs: number): SeatSu
   const closedLabel = idleKioskAbsent ? t('op.floor.kioskAbsent') : t('op.floor.outsidePlan');
   const lastFailedCommandType = dto.lastFailedCommandType ?? null;
   const tone = idleClosed ? 'service' : withFailedCommand(resolveTone(normalizedState, hasDevice, isDeviceOnline, hasActiveSession), lastFailedCommandType);
-  const remainingSeconds = dto.remainingSeconds ?? null;
+  // Заканчивающуюся сессию уже посчитали: ни остатка, ни «набежало» у неё нет, только ожидание ПК.
+  const ending = isEndingSeat({ sessionState: dto.state });
+  const endingLabel = t('op.map.panel.endingStatus');
+  const remainingSeconds = ending ? null : dto.remainingSeconds ?? null;
   const remainingDeadlineMs = remainingSeconds === null
     ? null
     : loadedAtMs + remainingSeconds * 1000;
-  const accruedCostMinorUnits = dto.accruedCostMinorUnits ?? null;
+  const accruedCostMinorUnits = ending ? null : dto.accruedCostMinorUnits ?? null;
   const currencyCode = dto.currencyCode ?? null;
   // Open tabs (no countdown) show the live accruing cost where fixed sessions show time left.
   const isOpenTab = hasActiveSession && remainingSeconds === null && accruedCostMinorUnits !== null;
@@ -222,13 +230,15 @@ function mapFloorMapSeat(dto: SeatStatusDto, t: TFn, loadedAtMs: number): SeatSu
     zone: dto.zoneName,
     name: dto.seatName,
     tone,
-    stateLabel: idleClosed ? closedLabel : seatStatusLabel(tone, t),
+    stateLabel: idleClosed ? closedLabel : ending ? endingLabel : seatStatusLabel(tone, t),
     // Идущая сессия без имени — гость без аккаунта: «Активный клиент» в шапке расчёта звал его так,
     // будто у него есть карточка клуба (приёмка 30.09.2026).
     player: playerDisplayName ?? (hasActiveSession || tone === 'ready' ? t('op.floor.player.guest') : t('op.floor.player.none')),
     remaining: idleClosed
       ? closedLabel
-      : isOpenTab
+      : ending
+        ? endingLabel
+        : isOpenTab
         ? accruedCostText(accruedCostMinorUnits, currencyCode, t)
         : remainingText(remainingSeconds, normalizedState, tone, hasActiveSession, t),
     device: formatDeviceSummary({
@@ -319,7 +329,7 @@ function applyDeviceStatusToSeat(seat: SeatSummary, status: DeviceStatusChangedD
   return {
     ...seat,
     tone,
-    stateLabel: seatStatusLabel(tone, t),
+    stateLabel: isEndingSeat(seat) ? seat.stateLabel : seatStatusLabel(tone, t),
     remaining: hasActiveSession
       ? seat.remaining
       : remainingText(null, normalizedState, tone, hasActiveSession, t),

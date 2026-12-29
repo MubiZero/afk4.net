@@ -19,7 +19,9 @@ public sealed record SessionCommandServiceResult(
     PlanLimitExceededDto? PlanLimit = null,
     // Что вернулось игроку при раннем выходе — только у того завершения, которое сессию и
     // закрыло. Повтор и завершение уже заканчивающейся сессии не возвращают ничего.
-    PlayerEarlyEndQuote? EarlyEnd = null)
+    PlayerEarlyEndQuote? EarlyEnd = null,
+    // Сколько гость не заплатил — только у завершения без расчёта, которое сессию и закрыло.
+    long? UnpaidMinorUnits = null)
 {
     public static SessionCommandServiceResult Ok(SessionCommandResponse response) => new(true, false, false, null, response);
 
@@ -101,7 +103,8 @@ public interface ISessionCommandService
         Guid sessionId,
         Guid actorStaffUserId,
         EndSessionRequest request,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        bool requireUnpaidReason = false);
 }
 
 /// <summary>Что вернули гостю после отключения света.</summary>

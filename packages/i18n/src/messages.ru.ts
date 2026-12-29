@@ -1373,7 +1373,7 @@ export const ru = {
   "op.error.code.seatUnavailable": "Выбранное место недоступно для запуска сессии.",
   "op.error.code.sessionNotCheckoutable": "Рассчитать счёт можно только по идущей сессии, эту уже закрыли.",
   "op.error.code.sessionNotEndable": "Закончить можно только идущую или сессию на паузе. Обновите карту.",
-  "op.error.code.sessionNotExtendable": "Эту сессию уже нельзя продлить: её закрыли или отменили. Обновите карту.",
+  "op.error.code.sessionNotExtendable": "Эту сессию продлить нельзя: это открытый счёт, или она уже закрыта. Обновите карту.",
   "op.error.code.sessionNotPausable": "На паузу можно поставить только идущую сессию. Обновите карту.",
   "op.error.code.sessionNotResumable": "Снять с паузы можно только сессию на паузе. Обновите карту.",
   "op.error.code.sessionNotTransferable": "Перенести можно только идущую сессию. Обновите карту.",
@@ -5223,5 +5223,13 @@ export const ru = {
   "op.offline.rejected.reason.invalid": "Сумма, валюта или время не подходят",
   "op.offline.rejected.reason.notAllowed": "Не хватило прав",
   "op.offline.rejected.reason.alreadyOpen": "Уже открыта другая смена",
-  "op.offline.rejected.reason.conflict": "Место или номер чека заняли одновременно"
+  "op.offline.rejected.reason.conflict": "Место или номер чека заняли одновременно",
+  "op.cash.report.unpaid": "Отпущено без оплаты",
+  "op.map.panel.endingStatus": "Завершаем",
+  "op.map.panel.endingWait": "Ждём ответа ПК. Место освободится само, не дольше минуты.",
+  "op.map.panel.outcomeUnknown": "Связь оборвалась: неизвестно, прошло ли действие. Посмотрите на место, прежде чем повторять.",
+  "op.map.panel.writeOffBody": "Сумма и причина попадут в журнал и отчёт смены. Гость не заплатит {amount}",
+  "op.map.panel.writeOffReason": "Причина",
+  "op.pos.error.outcomeUnknown": "Связь оборвалась: неизвестно, прошло ли. Откройте чек и проверьте, прежде чем отдавать деньги.",
+  "op.error.code.unpaidReasonRequired": "Напишите, почему отпускаете без оплаты."
 } as const;

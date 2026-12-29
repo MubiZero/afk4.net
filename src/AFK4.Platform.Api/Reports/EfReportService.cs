@@ -1,3 +1,4 @@
+using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Platform.Api.Shifts;
@@ -621,7 +622,18 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
             .Where(e => e.OrganizationId == organizationId && e.BranchId == branchId && e.ShiftId != null && shiftIds.Contains(e.ShiftId.Value))
             .CashEntries(dbContext.LedgerEntries)
             .ToListAsync(cancellationToken);
-        return new ShiftRevenueSources(ledger, cashLedger, payments, sales, cashMovements, revenue);
+        var openedFrom = await dbContext.Shifts
+            .Where(s => shiftIds.Contains(s.ShiftId))
+            .MinAsync(s => (DateTimeOffset?)s.OpenedAtUtc, cancellationToken);
+        var writeOffs = openedFrom is null
+            ? []
+            : await dbContext.AuditRecords
+                .AsNoTracking()
+                .Where(a => a.OrganizationId == organizationId && a.BranchId == branchId &&
+                    a.Action == AuditActionNames.EndSession && a.Outcome == AuditOutcome.Succeeded &&
+                    a.AmountMinorUnits != null && a.CreatedAtUtc >= openedFrom)
+                .ToListAsync(cancellationToken);
+        return new ShiftRevenueSources(ledger, cashLedger, payments, sales, cashMovements, revenue, writeOffs);
     }
 
     private sealed record ShiftRevenueSources(
@@ -630,7 +642,8 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
         IReadOnlyList<PaymentEntity> Payments,
         IReadOnlyList<PosSaleEntity> Sales,
         IReadOnlyList<CashMovementEntity> CashMovements,
-        IReadOnlyList<RevenueLedgerEntry> Revenue);
+        IReadOnlyList<RevenueLedgerEntry> Revenue,
+        IReadOnlyList<AuditRecordEntity> WriteOffs);
 
     private static ShiftRevenueDto BuildShiftRevenue(ShiftEntity shift, ShiftRevenueSources data)
     {
@@ -691,7 +704,10 @@ public sealed class EfReportService(PlatformDbContext dbContext) : IReportServic
                 isClosed ? Money(currency, shift.CountedCashMinorUnits) : null,
                 isClosed ? Money(currency, shift.CountedCashMinorUnits - expectedCash) : null),
             shift.OpenedAtUtc,
-            shift.ClosedAtUtc);
+            shift.ClosedAtUtc,
+            Money(currency, data.WriteOffs
+                .Where(a => a.CreatedAtUtc >= shift.OpenedAtUtc && (shift.ClosedAtUtc is null || a.CreatedAtUtc <= shift.ClosedAtUtc))
+                .Sum(a => a.AmountMinorUnits ?? 0)));
     }
 
     private static int NormalizeLimit(int? limit)

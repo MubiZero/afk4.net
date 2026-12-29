@@ -638,7 +638,7 @@ public sealed class EfSessionCommandServiceTests
             ActorStaffUserId,
             new StartGuestSessionRequest(
                 TestIds.OrganizationId, SeatId, "manual-v1", "start-seat-1",
-                SessionDurationModes.Open, null, Guid.NewGuid(), BillingModeNames.PostpaidDebt),
+                SessionDurationModes.Fixed, 60, Guid.NewGuid(), BillingModeNames.PostpaidDebt),
             SessionOriginNames.Operator,
             CancellationToken.None);
         Assert.NotNull(start.Response);
@@ -1065,6 +1065,28 @@ public sealed class EfSessionCommandServiceTests
         Assert.True(replay.Succeeded);
         var session = await db.Sessions.SingleAsync();
         Assert.Equal(Now.AddMinutes(10), session.PausedAtUtc);
+    }
+
+    // «+30 мин» на открытом счёте ставил ему конец «сейчас + 30» и стирал всё набежавшее.
+    [Fact]
+    public async Task ExtendSessionAsync_OnAnOpenTab_IsRefusedAndKeepsTheTab()
+    {
+        await using var db = CreateDbContext();
+        await SeedLayoutAsync(db, includeTargetSeat: false);
+        var service = CreateService(db, new RecordingCommandDispatchService());
+        var sessionId = await StartFixedSessionAsync(service);
+        var tab = await db.Sessions.SingleAsync();
+        tab.EndsAtUtc = null;
+        await db.SaveChangesAsync();
+
+        var result = await service.ExtendSessionAsync(
+            sessionId, ActorStaffUserId, new ExtendSessionRequest(30, "manual-v2", "extend-open"), CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(SessionErrorCodeNames.NotExtendable, result.Code);
+        var session = await db.Sessions.SingleAsync();
+        Assert.Null(session.EndsAtUtc);
+        Assert.Equal("manual-v1", session.TariffRuleVersionId);
     }
 
     private static async Task<Guid> StartFixedSessionAsync(EfSessionCommandService service)

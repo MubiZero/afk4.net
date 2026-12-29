@@ -6,7 +6,7 @@ import { healthIssueKey } from './management/destinations/halls/DeviceHealthRead
 import { Button, Inspector, Money, Select, Spinner, StatusBadge, useBlockedReason, useLoadable, type Fact, type RowAction, type StatusTone, Dialog } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
 import { formatBilledDuration } from './checkoutState';
-import { type PaymentPartDto, type PlayerSearchResultDto, type SessionCheckoutQuoteResponse } from './operatorApiClients';
+import { type PaymentPartDto, type PlayerPackageDto, type PlayerSearchResultDto, type SessionCheckoutQuoteResponse, type TariffOptionDto } from './operatorApiClients';
 import type {
   Feedback,
   OperatorBackendContext,
@@ -42,7 +42,7 @@ import { DANGEROUS_PC_COMMANDS, PC_COMMAND_CONFIRM } from './pc/pcCommandCopy';
 import type { PcCommandId } from './pc/pcCommandOptions';
 import { buildSeatMenu, type SeatMenuItem } from './seatMenu';
 import { seatTileLead } from './seatTilePresentation';
-import { formatDurationCompact, isPendingSeatCommand } from './floorMapState';
+import { formatDurationCompact, isEndingSeat, isPendingSeatCommand } from './floorMapState';
 import { createSessionStartSelection, SessionStartForm, type SessionStartClient, type SessionStartSelection } from './session/SessionStartForm';
 import { useLiveSeat } from './useLiveSeat';
 
@@ -112,10 +112,13 @@ function CheckoutDialog({
   disabled: boolean;
   onCancel: () => void;
   onConfirm: (payments: PaymentPartDto[]) => void;
-  onEndWithoutPayment: () => void;
+  onEndWithoutPayment: (reason?: string) => void;
 }) {
   const { t } = useI18n();
   const sessionId = seat.activeSessionId;
+  // Отпустить с долгом — не в одно нажатие: сначала сумма и причина.
+  const [writingOff, setWritingOff] = useState(false);
+  const [reason, setReason] = useState('');
   const loaded = useLoadable<SessionCheckoutQuoteResponse, string>(
     () => {
       if (!sessionId) throw new Error('no active session');
@@ -175,17 +178,33 @@ function CheckoutDialog({
 
   return (
     <Dialog
-      title={t('op.map.panel.checkoutLabel')}
+      title={t(writingOff ? 'op.map.panel.endWithoutPay' : 'op.map.panel.checkoutLabel')}
       subtitle={`${seat.name} · ${seat.playerDisplayName?.trim() || t('op.floor.player.guest')}`}
       onClose={onCancel}
       tone="warning"
     >
-      <p className="checkout-subtitle">{t('op.map.panel.checkoutSubtitle')}</p>
+      {!writingOff && <p className="checkout-subtitle">{t('op.map.panel.checkoutSubtitle')}</p>}
 
       {status === 'loading' && <p className="checkout-loading">{t('op.map.panel.checkoutLoading')}</p>}
       {status === 'failed' && <p className="checkout-error">{error ?? t('op.map.panel.checkoutFailed')}</p>}
 
-      {status === 'ready' && quote && (
+      {status === 'ready' && quote && writingOff && (
+        <>
+          <p className="checkout-subtitle">{t('op.map.panel.writeOffBody', { amount: formatMinorUnits(grandTotal, currencyCode) })}</p>
+          <label className="critical-confirmation-field">
+            <span>{t('op.map.panel.writeOffReason')}</span>
+            <input type="text" autoFocus maxLength={200} value={reason} onChange={(event) => setReason(event.currentTarget.value)} />
+          </label>
+          <div className="critical-confirmation-actions">
+            <Button onClick={() => setWritingOff(false)} disabled={disabled}>{t('common.back')}</Button>
+            <Button variant="danger" disabled={disabled || reason.trim().length < 3} onClick={() => onEndWithoutPayment(reason.trim())}>
+              {t('op.map.panel.endWithoutPay')}
+            </Button>
+          </div>
+        </>
+      )}
+
+      {status === 'ready' && quote && !writingOff && (
         <PaymentDialog
           contextLine={contextParts.length > 0 ? contextParts.join(' · ') : undefined}
           notes={notes}
@@ -197,7 +216,7 @@ function CheckoutDialog({
           allowSplit
           disabled={disabled}
           confirmVariant="accent"
-          endWithoutPayment={{ label: t('op.map.panel.endWithoutPay'), onEnd: onEndWithoutPayment }}
+          endWithoutPayment={{ label: t('op.map.panel.endWithoutPay'), onEnd: () => (grandTotal > 0 ? setWritingOff(true) : onEndWithoutPayment()) }}
           onCancel={onCancel}
           onConfirm={onConfirm}
         />
@@ -263,6 +282,90 @@ function GuestExtendDialog({
 }
 
 /**
+ * «Новая сессия». Выбор клиента, способа и тарифа живёт здесь и умирает вместе с окном: пока он
+ * жил в карточке места, следующее окно открывалось с прошлым клиентом, и «Старт» списывал с него.
+ */
+function StartSessionDialog({
+  seatName,
+  currencyCode,
+  disabled,
+  busy,
+  canStart,
+  searchClients,
+  loadTariffs,
+  loadPackages,
+  onCancel,
+  onStart
+}: {
+  seatName: string;
+  currencyCode: string;
+  disabled: boolean;
+  busy: boolean;
+  canStart: boolean;
+  searchClients: (query: string) => Promise<PlayerClientItem[]>;
+  loadTariffs: () => Promise<TariffOptionDto[]>;
+  loadPackages: (playerAccountId: string) => Promise<PlayerPackageDto[]>;
+  onCancel: () => void;
+  onStart: (label: string, request: Omit<Extract<SeatActionRequest, { type: 'start' }>, 'type' | 'seat'>) => void;
+}) {
+  const { t } = useI18n();
+  const [selection, setSelection] = useState<SessionStartSelection>(() => createSessionStartSelection());
+  const [client, setClient] = useState<SessionStartClient | null>(null);
+  const [valid, setValid] = useState(true);
+  // Сколько гость отдаст наличными за выбранное время — её видит форма и называет кнопка.
+  const [charge, setCharge] = useState<number | null>(null);
+  // Гость на фиксированное время платит наличными сразу: кнопка называет сумму, которую надо взять.
+  const cashDue = selection.billingMode === 'guest' && !selection.isComp && selection.durationMode === 'fixed' ? charge : null;
+  const label = selection.durationMode === 'open'
+    ? t('op.map.panel.startOpen')
+    : cashDue !== null
+      ? t('op.map.panel.startCashCta', { amount: formatMinorUnits(cashDue, currencyCode) })
+      : t('op.map.panel.startCta', { duration: formatDurationCompact((selection.durationMinutes ?? 60) * 60, t) });
+
+  return (
+    <Dialog title={t('op.map.panel.startSessionTitle')} subtitle={seatName} onClose={onCancel}>
+      <SessionStartForm
+        seatName={seatName}
+        currencyCode={currencyCode}
+        disabled={disabled}
+        value={selection}
+        onChange={setSelection}
+        selectedClient={client}
+        onSelectedClientChange={setClient}
+        searchClients={searchClients}
+        loadTariffs={loadTariffs}
+        loadPackages={loadPackages}
+        onValidityChange={setValid}
+        onChargeChange={setCharge}
+      />
+      <div className="critical-confirmation-actions">
+        <Button onClick={onCancel} disabled={busy}>{t('common.cancel')}</Button>
+        <Button
+          variant="primary"
+          disabled={disabled || !canStart || !valid}
+          onClick={() => onStart(label, {
+            billing: {
+              mode: selection.billingMode as SessionBillingSelection['mode'],
+              tariffRuleVersionId: selection.tariffRuleVersionId,
+              playerAccountId: client?.playerAccountId ?? null,
+              tariffVersionId: selection.tariffVersionId,
+              playerPackageId: selection.playerPackageId
+            },
+            durationMode: selection.durationMode === 'open' ? 'open' : 'fixed',
+            durationMinutes: selection.durationMinutes,
+            isComp: selection.isComp,
+            compReason: selection.compReason,
+            expectedChargeMinorUnits: cashDue
+          })}
+        >
+          {label}
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
+/**
  * В каком положении место — от этого зависит одна главная кнопка панели (таблица состояний из
  * дизайн-прохода 29.09): свободное сажают, идущую сессию завершают и рассчитывают, открытый счёт
  * закрывают приёмом денег, паузу снимают, ожидающее ждёт, выключенный ПК будят, обслуживание
@@ -272,7 +375,8 @@ function GuestExtendDialog({
 export type SeatPanelState = 'free' | 'session' | 'open-tab' | 'paused' | 'pending' | 'failed' | 'offline' | 'maintenance' | 'closed';
 
 export function seatPanelState(seat: SeatSummary): SeatPanelState {
-  if (isPendingSeatCommand(seat)) return 'pending';
+  // Заканчивающаяся сессия ждёт ПК и тогда, когда ПК без связи: ни продлить, ни перенести её нельзя.
+  if (isPendingSeatCommand(seat) || isEndingSeat(seat)) return 'pending';
   const hasSession = Boolean(seat.activeSessionId) || seat.hasActiveSession === true || seat.tone === 'active';
   if (hasSession) {
     if (seat.sessionState === 'Paused') return 'paused';
@@ -342,11 +446,6 @@ export function MapSidePanel({
   const state = seatPanelState(seat);
   const lead = seatTileLead(seat);
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
-  const [startSelection, setStartSelection] = useState<SessionStartSelection>(() => createSessionStartSelection());
-  const [startClient, setStartClient] = useState<SessionStartClient | null>(null);
-  const [startFormValid, setStartFormValid] = useState(true);
-  // Сколько гость отдаст наличными за выбранное время — её видит форма и называет кнопка.
-  const [startCharge, setStartCharge] = useState<number | null>(null);
   const [dialog, setDialog] = useState<'start' | 'checkout' | 'end-session' | 'transfer' | 'extend-cash' | null>(null);
   const [cashExtendMinutes, setCashExtendMinutes] = useState<15 | 30>(15);
   const [commandPlan, setCommandPlan] = useState<BulkPlan | null>(null);
@@ -373,14 +472,6 @@ export function MapSidePanel({
   const pcAccess = { canDispatch: can.dispatch, canMaintain: can.maintain };
   // Консоль — место без агента: команд ПК и строки о нём у неё нет.
   const hasDevice = !seat.isConsole && Boolean(seat.deviceId);
-
-  const billingSelection: SessionBillingSelection = {
-    mode: startSelection.billingMode as SessionBillingSelection['mode'],
-    tariffRuleVersionId: startSelection.tariffRuleVersionId,
-    playerAccountId: startClient?.playerAccountId ?? null,
-    tariffVersionId: startSelection.tariffVersionId,
-    playerPackageId: startSelection.playerPackageId
-  };
 
   const searchBillingPlayers = useCallback(async (query: string): Promise<PlayerClientItem[]> => {
     if (backend === null || !hasPermission(backend.session, permissionNames.viewPlayers)) {
@@ -505,15 +596,6 @@ export function MapSidePanel({
       {t('op.map.panel.transferOpen')}
     </Button>
   ) : null;
-  // Гость на фиксированное время платит наличными сразу: кнопка называет сумму, которую надо взять.
-  const startCashDue = startSelection.billingMode === 'guest' && !startSelection.isComp && startSelection.durationMode === 'fixed'
-    ? startCharge
-    : null;
-  const startLabel = startSelection.durationMode === 'open'
-    ? t('op.map.panel.startOpen')
-    : startCashDue !== null
-      ? t('op.map.panel.startCashCta', { amount: formatMinorUnits(startCashDue, currencyCode) })
-      : t('op.map.panel.startCta', { duration: formatDurationCompact((startSelection.durationMinutes ?? 60) * 60, t) });
   const endLabel = state === 'open-tab' && seat.accruedCostMinorUnits != null
     ? t('op.map.panel.finishAndTake', { amount: formatMinorUnits(seat.accruedCostMinorUnits, currencyCode) })
     : t('op.map.panel.finishLabel');
@@ -556,7 +638,9 @@ export function MapSidePanel({
     primary = startGuestButton(true);
   } else if (state === 'session' || state === 'open-tab') {
     primary = can.end ? <Button variant="primary" block disabled={!actionsEnabled || isBusy} onClick={openEnd}>{endLabel}</Button> : null;
-    secondary = [can.extend ? extend(15) : null, can.extend ? extend(30) : null, transferButton];
+    // Открытый счёт конца не имеет — продлевать нечего.
+    const extendable = can.extend && state === 'session';
+    secondary = [extendable ? extend(15) : null, extendable ? extend(30) : null, transferButton];
   } else if (state === 'paused') {
     shownOnPanel.add('session-resume');
     primary = can.pause
@@ -677,7 +761,7 @@ export function MapSidePanel({
       {state === 'pending' ? (
         <p className="seat-pending-line" role="status">
           <Spinner size={14} />
-          {commandLabel(seat.command, t)}
+          {isEndingSeat(seat) ? t('op.map.panel.endingWait') : commandLabel(seat.command, t)}
         </p>
       ) : state === 'closed' ? (
         <p className="ui-blocked-reason">{t(seat.isKioskAbsent ? 'op.map.panel.kioskAbsentHint' : 'op.map.panel.outsidePlanHint')}</p>
@@ -719,7 +803,7 @@ export function MapSidePanel({
           disabled={isBusy}
           onCancel={() => setDialog(null)}
           onConfirm={(payments) => void runSeatAction(t('op.map.panel.paymentAction'), { type: 'checkout', seat, payments })}
-          onEndWithoutPayment={() => void runSeatAction(t('op.map.panel.stopAction'), { type: 'end', seat })}
+          onEndWithoutPayment={(unpaidReason) => void runSeatAction(t('op.map.panel.stopAction'), { type: 'end', seat, unpaidReason })}
         />
       )}
       {dialog === 'extend-cash' && backend !== null && (
@@ -766,43 +850,18 @@ export function MapSidePanel({
       )}
 
       {dialog === 'start' && (
-      <Dialog
-        title={t('op.map.panel.startSessionTitle')}
-        subtitle={seat.name}
-        onClose={() => setDialog(null)}
-      >
-        <SessionStartForm
+        <StartSessionDialog
           seatName={seat.name}
           currencyCode={currencyCode}
           disabled={!actionsEnabled || isBusy}
-          value={startSelection}
-          onChange={setStartSelection}
-          selectedClient={startClient}
-          onSelectedClientChange={setStartClient}
+          busy={isBusy}
+          canStart={can.start}
           searchClients={searchBillingPlayers}
           loadTariffs={loadStartTariffs}
           loadPackages={loadStartPackages}
-          onValidityChange={(valid) => setStartFormValid(valid)}
-          onChargeChange={setStartCharge}
+          onCancel={() => setDialog(null)}
+          onStart={(label, request) => void runSeatAction(label, { ...request, type: 'start', seat })}
         />
-        <div className="critical-confirmation-actions">
-          <Button onClick={() => setDialog(null)} disabled={isBusy}>{t('common.cancel')}</Button>
-          <Button
-            variant="primary"
-            disabled={!actionsEnabled || !can.start || !startFormValid || isBusy}
-            onClick={() => void runSeatAction(startLabel, {
-              type: 'start', seat, billing: billingSelection,
-              durationMode: startSelection.durationMode === 'open' ? 'open' : 'fixed',
-              durationMinutes: startSelection.durationMinutes,
-              isComp: startSelection.isComp,
-              compReason: startSelection.compReason,
-              expectedChargeMinorUnits: startCashDue
-            })}
-          >
-            {startLabel}
-          </Button>
-        </div>
-      </Dialog>
       )}
     </Inspector>
   );

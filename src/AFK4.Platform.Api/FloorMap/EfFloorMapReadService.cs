@@ -70,6 +70,10 @@ public sealed class EfFloorMapReadService(
             .Where(session => session.BranchId == branchId && SessionStateNames.Occupying.Contains(session.State))
             .ToListAsync(cancellationToken);
         var lastFailedCommands = await GetLastFailedCommandsAsync(assignedDeviceIds, cancellationToken);
+        foreach (var (deviceId, type) in await GetUnansweredCommandsAsync(devices.Values, now, cancellationToken))
+        {
+            lastFailedCommands.TryAdd(deviceId, type);
+        }
 
         var assignmentsBySeat = activeAssignments
             .GroupBy(assignment => assignment.SeatId)
@@ -226,7 +230,7 @@ public sealed class EfFloorMapReadService(
     /// устройства, и если она — провал, это и есть сбой. Любой следующий успех (та же команда
     /// повтором или разблокировка при старте сессии) сбой снимает сам.
     /// </summary>
-    private async Task<IReadOnlyDictionary<Guid, string>> GetLastFailedCommandsAsync(
+    private async Task<Dictionary<Guid, string>> GetLastFailedCommandsAsync(
         IReadOnlyCollection<Guid> deviceIds,
         CancellationToken cancellationToken)
     {
@@ -256,6 +260,49 @@ public sealed class EfFloorMapReadService(
         return failures
             .Where(failure => latestAt.TryGetValue(failure.DeviceId, out var at) && failure.UpdatedAtUtc == at)
             .GroupBy(failure => failure.DeviceId)
+            .ToDictionary(group => group.Key, group => group.First().Type);
+    }
+
+    // Сколько ждём ответа ПК на блокировку или разблокировку, прежде чем сказать администратору.
+    private static readonly TimeSpan CommandAnswerTimeout = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// ПК на связи, а на последнюю блокировку или разблокировку не отвечает: карта называет это той же
+    /// «не прошедшей» командой — с тем же «Повторить». Без связи сказано уже самим «нет связи».
+    /// </summary>
+    private async Task<IReadOnlyDictionary<Guid, string>> GetUnansweredCommandsAsync(
+        IEnumerable<DeviceEntity> devices,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var onlineIds = devices
+            .Where(device => DeviceLiveness.IsOnline(device, now, diagnosticsOptions.StaleHeartbeatSeconds))
+            .Select(device => device.DeviceId)
+            .ToList();
+        if (onlineIds.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        var overdue = now - CommandAnswerTimeout;
+        var pending = await dbContext.DeviceCommands
+            .AsNoTracking()
+            .Where(command =>
+                onlineIds.Contains(command.DeviceId) &&
+                command.Status == DeviceCommandStatusNames.Pending &&
+                command.CreatedAtUtc <= overdue &&
+                (command.Type == DeviceCommandTypeNames.Lock || command.Type == DeviceCommandTypeNames.Unlock) &&
+                // Всё, что было после неё, отменяет вопрос: более новая команда или любой ответ ПК.
+                !dbContext.DeviceCommands.Any(later =>
+                    later.DeviceId == command.DeviceId &&
+                    RetryableCommandTypes.Contains(later.Type) &&
+                    (later.CreatedAtUtc > command.CreatedAtUtc ||
+                        (SettledCommandStatuses.Contains(later.Status) && later.UpdatedAtUtc > command.CreatedAtUtc))))
+            .Select(command => new { command.DeviceId, command.Type })
+            .ToListAsync(cancellationToken);
+
+        return pending
+            .GroupBy(command => command.DeviceId)
             .ToDictionary(group => group.Key, group => group.First().Type);
     }
 

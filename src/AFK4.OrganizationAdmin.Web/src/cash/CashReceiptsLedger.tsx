@@ -21,6 +21,8 @@ import {
 import { PermissionRefusal, projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
 import { canSelfVoidSale } from './selfVoid';
 import { retryKeys } from '../unsettledKeys';
+import { isOutcomeUnknown } from '@afk4/http';
+import { PlatformApiError } from '../platformApi';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { CriticalActionConfirmation, EmptyState, LoadFailureState, Money } from '../operatorPrimitives';
 import type { Feedback, OperatorBackendContext } from '../operatorTypes';
@@ -47,7 +49,8 @@ export function CashReceiptsLedger({
   branchId,
   currencyCode,
   session,
-  openReceipt
+  openReceipt,
+  onMoneyChanged = () => {}
 }: {
   backend: OperatorBackendContext | null;
   branchId: string;
@@ -56,6 +59,8 @@ export function CashReceiptsLedger({
   // Чек, выбранный в командной палитре. Лента показывает последние 50 продаж смены, а с чеком
   // приходят и через неделю — такой чек открывается по идентификатору, мимо ленты.
   openReceipt?: { receiptId: string } | null;
+  // Возврат и отмена меняют деньги смены: шапка кассы («В кассе», «Выручка») перечитывает их.
+  onMoneyChanged?: () => void;
 }) {
   const { t } = useI18n();
   const clients = useMemo(
@@ -202,6 +207,21 @@ export function CashReceiptsLedger({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openReceipt?.receiptId, clients]);
 
+  // Исход неизвестен — деньги могли уже вернуться. Ленту и смену перечитываем, открытый чек
+  // закрываем: старое «Оплачен» на экране звало бы отдать их из ящика второй раз.
+  const reportMoneyFailure = (label: string, error: unknown) => {
+    if ((error instanceof PlatformApiError || error instanceof TypeError) && isOutcomeUnknown(error)) {
+      setSaleDetail(null);
+      setReceiptDetail(null);
+      setDetailState({ status: 'idle', saleId: '', receiptId: '', error: null });
+      setNonce((value) => value + 1);
+      onMoneyChanged();
+      setFeedback({ label, state: 'failed', detail: t('op.pos.error.outcomeUnknown') });
+      return;
+    }
+    setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
+  };
+
   // Отмена. Отдельно от возврата: возврат оставляет продажу в истории и заводит обратную
   // запись, отмена убирает саму продажу — исход другой, и подтверждение у него своё.
   const voidSelected = async () => {
@@ -217,14 +237,15 @@ export function CashReceiptsLedger({
       if (!reason) throw new Error(t('op.pos.error.enterVoidReason'));
       const pos = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session).pos;
       const request = { organizationId: nextBackend.session.organizationId, reason };
-      await retryKeys.send('pos-void', [selectedId, request], (idempotencyKey) =>
-        pos.voidSale(selectedId, { ...request, idempotencyKey }));
+      await retryKeys.settle('pos-void', [selectedId, request], request, (idempotencyKey, first) =>
+        pos.voidSale(selectedId, { ...first, idempotencyKey }));
       setFeedback({ label: t('op.pos.feedback.void'), state: 'confirmed' });
       setVoidReason('');
       setNonce((value) => value + 1);
+      onMoneyChanged();
       void loadSaleDetail(selectedId);
     } catch (error) {
-      setFeedback({ label: t('op.pos.feedback.void'), state: 'failed', detail: projectOperatorError(error, t).detail });
+      reportMoneyFailure(t('op.pos.feedback.void'), error);
     }
   };
 
@@ -241,14 +262,15 @@ export function CashReceiptsLedger({
       if (!reason) throw new Error(t('op.pos.error.enterRefundReason'));
       const pos = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session).pos;
       const request = { organizationId: nextBackend.session.organizationId, reason };
-      await retryKeys.send('pos-refund', [selectedId, request], (idempotencyKey) =>
-        pos.refundSale(selectedId, { ...request, idempotencyKey }));
+      await retryKeys.settle('pos-refund', [selectedId, request], request, (idempotencyKey, first) =>
+        pos.refundSale(selectedId, { ...first, idempotencyKey }));
       setFeedback({ label: t('op.pos.feedback.refund'), state: 'confirmed' });
       setSaleDetail(null);
       setDetailState({ status: 'idle', saleId: '', receiptId: '', error: null });
       setNonce((value) => value + 1);
+      onMoneyChanged();
     } catch (error) {
-      setFeedback({ label: t('op.pos.feedback.refund'), state: 'failed', detail: projectOperatorError(error, t).detail });
+      reportMoneyFailure(t('op.pos.feedback.refund'), error);
     }
   };
 

@@ -1374,7 +1374,7 @@ export const tg = {
   "op.error.code.seatUnavailable": "Ҷойи интихобшуда барои оғози сессия дастрас нест.",
   "op.error.code.sessionNotCheckoutable": "Ҳисобро баровардан танҳо аз сессияи давомдор мумкин аст: ин сессия аллакай баста шудааст.",
   "op.error.code.sessionNotEndable": "Хотима додан танҳо ба сессияи давомдор ё дар таваққуфбударо мумкин аст. Харитаро нав кунед.",
-  "op.error.code.sessionNotExtendable": "Ин сессияро дароз кардан дигар мумкин нест: он аллакай баста ё бекор шудааст. Харитаро нав кунед.",
+  "op.error.code.sessionNotExtendable": "Ин сессияро дароз кардан мумкин нест: ин ҳисоби кушод аст ё он аллакай баста шудааст. Харитаро нав кунед.",
   "op.error.code.sessionNotPausable": "Ба таваққуф гузоштан танҳо сессияи давомдорро мумкин аст. Харитаро нав кунед.",
   "op.error.code.sessionNotResumable": "Аз таваққуф баровардан танҳо сессияи дар таваққуфбударо мумкин аст. Харитаро нав кунед.",
   "op.error.code.sessionNotTransferable": "Гузарондан танҳо сессияи давомдорро мумкин аст. Харитаро нав кунед.",
@@ -5223,5 +5223,13 @@ export const tg = {
   "op.offline.rejected.reason.invalid": "Маблағ, асъор ё вақт мувофиқ нест",
   "op.offline.rejected.reason.notAllowed": "Ҳуқуқ кофӣ набуд",
   "op.offline.rejected.reason.alreadyOpen": "Сменаи дигар аллакай кушода аст",
-  "op.offline.rejected.reason.conflict": "Ҷой ё рақами чекро ҳамзамон гирифтанд"
+  "op.offline.rejected.reason.conflict": "Ҷой ё рақами чекро ҳамзамон гирифтанд",
+  "op.cash.report.unpaid": "Бе пардохт ҷавоб дода шуд",
+  "op.map.panel.endingStatus": "Анҷом дода мешавад",
+  "op.map.panel.endingWait": "Ҷавоби ПК-ро интизорем. Ҷой дар муддати як дақиқа худ озод мешавад.",
+  "op.map.panel.outcomeUnknown": "Алоқа канда шуд: маълум нест, ки амал иҷро шуд ё не. Пеш аз такрор ҷойро бинед.",
+  "op.map.panel.writeOffBody": "Маблағ ва сабаб ба сабт ва ҳисоботи смена мераванд. Меҳмон намедиҳад: {amount}",
+  "op.map.panel.writeOffReason": "Сабаб",
+  "op.pos.error.outcomeUnknown": "Алоқа канда шуд: маълум нест, ки иҷро шуд ё не. Пеш аз додани пул чекро кушоед ва санҷед.",
+  "op.error.code.unpaidReasonRequired": "Нависед, ки чаро бе пардохт ҷавоб медиҳед."
 } as const;
