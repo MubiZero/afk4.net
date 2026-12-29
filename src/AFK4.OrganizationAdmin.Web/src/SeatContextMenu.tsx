@@ -77,7 +77,8 @@ export function SeatContextMenu({
       return;
     }
 
-    const rect = node.getBoundingClientRect();
+    // offset*, а не getBoundingClientRect: меню появляется с масштабом 0.97 и измерялось бы меньше себя.
+    const rect = { width: node.offsetWidth, height: node.offsetHeight };
     let nextX = x;
     let nextY = y;
     if (x + rect.width + MENU_MARGIN > window.innerWidth) {
@@ -161,13 +162,16 @@ export function SeatContextMenu({
               >
                 {Icon && <Icon size={15} aria-hidden={true} />}
                 <span className="seat-menu-item-label">{t(item.labelKey)}</span>
-                {item.hintKey && <em className="seat-menu-item-hint">{t(item.hintKey)}</em>}
+                {item.hintKey && <em className={`seat-menu-item-hint${item.disabled ? ' is-reason' : ''}`}>{t(item.hintKey)}</em>}
               </button>
             );
           })}
         </div>
       ))}
-      <footer className="seat-menu-foot">{t('op.map.menu.panelHint')}</footer>
+      {/* Про расчёт — только когда есть что рассчитывать (не у меню выбранных мест). */}
+      {!heading && (Boolean(seat.activeSessionId) || seat.hasActiveSession === true) && (
+        <footer className="seat-menu-foot">{t('op.map.menu.panelHint')}</footer>
+      )}
     </div>
   );
 }

@@ -28,6 +28,12 @@ test('renders active branch and fires onSelect', () => {
   expect(onSelect).toHaveBeenCalledWith('b2');
 });
 
+test('активный филиал не выбирается заново: спрашивать про несохранённое тут не о чем', () => {
+  const onSelect = renderSwitcher('b1');
+  fireEvent.click(screen.getByText('Center'));
+  expect(onSelect).not.toHaveBeenCalled();
+});
+
 test('marks the active branch via aria-current', () => {
   renderSwitcher('b2');
   const active = screen.getByText('Sever');

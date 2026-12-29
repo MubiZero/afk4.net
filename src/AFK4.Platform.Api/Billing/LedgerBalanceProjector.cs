@@ -64,6 +64,21 @@ public static class LedgerBalanceProjector
         return new ClubBalances(wallet, held, debt);
     }
 
+    /// <summary>Какие из пакетов возвращены: у них есть отмена начисленного времени.</summary>
+    public static async Task<HashSet<Guid>> GetRefundedPackageIdsAsync(
+        PlatformDbContext dbContext,
+        IReadOnlyCollection<Guid> playerPackageIds,
+        CancellationToken cancellationToken) =>
+        (await dbContext.LedgerEntries
+            .AsNoTracking()
+            .Where(entry => entry.PlayerPackageId != null &&
+                playerPackageIds.Contains(entry.PlayerPackageId.Value) &&
+                entry.EntryType == LedgerEntryTypeNames.Refund &&
+                entry.QuantitySeconds < 0)
+            .Select(entry => entry.PlayerPackageId!.Value)
+            .ToListAsync(cancellationToken))
+        .ToHashSet();
+
     /// <summary>
     /// Остатки сразу по нескольким пакетам — одним запросом.
     ///

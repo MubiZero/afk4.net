@@ -258,3 +258,15 @@ it('с филиалом причину не пишет', async () => {
   expect(create.getAttribute('aria-describedby')).toBeNull();
   expect(screen.queryByText(/Код приглашения выдаётся на филиал/)).toBeNull();
 });
+
+// Клуб из «Нового клуба»: раньше оставался голый код в таблице, без ссылки, и передать его было нечем.
+it('hands off the code of a freshly created club with the activation link', async () => {
+  const client = { listOrganizationOwnerInvites: mock().mockResolvedValue([summary({})]) };
+  render(
+    <I18nProvider><ToastProvider>
+      <OrganizationOwnerInvitesSection client={client as any} organizationId="o1" branches={branches}
+        initialInvite={{ ...summary({}), code: 'FRESH-CODE' } as any} />
+    </ToastProvider></I18nProvider>
+  );
+  expect(screen.getByDisplayValue(`${window.location.origin}/account-activation?code=FRESH-CODE`)).toBeTruthy();
+});

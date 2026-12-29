@@ -9,11 +9,9 @@ it('loads server-filtered audit and reports filters to the route owner', async (
   const onFiltersChange = mock();
   render(<I18nProvider><AuditScreen client={{ search }} organizationsClient={{ listOrganizations: mock().mockResolvedValue([{ organizationId: 'o1', name: 'Orion Gaming' }]) }} filters={{ organizationId: '', action: '', outcome: '', from: '', to: '' }} onFiltersChange={onFiltersChange} /></I18nProvider>);
   await waitFor(() => expect(search).toHaveBeenCalled());
-  // Текст действия уходит по Enter (или когда поле отпустили), а не на каждую букву.
-  fireEvent.change(screen.getByLabelText('Действие'), { target: { value: 'updates.rollout.create' } });
-  expect(onFiltersChange).not.toHaveBeenCalled();
-  fireEvent.keyDown(screen.getByLabelText('Действие'), { key: 'Enter' });
-  expect(onFiltersChange).toHaveBeenCalledWith(expect.objectContaining({ action: 'updates.rollout.create' }));
+  // Действие выбирают из списка по названию, а не вписывают кодом, и оно применяется сразу.
+  chooseOption(screen.getByRole('combobox', { name: /^Действие/ }), 'Счёт отмечен оплаченным');
+  expect(onFiltersChange).toHaveBeenLastCalledWith(expect.objectContaining({ action: 'billing.invoice.mark_paid' }));
   // Выбор исхода применяется сразу.
   chooseOption(screen.getByRole('combobox', { name: /^Результат/ }), 'Отказано');
   expect(onFiltersChange).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: 'Denied' }));
@@ -64,7 +62,7 @@ it('объект, исход и источник записи названы с�
   expect(table.getByText('Код приглашения владельца')).toBeVisible();
   expect(table.queryByText(/inv-1/)).toBeNull();
   expect(table.getByText('Отказано')).toBeVisible();
-  expect(table.getByText('Сервер платформы')).toBeVisible();
+  expect(table.getByText('Сервер')).toBeVisible();
   // Клуб назван именем: идентификатор в этой колонке опознать нечем.
   expect(table.getByText('Orion Gaming')).toBeVisible();
   // Незнакомое действие — кодом как есть: выдумывать за сервер название события нельзя.

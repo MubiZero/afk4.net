@@ -24,7 +24,12 @@ const { App } = await import('./App');
 
 // Подмена модуля живёт дольше файла, если её не вернуть: в полном прогоне все файлы идут одним
 // процессом, и следующий получил бы этот поддельный realtime (заслон — mockModule.guard.test.ts).
-afterAll(() => mock.module('./operatorRealtime', () => actualRealtime));
+// Настоящий модуль берём из снимка setup.ts: `actualRealtime` после подмены сам показывает подделку.
+afterAll(() => {
+  mock.module('./operatorRealtime', () => (globalThis as typeof globalThis & {
+    __afk4RealOperatorRealtime: typeof import('./operatorRealtime');
+  }).__afk4RealOperatorRealtime);
+});
 
 const ORG_ID = '0c04d6c0-bfa8-4e26-9263-fc0d307d0f08';
 const BRANCH_A = 'acfc0212-967f-4d84-94be-9003387b09c2';
@@ -59,8 +64,8 @@ function mockFetch(input: RequestInfo | URL): Promise<Response> {
   if (pathname.endsWith('/floor-map')) {
     return Promise.resolve(jsonResponse({ branchId: BRANCH_A, branchName: 'Центр', seats: [] }));
   }
-  if (pathname.endsWith('/profile')) {
-    return Promise.resolve(jsonResponse({ organizationId: ORG_ID, branchId: BRANCH_A, name: 'Центр', city: 'Dushanbe' }));
+  if (pathname.endsWith('/name')) {
+    return Promise.resolve(jsonResponse({ branchId: BRANCH_A, name: 'Центр' }));
   }
   return Promise.resolve(new Response('not found', { status: 404 }));
 }

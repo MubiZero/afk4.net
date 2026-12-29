@@ -86,6 +86,13 @@ public sealed class PlayerShellRequestHandler(
             return Rejected(request, ShellPipeErrorCodeNames.NoSession, "Apps start only during a session.");
         }
 
+        // Уже открыта — второй копии не будет: две вешают слабый ПК. Окно поднимает оболочка
+        // («Вернуться»), служба из сессии 0 его не видит.
+        if (launchedApps?.Running().Any(running => running.AppId == app.AppId) == true)
+        {
+            return new ShellPipeReplyDto(request.RequestId, Ok: true);
+        }
+
         int? processId;
         try
         {

@@ -86,7 +86,7 @@ export function ProtectionDestination({ backend, onDirtyChange }: DestinationPro
       apply(await clients.settings.updateProtectionProfile(backend.branchId, buildProtectionRequest(backend.session.organizationId, form)));
       setSaved(true);
       setConflict(false);
-      setFeedback({ label, state: 'confirmed' });
+      setFeedback({ label, state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       setConflict(error instanceof PlatformApiError && error.status === 409);
       setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });

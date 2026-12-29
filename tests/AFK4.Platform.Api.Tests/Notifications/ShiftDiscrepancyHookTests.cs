@@ -70,16 +70,21 @@ public sealed class ShiftDiscrepancyHookTests
         // No movements/payments → expected = starting 50000; count 45000 → 50.00 short.
         await service.CloseShiftAsync(open.Response!.ShiftId, ActorStaffUserId,
             new CloseShiftRequest(TestIds.OrganizationId, new MoneyDto("TJS", 45000), "short", "close-1",
-                ManagerSignOffStaffUserId: managerId, SignOffReason: "till genuinely short"), CancellationToken.None);
+                ManagerSignOffStaffUserId: managerId, SignOffReason: "till genuinely short", SignOffPin: "246810"), CancellationToken.None);
 
         var request = Assert.Single(recorder.Requests);
         Assert.Equal(NotificationTemplateKeys.ShiftDiscrepancy, request.TemplateKey);
-        Assert.Equal("-50.00", request.Tokens["difference"]);
+        Assert.Equal(ReportMoney.Format(-5000, "TJS", "ru", signed: true), request.Tokens["difference"]);
     }
 
     private static async Task<Guid> SeedManagerAsync(PlatformDbContext db)
     {
         var managerId = Guid.NewGuid();
+        db.StaffUsers.Add(new StaffUserEntity
+        {
+            StaffUserId = managerId, OrganizationId = TestIds.OrganizationId, UserName = "manager", DisplayName = "Manager",
+            PasswordHash = new Microsoft.AspNetCore.Identity.PasswordHasher<StaffUserEntity>().HashPassword(null!, "246810"), IsActive = true, CreatedAtUtc = DateTimeOffset.UtcNow
+        });
         db.StaffRoleAssignments.Add(new StaffRoleAssignmentEntity
         {
             StaffRoleAssignmentId = Guid.NewGuid(), StaffUserId = managerId,

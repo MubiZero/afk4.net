@@ -130,8 +130,8 @@ public sealed class ShopCommercePostgresTests
         }
         if (!updateResult.Succeeded)
         {
-            Assert.True(updateResult.Conflict);
-            Assert.Equal("version_conflict", updateResult.Error);
+            // Проигравшая правка повторяется и видит уже записанную продажу: отказ по правилу, а не «повторите».
+            Assert.Contains(updateResult.Error, new[] { "version_conflict", "product_currency_immutable" });
         }
 
         await using var verificationDb = database.CreateDbContext();

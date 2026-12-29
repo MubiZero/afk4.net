@@ -40,7 +40,7 @@ internal static class PlayerDeviceEndpoints
 
             await devices.RegisterAsync(player.PlayerAccountId, token, platform, cancellationToken);
             return Results.NoContent();
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         // Выход из аккаунта. Приложение зовёт это до того, как выбросить сессию: после выхода
         // звать уже нечем, а токен останется висеть на прежнем игроке.

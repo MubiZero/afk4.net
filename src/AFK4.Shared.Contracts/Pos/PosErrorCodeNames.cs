@@ -9,6 +9,8 @@ public static class PosErrorCodeNames
 {
     /// <summary>Аннулировать можно только черновик или ожидающий оплаты чек — этот уже оплачен или аннулирован.</summary>
     public const string NotVoidable = "pos_sale_not_voidable";
+    /// <summary>Кассир возвращает не свой или не свежий чек: это делает старший смены.</summary>
+    public const string SelfRefundWindowClosed = "pos_sale_self_refund_window_closed";
 
     /// <summary>Вернуть деньги можно только за оплаченный чек — этот уже возвращён или ещё не оплачен.</summary>
     public const string NotRefundable = "pos_sale_not_refundable";

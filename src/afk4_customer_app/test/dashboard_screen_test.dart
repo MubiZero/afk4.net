@@ -520,6 +520,47 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('неоплаченная сессия не выдаётся за законченную', (tester) async {
+    final requests = <String>[];
+    final http = FakeHttpClient((request) {
+      requests.add('${request.method} ${request.url.path}');
+      return switch (request.url.path) {
+        '/api/me/dashboard' => (
+          _dashboardJson(session: _fixedSession(remainingSeconds: 3540)),
+          200,
+        ),
+        '/api/me/features' => ('{"features":["online_topup"]}', 200),
+        '/api/me/sessions/s1/end' => (
+          jsonEncode({
+            'billedMinutes': 0,
+            'refunded': {'currencyCode': 'TJS', 'minorUnits': 0},
+            'awaitingCheckout': true,
+          }),
+          200,
+        ),
+        _ => ('[]', 200),
+      };
+    });
+
+    await tester.pumpWidget(harness(clientWith(http)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Закончить и встать'));
+    await tester.pumpAndSettle();
+
+    // Подтверждение обязательно: место освобождается сразу, и случайное нажатие выгоняет
+    // человека из-за ПК.
+    expect(find.text('Закончить сессию?'), findsOneWidget);
+    await tester.tap(find.text('Закончить'));
+    await tester.pumpAndSettle();
+
+    expect(requests, contains('POST /api/me/sessions/s1/end'));
+    expect(find.text('Не оплачено: подойдите к администратору'), findsOneWidget);
+    expect(find.text('Сессия закончена'), findsNothing);
+
+    await unmount(tester);
+  });
+
   testWidgets('отказ от подтверждения оставляет сессию идти', (tester) async {
     final requests = <String>[];
     final http = FakeHttpClient((request) {
@@ -591,6 +632,90 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('3'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('сессию за наличные у стойки приложение не предлагает продлить самому', (
+    tester,
+  ) async {
+    final session = {
+      ..._fixedSession(remainingSeconds: 1800),
+      'extendUnavailableReason': 'not_prepaid',
+    };
+    await tester.pumpWidget(harness(clientWith(_serve((_dashboardJson(session: session), 200)))));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Продлить'), findsNothing);
+    expect(find.text('Эту сессию продлевает администратор.'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('перед уходом из сессии без списания вперёд не обещают возврат на баланс', (
+    tester,
+  ) async {
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/dashboard' => (_dashboardJson(session: _openSession()), 200),
+        '/api/me/sessions/s1/end-quote' => (
+          '{"billedMinutes":0,"refund":{"currencyCode":"TJS","minorUnits":0},"packageMinutesReturned":0}',
+          200,
+        ),
+        _ => ('[]', 200),
+      },
+    );
+    await tester.pumpWidget(harness(clientWith(http)));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Закончить и встать'));
+    await tester.tap(find.text('Закончить и встать'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Место освободится сразу. Расчёт за эту сессию у администратора.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('уже сыграно'), findsNothing);
+    await unmount(tester);
+  });
+
+  // Приостановленный клуб новых сессий не получает: звать «сесть без администратора» и на бронь —
+  // обещать отказ. Остаток и история остаются.
+  testWidgets('в приостановленном клубе посадка и бронь не предлагаются', (tester) async {
+    final dashboard = jsonEncode({
+      ...jsonDecode(_dashboardJson()) as Map<String, dynamic>,
+      'clubSuspended': true,
+    });
+    await tester.pumpWidget(
+      harness(clientWith(_serve((dashboard, 200))), onOpenReservations: () {}),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Доступно'), findsOneWidget);
+    expect(find.text('Сесть за ПК'), findsNothing);
+    expect(find.text('Забронировать'), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('неоплаченная сессия не обещает свободное место', (tester) async {
+    final http = FakeHttpClient(
+      (request) => switch (request.url.path) {
+        '/api/me/dashboard' => (_dashboardJson(session: _openSession()), 200),
+        '/api/me/sessions/s1/end-quote' => (
+          '{"billedMinutes":0,"refund":{"currencyCode":"TJS","minorUnits":0},'
+              '"packageMinutesReturned":0,"awaitingCheckout":true}',
+          200,
+        ),
+        _ => ('[]', 200),
+      },
+    );
+    await tester.pumpWidget(harness(clientWith(http)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Закончить и встать'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('место освободится после оплаты'), findsOneWidget);
+    expect(find.textContaining('Место освободится сразу'), findsNothing);
     await unmount(tester);
   });
 }

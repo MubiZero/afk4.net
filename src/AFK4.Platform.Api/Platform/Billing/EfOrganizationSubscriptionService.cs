@@ -157,9 +157,13 @@ public sealed class EfOrganizationSubscriptionService(
             }
 
             var newInterval = request.BillingInterval?.Trim() ?? newPlan.BillingInterval;
+            // Тариф за ПК стоит столько, сколько ПК у клуба сейчас: цена в каталоге у него нулевая.
+            var newAmount = ClubPlans.IsPerDevice(newPlan)
+                ? ClubPlans.AmountFor(newPlan, await ClubPlans.ApprovedDevicesAsync(dbContext, org.OrganizationId, cancellationToken))
+                : newPlan.PriceMinorUnits;
             var grossProration = ComputeProration(
                 subscription.AmountMinorUnits,
-                newPlan.PriceMinorUnits,
+                newAmount,
                 subscription.CurrentPeriodStartUtc,
                 subscription.CurrentPeriodEndUtc,
                 now);
@@ -171,13 +175,16 @@ public sealed class EfOrganizationSubscriptionService(
             var proration = discountApplies
                 ? ComputeProration(
                     SubscriptionPricing.Net(subscription, subscription.AmountMinorUnits),
-                    SubscriptionPricing.Net(subscription, newPlan.PriceMinorUnits),
+                    SubscriptionPricing.Net(subscription, newAmount),
                     subscription.CurrentPeriodStartUtc,
                     subscription.CurrentPeriodEndUtc,
                     now)
                 : grossProration;
             var prorationDiscount = Math.Max(0, grossProration - proration);
-            if (proration > 0)
+            // Пробный и отменённый тариф счётом не выставляют, доплатой за смену тарифа тоже.
+            var billed = SubscriptionPricing.IsBilled(subscription.Status)
+                && SubscriptionPricing.IsBilled(request.Status?.Trim() ?? subscription.Status);
+            if (billed && proration > 0)
             {
                 prorationInvoice = new InvoiceEntity
                 {
@@ -203,7 +210,7 @@ public sealed class EfOrganizationSubscriptionService(
             }
 
             subscription.PlanCode = newPlan.PlanCode;
-            subscription.AmountMinorUnits = newPlan.PriceMinorUnits;
+            subscription.AmountMinorUnits = newAmount;
             subscription.CurrencyCode = newPlan.CurrencyCode;
             subscription.BillingInterval = newInterval;
 

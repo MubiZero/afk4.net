@@ -4,7 +4,7 @@ using AFK4.Platform.Api.Identity;
 // These endpoint-scoped result records are intentionally left in the global namespace:
 // the minimal-API endpoints in Program.cs (and the test project) reference them unqualified.
 
-public sealed record HealthResponse(string Status, DateTimeOffset ServerTimeUtc);
+public sealed record HealthResponse(string Status, DateTimeOffset ServerTimeUtc, string? Commit = null);
 
 public sealed record PlayerScopedEndpointResult(
     PlayerAccountEntity? Player,

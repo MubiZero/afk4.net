@@ -145,7 +145,7 @@ describe('DeviceScreen (create-only)', () => {
     renderScreen();
     submit();
     await waitFor(() => expect(screen.getByRole('alert').textContent)
-      .toContain('не ответил вовремя'));
+      .toContain('не дождалась ответа'));
   });
 });
 

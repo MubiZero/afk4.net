@@ -31,7 +31,7 @@ export function BranchSwitcher({ branches, activeBranchId, onSelect }: {
             type="button"
             className={`ui-chip ui-chip--filter branch-switcher-item${isActive ? ' is-active' : ''}`}
             aria-current={isActive ? 'true' : undefined}
-            onClick={() => onSelect(branch.branchId)}
+            onClick={() => { if (!isActive) onSelect(branch.branchId); }}
           >
             {branch.name || t('common.branch')}
           </button>

@@ -20,6 +20,10 @@ namespace AFK4.Platform.Api.Endpoints;
 
 internal static class PosEndpoints
 {
+    // Каталог читает и тот, кто продаёт: без него касса не пробьёт ни одного товара.
+    private static readonly string[] CatalogReadPermissions =
+        [OrganizationPermissionNames.ViewInventory, OrganizationPermissionNames.CreatePosSale];
+
     public static void MapPosEndpoints(this IEndpointRouteBuilder app)
     {
         // Список категорий отдельным маршрутом. Раньше его не было вовсе, и стойка собирала
@@ -31,9 +35,9 @@ internal static class PosEndpoints
             IInventoryService inventoryService,
             CancellationToken cancellationToken) =>
         {
-            var authorization = await authorizationService.RequireBranchPermissionAsync(
+            var authorization = await authorizationService.RequireBranchAnyPermissionAsync(
                 branchId,
-                OrganizationPermissionNames.ViewInventory,
+                CatalogReadPermissions,
                 cancellationToken);
 
             if (authorization.TryDeny(out var denial))
@@ -370,9 +374,9 @@ internal static class PosEndpoints
             IInventoryService inventoryService,
             CancellationToken cancellationToken) =>
         {
-            var authorization = await authorizationService.RequireBranchPermissionAsync(
+            var authorization = await authorizationService.RequireBranchAnyPermissionAsync(
                 branchId,
-                OrganizationPermissionNames.ViewInventory,
+                CatalogReadPermissions,
                 cancellationToken);
 
             if (authorization.TryDeny(out var denial))
@@ -384,6 +388,12 @@ internal static class PosEndpoints
                 authorization.StaffContext!.OrganizationId,
                 branchId,
                 cancellationToken);
+
+            // Кассе нужны цена и остаток. Закупочная цена — складское дело, без права на склад её нет.
+            if (result.Succeeded && !authorization.StaffContext.HasBranchPermission(branchId, OrganizationPermissionNames.ViewInventory))
+            {
+                return Results.Ok(result.Response!.Select(product => product with { AvgCostMinorUnits = 0 }).ToList());
+            }
 
             return ToHttpResult(result);
         });
@@ -774,6 +784,8 @@ internal static class PosEndpoints
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             IShopCommerceCoordinator commerceCoordinator,
+            IOpenShiftResolver openShiftResolver,
+            TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
             var sale = await LoadPosSaleScopedEndpointAsync(
@@ -781,7 +793,8 @@ internal static class PosEndpoints
                 staffContextAccessor,
                 authorizationService,
                 saleId,
-                OrganizationPermissionNames.RefundPosSale,
+                // Грузим по узкому праву: оно есть у всех, у кого есть широкое, плюс у кассира.
+                OrganizationPermissionNames.VoidOwnRecentPosSale,
                 cancellationToken);
             if (sale.Result is not null)
             {
@@ -809,6 +822,40 @@ internal static class PosEndpoints
             if (authorization.TryRejectOrganization(request.OrganizationId, out var rejection))
             {
                 return rejection;
+            }
+
+            // Касса проводит чек сразу оплаченным, поэтому «отменить свою опечатку» — это полный возврат:
+            // без широкого права он разрешён только по тому же правилу, что и отмена черновика.
+            var unrestricted = await authorizationService.RequireBranchPermissionAsync(
+                sale.BranchId,
+                OrganizationPermissionNames.RefundPosSale,
+                cancellationToken);
+            if (!unrestricted.IsAllowed)
+            {
+                var openShift = await openShiftResolver.GetOpenShiftIdAsync(
+                    authorization.StaffContext.OrganizationId, sale.BranchId, cancellationToken);
+                if (!PosSelfVoidPolicy.CanSelfVoid(
+                        sale.Entity!,
+                        authorization.StaffContext.StaffUserId,
+                        openShift.Succeeded ? openShift.Response : null,
+                        timeProvider.GetUtcNow()))
+                {
+                    await WriteAuditAsync(
+                        auditRecordWriter,
+                        authorization.StaffContext.OrganizationId,
+                        sale.BranchId,
+                        authorization.StaffContext.StaffUserId,
+                        AuditActionNames.RefundPosSale,
+                        "PosSale",
+                        saleId.ToString("D"),
+                        AuditOutcome.Denied,
+                        new { Reason = "self_void_window_closed" },
+                        cancellationToken);
+
+                    return Results.Json(
+                        new { Error = PosErrorCodeNames.SelfRefundWindowClosed, Code = PosErrorCodeNames.SelfRefundWindowClosed },
+                        statusCode: StatusCodes.Status403Forbidden);
+                }
             }
 
             var result = await commerceCoordinator.RefundLinkedSaleAsync(

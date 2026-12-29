@@ -350,6 +350,12 @@ public sealed class SetupWizardApiClient(HttpClient httpClient) : ISetupWizardAp
         var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
         var failure = ReadFailure(errorBody);
 
+        // Без кода и с 5xx/429 это не отказ сброса, а сбой связи: мост назовёт его своим кодом.
+        if (failure.Code is null && ((int)response.StatusCode >= 500 || response.StatusCode == HttpStatusCode.TooManyRequests))
+        {
+            throw HttpFailure.For(response.StatusCode, $"Platform API returned {(int)response.StatusCode} for {path}.");
+        }
+
         throw new SetupWizardApiException(
             failure.Code ?? "reset_failed",
             $"Platform API returned {(int)response.StatusCode} for {path}.",
@@ -428,7 +434,17 @@ public sealed class SetupWizardApiClient(HttpClient httpClient) : ISetupWizardAp
     private static async Task<T> ReadRequiredAsync<T>(
         HttpResponseMessage response, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken)
     {
-        var value = await response.Content.ReadFromJsonAsync(typeInfo, cancellationToken);
+        T? value;
+        try
+        {
+            value = await response.Content.ReadFromJsonAsync(typeInfo, cancellationToken);
+        }
+        catch (JsonException)
+        {
+            // 200 с чужой страницей (оплата интернета, заглушка провайдера): это не ответ платформы.
+            throw HttpFailure.For(HttpStatusCode.BadGateway, "The response is not a platform API answer.");
+        }
+
         return value ?? throw new InvalidOperationException($"Response body did not contain {typeof(T).Name}.");
     }
 }

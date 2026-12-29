@@ -1,5 +1,6 @@
 import { useI18n } from '@afk4/i18n';
 import type { ClubProfileForm } from './ClubProfileFields';
+import { isAllDay } from './workingHours';
 
 // «Как видит игрок»: управление вниманием — оператор сразу видит эффект правок.
 export function ClubPlayerPreview({ form }: { form: ClubProfileForm }) {
@@ -20,11 +21,16 @@ export function ClubPlayerPreview({ form }: { form: ClubProfileForm }) {
         {(form.address || form.city) && (
           <div className="club-preview-address">{[form.address, form.city].filter(Boolean).join(', ')}</div>
         )}
-        <div className="club-preview-today">
-          {today?.isClosed || !today
-            ? t('op.club.preview.closedToday')
-            : `${t('common.today')}: ${today.openTime}–${today.closeTime}`}
-        </div>
+        {/* Часы не указаны — приложение про них молчит, превью тоже. */}
+        {today && (
+          <div className="club-preview-today">
+            {today.isClosed
+              ? t('op.club.preview.closedToday')
+              : isAllDay(form.workingHours)
+                ? t('op.club.hours.allDay')
+                : `${t('common.today')}: ${today.openTime}–${today.closeTime}`}
+          </div>
+        )}
         {form.phone && <div className="club-preview-contact">{form.phone}</div>}
         {form.telegram && <div className="club-preview-contact">{form.telegram}</div>}
         {form.instagram && <div className="club-preview-contact">{form.instagram}</div>}

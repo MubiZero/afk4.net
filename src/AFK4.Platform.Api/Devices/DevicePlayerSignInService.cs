@@ -47,13 +47,25 @@ public sealed class DevicePlayerSignInService(
         }
 
         var now = timeProvider.GetUtcNow();
-        if (device.PlayerSignInWindowStartedAtUtc is { } windowStarted && now - windowStarted >= AttemptWindow)
+        // Попытка засчитывается до сверки ПИН-кода, а вошедшему возвращается: иначе залп
+        // параллельных запросов проверил бы сколько угодно ПИН-кодов.
+        var counted = await AttemptCounter.ChangeAsync(dbContext, device, row =>
         {
-            device.PlayerSignInFailedCount = 0;
-            device.PlayerSignInWindowStartedAtUtc = null;
-        }
+            if (row.PlayerSignInFailedCount == 0 || now - row.PlayerSignInWindowStartedAtUtc >= AttemptWindow)
+            {
+                row.PlayerSignInFailedCount = 0;
+                row.PlayerSignInWindowStartedAtUtc = now;
+            }
 
-        if (device.PlayerSignInFailedCount >= MaxFailedAttempts)
+            if (row.PlayerSignInFailedCount >= MaxFailedAttempts)
+            {
+                return false;
+            }
+
+            row.PlayerSignInFailedCount++;
+            return true;
+        }, cancellationToken);
+        if (!counted)
         {
             return new DevicePlayerSignInResult(
                 null,
@@ -65,12 +77,21 @@ public sealed class DevicePlayerSignInService(
             device.OrganizationId, phoneNumber, pin, device.BranchId, cancellationToken);
         if (authentication.Status != PinSignInStatus.SignedIn)
         {
-            // Удачный вход счёт не обнуляет: иначе подбирающий перемежал бы чужие номера своим.
-            device.PlayerSignInWindowStartedAtUtc ??= now;
-            device.PlayerSignInFailedCount++;
-            await dbContext.SaveChangesAsync(cancellationToken);
             return new DevicePlayerSignInResult(null, DevicePlayerSignInErrorCodeNames.SignInRefused);
         }
+
+        // Удачный вход снимает только свою попытку, а не весь счёт: иначе подбирающий перемежал бы
+        // чужие номера своим.
+        await AttemptCounter.ChangeAsync(dbContext, device, row =>
+        {
+            row.PlayerSignInFailedCount = Math.Max(0, row.PlayerSignInFailedCount - 1);
+            if (row.PlayerSignInFailedCount == 0)
+            {
+                row.PlayerSignInWindowStartedAtUtc = null;
+            }
+
+            return true;
+        }, cancellationToken);
 
         var account = authentication.Account!;
         var liveSession = await dbContext.Sessions

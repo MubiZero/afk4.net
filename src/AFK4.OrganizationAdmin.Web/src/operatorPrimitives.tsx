@@ -63,7 +63,16 @@ export function CriticalActionConfirmation({
       {children}
       <div className="critical-confirmation-actions">
         <button ref={cancelRef} type="button" onClick={onCancel} disabled={disabled}>{cancelLabel ?? t('common.cancel')}</button>
-        <button type="button" className="danger" onClick={onConfirm} disabled={disabled}>{confirmLabel}</button>
+        <button
+          type="button"
+          className="danger"
+          onClick={() => {
+            onConfirm();
+            // Под полем могла появиться ошибка и увести кнопки за край экрана 1366x768.
+            requestAnimationFrame(() => sectionRef.current?.scrollIntoView?.({ block: 'nearest' }));
+          }}
+          disabled={disabled}
+        >{confirmLabel}</button>
       </div>
     </section>
   );

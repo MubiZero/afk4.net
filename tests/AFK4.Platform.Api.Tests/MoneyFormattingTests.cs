@@ -1,41 +1,23 @@
+using AFK4.Platform.Api.Notifications;
 using AFK4.Platform.Api.Platform.Billing;
 
 namespace AFK4.Platform.Api.Tests;
 
 /// Уведомление человек видит чаще любого экрана, поэтому деньги в нём должны выглядеть так же,
-/// как в приложении: «50,00 с.», а не «50.00 TJS».
+/// как в приложении: «50 с.», а не «50,00 с.» и не «50.00 TJS».
 public sealed class MoneyFormattingTests
 {
-    [Fact]
-    public void ToDisplayString_Russian_UsesCommaAndSomoniSign()
+    [Theory]
+    [InlineData(5000, "TJS", "ru", "50 с.")]
+    [InlineData(1250, "TJS", "ru", "12,5 с.")]
+    [InlineData(12050, "TJS", "tg", "120,5 с.")]
+    [InlineData(5050, "TJS", "en", "50.5 с.")]
+    // Выдуманный знак хуже честного кода: незнакомую валюту показываем как есть.
+    [InlineData(5000, "KZT", "ru", "50 KZT")]
+    [InlineData(5000, "TJS", "клингонский", "50 с.")]
+    public void PlayerNotification_WritesMoneyAsTheAppDoes(long minor, string currency, string locale, string expected)
     {
-        Assert.Equal("50,00 с.", MoneyFormatting.ToDisplayString(5000, "TJS", "ru"));
-    }
-
-    [Fact]
-    public void ToDisplayString_English_UsesDot()
-    {
-        Assert.Equal("50.00 с.", MoneyFormatting.ToDisplayString(5000, "TJS", "en"));
-    }
-
-    /// Выдуманный знак хуже честного кода: незнакомую валюту показываем как есть.
-    [Fact]
-    public void ToDisplayString_UnknownCurrency_FallsBackToItsCode()
-    {
-        Assert.Equal("50,00 KZT", MoneyFormatting.ToDisplayString(5000, "KZT", "ru"));
-    }
-
-    [Fact]
-    public void ToDisplayString_UnknownLocale_FallsBackToRussian()
-    {
-        Assert.Equal("50,00 с.", MoneyFormatting.ToDisplayString(5000, "TJS", "клингонский"));
-    }
-
-    /// Копейки не срезаются — это кошелёк игрока: «120 с.» вместо «120,50 с.» теряет деньги.
-    [Fact]
-    public void ToDisplayString_KeepsMinorUnits()
-    {
-        Assert.Equal("120,50 с.", MoneyFormatting.ToDisplayString(12050, "TJS", "ru"));
+        Assert.Equal(expected, ReportMoney.Format(minor, currency, locale));
     }
 
     /// Прежний вид остаётся для писем и разборов: там нужна машинная форма без знака.

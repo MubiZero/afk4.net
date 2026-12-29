@@ -302,6 +302,9 @@ internal sealed class SessionStartPostgresFixture : IAsyncDisposable
         }
     }
 
+    /// <summary>Для тестов маршрутов, которым нужен настоящий Postgres под всем приложением.</summary>
+    public string ConnectionString => connectionString;
+
     public PlatformDbContext CreateDbContext(params IInterceptor[] interceptors)
     {
         var builder = new DbContextOptionsBuilder<PlatformDbContext>()

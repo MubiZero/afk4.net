@@ -687,6 +687,30 @@ public sealed class EfInventoryServiceTests
         return new PlatformDbContext(options);
     }
 
+    // Инвентаризация: продажа прошла, пока считали. Старое расхождение списало бы её второй раз.
+    [Fact]
+    public async Task CreateStockMovementAsync_CountedAgainstAStaleStock_IsRefused()
+    {
+        await using var db = CreateDbContext();
+        var service = CreateService(db);
+        var product = await CreateTrackedProductAsync(service);
+        await service.CreateStockMovementAsync(TestIds.BranchId, ActorStaffUserId,
+            StockMovement(product.ProductId, StockMovementTypeNames.Purchase, 12, "stock-in"), CancellationToken.None);
+        await service.CreateStockMovementAsync(TestIds.BranchId, ActorStaffUserId,
+            StockMovement(product.ProductId, StockMovementTypeNames.Adjustment, -2, "sold-meanwhile"), CancellationToken.None);
+
+        var stale = await service.CreateStockMovementAsync(TestIds.BranchId, ActorStaffUserId,
+            StockMovement(product.ProductId, StockMovementTypeNames.Adjustment, -2, "count-stale") with { ExpectedStockOnHand = 12 },
+            CancellationToken.None);
+        var fresh = await service.CreateStockMovementAsync(TestIds.BranchId, ActorStaffUserId,
+            StockMovement(product.ProductId, StockMovementTypeNames.Adjustment, -1, "count-fresh") with { ExpectedStockOnHand = 10 },
+            CancellationToken.None);
+
+        Assert.Equal(InventoryErrorCodeNames.StockChanged, stale.Code);
+        Assert.True(fresh.Succeeded, fresh.Error);
+        Assert.Equal(9, await db.StockMovements.SumAsync(movement => movement.QuantityDelta));
+    }
+
     private static EfInventoryService CreateService(PlatformDbContext db, ILowStockNotifier? lowStockNotifier = null)
     {
         return new EfInventoryService(db, new FixedTimeProvider(Now), lowStockNotifier);

@@ -63,9 +63,8 @@ public sealed class EfPlatformPinService(
                 // Пустой нынешний PIN не засчитывается промахом: это забывший, а не подбирающий.
                 return new SetPinResult(SetPinStatus.CurrentPinRequired);
             }
-            else if (!CheckPin(person, request.CurrentPin, now))
+            else if (!await CheckPinAsync(dbContext, person, request.CurrentPin, now, cancellationToken))
             {
-                await dbContext.SaveChangesAsync(cancellationToken);
                 return new SetPinResult(SetPinStatus.CurrentPinRefused);
             }
         }
@@ -155,9 +154,7 @@ public sealed class EfPlatformPinService(
             return PinAuthenticationResult.Refused;
         }
 
-        var pinAccepted = CheckPin(person, pin, timeProvider.GetUtcNow());
-        await dbContext.SaveChangesAsync(cancellationToken);
-        if (!pinAccepted)
+        if (!await CheckPinAsync(dbContext, person, pin, timeProvider.GetUtcNow(), cancellationToken))
         {
             return PinAuthenticationResult.Refused;
         }
@@ -184,31 +181,36 @@ public sealed class EfPlatformPinService(
     }
 
     /// <summary>
-    /// Сверяет PIN с учётом блокировки и ведёт счётчик промахов на личности; сохраняет вызывающий.
+    /// Сверяет PIN с учётом блокировки и ведёт счётчик промахов на личности; всё сохраняет сам.
     /// Одно правило для ПК и для смены номера: иначе подбор шёл бы через ту дверь, где счётчика нет.
     /// </summary>
-    public static bool CheckPin(PlatformPersonEntity person, string pin, DateTimeOffset now)
+    public static async Task<bool> CheckPinAsync(
+        PlatformDbContext db, PlatformPersonEntity person, string pin, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (person.PinHash is null
-            || person.PinLockedUntilUtc is { } lockedUntil && lockedUntil > now)
+        var counted = await AttemptCounter.ChangeAsync(db, person, row =>
         {
-            return false;
-        }
-
-        person.UpdatedAtUtc = now;
-        if (PinHasher.VerifyHashedPassword(person, person.PinHash, pin) == PasswordVerificationResult.Failed)
-        {
-            person.PinFailedCount++;
-            if (person.PinFailedCount >= CredentialLockoutLimits.MaxFailedAttempts)
+            if (row.PinHash is null
+                || AttemptCounter.Lockout(row.PinFailedCount, row.PinLockedUntilUtc, now) is not { } next)
             {
-                person.PinLockedUntilUtc = now.Add(CredentialLockoutLimits.LockoutDuration);
+                return false;
             }
 
+            (row.PinFailedCount, row.PinLockedUntilUtc) = next;
+            row.UpdatedAtUtc = now;
+            return true;
+        }, cancellationToken);
+        if (!counted
+            || PinHasher.VerifyHashedPassword(person, person.PinHash!, pin) == PasswordVerificationResult.Failed)
+        {
             return false;
         }
 
-        person.PinFailedCount = 0;
-        person.PinLockedUntilUtc = null;
+        await AttemptCounter.ChangeAsync(db, person, row =>
+        {
+            row.PinFailedCount = 0;
+            row.PinLockedUntilUtc = null;
+            return true;
+        }, cancellationToken);
         return true;
     }
 }

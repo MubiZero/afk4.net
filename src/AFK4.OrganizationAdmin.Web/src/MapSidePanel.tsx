@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from 'rea
 import { BellRing, Check, Plus, TriangleAlert, Wifi, WifiOff } from 'lucide-react';
 import { formatClock, formatDuration } from '@afk4/formatting';
 import { activeLocaleTag, type MessageKey, useI18n } from '@afk4/i18n';
+import { useClubSuspended } from './billing/clubStatus';
 import { healthIssueKey } from './management/destinations/halls/DeviceHealthReadings';
 import { Button, Inspector, Money, Select, Spinner, StatusBadge, useBlockedReason, useLoadable, type Fact, type RowAction, type StatusTone, Dialog } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
 import { formatBilledDuration } from './checkoutState';
-import { type PaymentPartDto, type PlayerSearchResultDto, type SessionCheckoutQuoteResponse } from './operatorApiClients';
+import { type PaymentPartDto, type PlayerPackageDto, type PlayerSearchResultDto, type SessionCheckoutQuoteResponse, type TariffOptionDto } from './operatorApiClients';
 import type {
   Feedback,
   OperatorBackendContext,
@@ -34,15 +35,20 @@ import {
 } from './operatorHelpers';
 import { CriticalActionConfirmation } from './operatorPrimitives';
 import { PaymentDialog, type PaymentBillLine } from './PaymentDialog';
+import { isOfflineDeskSeat } from './offline/OfflineSeatActions';
+import { useOfflineDeskContext } from './offline/useOfflineDesk';
 import { PcCommandDialog } from './pc/PcCommandDialog';
 import { planBulk, type BulkPlan } from './pc/pcBulk';
 import { DANGEROUS_PC_COMMANDS, PC_COMMAND_CONFIRM } from './pc/pcCommandCopy';
 import type { PcCommandId } from './pc/pcCommandOptions';
 import { buildSeatMenu, type SeatMenuItem } from './seatMenu';
 import { seatTileLead } from './seatTilePresentation';
-import { formatDurationCompact, isPendingSeatCommand } from './floorMapState';
+import { formatDurationCompact, isEndingSeat, isPendingSeatCommand } from './floorMapState';
 import { createSessionStartSelection, SessionStartForm, type SessionStartClient, type SessionStartSelection } from './session/SessionStartForm';
 import { useLiveSeat } from './useLiveSeat';
+import { canNavigate, requestNavigation } from './navigationIntent';
+import { ShiftClosedNotice, startNeedsOpenShift } from './ShiftClosedNotice';
+import type { OperatorAuthSession } from './authClient';
 
 // Местное настенное время HH:MM начала сессии — оператор читает зал в локальном времени.
 function formatSessionClock(iso: string | null | undefined): string | null {
@@ -110,10 +116,13 @@ function CheckoutDialog({
   disabled: boolean;
   onCancel: () => void;
   onConfirm: (payments: PaymentPartDto[]) => void;
-  onEndWithoutPayment: () => void;
+  onEndWithoutPayment: (reason?: string) => void;
 }) {
   const { t } = useI18n();
   const sessionId = seat.activeSessionId;
+  // Отпустить с долгом — не в одно нажатие: сначала сумма и причина.
+  const [writingOff, setWritingOff] = useState(false);
+  const [reason, setReason] = useState('');
   const loaded = useLoadable<SessionCheckoutQuoteResponse, string>(
     () => {
       if (!sessionId) throw new Error('no active session');
@@ -173,17 +182,33 @@ function CheckoutDialog({
 
   return (
     <Dialog
-      title={t('op.map.panel.checkoutLabel')}
+      title={t(writingOff ? 'op.map.panel.endWithoutPay' : 'op.map.panel.checkoutLabel')}
       subtitle={`${seat.name} · ${seat.playerDisplayName?.trim() || t('op.floor.player.guest')}`}
       onClose={onCancel}
       tone="warning"
     >
-      <p className="checkout-subtitle">{t('op.map.panel.checkoutSubtitle')}</p>
+      {!writingOff && <p className="checkout-subtitle">{t('op.map.panel.checkoutSubtitle')}</p>}
 
       {status === 'loading' && <p className="checkout-loading">{t('op.map.panel.checkoutLoading')}</p>}
       {status === 'failed' && <p className="checkout-error">{error ?? t('op.map.panel.checkoutFailed')}</p>}
 
-      {status === 'ready' && quote && (
+      {status === 'ready' && quote && writingOff && (
+        <>
+          <p className="checkout-subtitle">{t('op.map.panel.writeOffBody', { amount: formatMinorUnits(grandTotal, currencyCode) })}</p>
+          <label className="critical-confirmation-field">
+            <span>{t('op.map.panel.writeOffReason')}</span>
+            <input type="text" autoFocus maxLength={200} value={reason} onChange={(event) => setReason(event.currentTarget.value)} />
+          </label>
+          <div className="critical-confirmation-actions">
+            <Button onClick={() => setWritingOff(false)} disabled={disabled}>{t('common.back')}</Button>
+            <Button variant="danger" disabled={disabled || reason.trim().length < 3} onClick={() => onEndWithoutPayment(reason.trim())}>
+              {t('op.map.panel.endWithoutPay')}
+            </Button>
+          </div>
+        </>
+      )}
+
+      {status === 'ready' && quote && !writingOff && (
         <PaymentDialog
           contextLine={contextParts.length > 0 ? contextParts.join(' · ') : undefined}
           notes={notes}
@@ -195,7 +220,7 @@ function CheckoutDialog({
           allowSplit
           disabled={disabled}
           confirmVariant="accent"
-          endWithoutPayment={{ label: t('op.map.panel.endWithoutPay'), onEnd: onEndWithoutPayment }}
+          endWithoutPayment={{ label: t('op.map.panel.endWithoutPay'), onEnd: () => (grandTotal > 0 ? setWritingOff(true) : onEndWithoutPayment()) }}
           onCancel={onCancel}
           onConfirm={onConfirm}
         />
@@ -261,6 +286,106 @@ function GuestExtendDialog({
 }
 
 /**
+ * «Новая сессия». Выбор клиента, способа и тарифа живёт здесь и умирает вместе с окном: пока он
+ * жил в карточке места, следующее окно открывалось с прошлым клиентом, и «Старт» списывал с него.
+ */
+function StartSessionDialog({
+  seatName,
+  zoneId,
+  currencyCode,
+  warning,
+  disabled,
+  busy,
+  canStart,
+  shiftClosed,
+  session,
+  searchClients,
+  loadTariffs,
+  loadPackages,
+  onCancel,
+  onStart
+}: {
+  seatName: string;
+  zoneId?: string | null;
+  currencyCode: string;
+  warning: string | null;
+  disabled: boolean;
+  busy: boolean;
+  canStart: boolean;
+  shiftClosed: boolean;
+  session: OperatorAuthSession | null;
+  searchClients: (query: string) => Promise<PlayerClientItem[]>;
+  loadTariffs: () => Promise<TariffOptionDto[]>;
+  loadPackages: (playerAccountId: string) => Promise<PlayerPackageDto[]>;
+  onCancel: () => void;
+  onStart: (label: string, request: Omit<Extract<SeatActionRequest, { type: 'start' }>, 'type' | 'seat'>) => void;
+}) {
+  const { t } = useI18n();
+  const [selection, setSelection] = useState<SessionStartSelection>(() => createSessionStartSelection());
+  const [client, setClient] = useState<SessionStartClient | null>(null);
+  const [valid, setValid] = useState(true);
+  // Сколько гость отдаст наличными за выбранное время — её видит форма и называет кнопка.
+  const [charge, setCharge] = useState<number | null>(null);
+  // Гость на фиксированное время платит наличными сразу: кнопка называет сумму, которую надо взять.
+  const cashDue = selection.billingMode === 'guest' && !selection.isComp && selection.durationMode === 'fixed' ? charge : null;
+  const label = selection.durationMode === 'open'
+    ? t('op.map.panel.startOpen')
+    : cashDue !== null
+      ? t('op.map.panel.startCashCta', { amount: formatMinorUnits(cashDue, currencyCode) })
+      : t('op.map.panel.startCta', { duration: formatDurationCompact((selection.durationMinutes ?? 60) * 60, t) });
+  const needsShift = shiftClosed && startNeedsOpenShift(selection);
+
+  return (
+    <Dialog title={t('op.map.panel.startSessionTitle')} subtitle={seatName} onClose={onCancel}>
+      <SessionStartForm
+        seatName={seatName}
+        zoneId={zoneId}
+        currencyCode={currencyCode}
+        disabled={disabled}
+        value={selection}
+        onChange={setSelection}
+        selectedClient={client}
+        onSelectedClientChange={setClient}
+        searchClients={searchClients}
+        loadTariffs={loadTariffs}
+        loadPackages={loadPackages}
+        onValidityChange={setValid}
+        onChargeChange={setCharge}
+        actions={
+          <>
+            {warning && <p className="ui-blocked-reason" role="status">{warning}</p>}
+            {needsShift && <ShiftClosedNotice session={session} messageKey="op.map.shiftClosed.start" />}
+            <div className="critical-confirmation-actions">
+              <Button onClick={onCancel} disabled={busy}>{t('common.cancel')}</Button>
+              <Button
+                variant="primary"
+                disabled={disabled || !canStart || !valid || needsShift}
+                onClick={() => onStart(label, {
+                  billing: {
+                    mode: selection.billingMode as SessionBillingSelection['mode'],
+                    tariffRuleVersionId: selection.tariffRuleVersionId,
+                    playerAccountId: client?.playerAccountId ?? null,
+                    tariffVersionId: selection.tariffVersionId,
+                    playerPackageId: selection.playerPackageId
+                  },
+                  durationMode: selection.durationMode === 'open' ? 'open' : 'fixed',
+                  durationMinutes: selection.durationMinutes,
+                  isComp: selection.isComp,
+                  compReason: selection.compReason,
+                  expectedChargeMinorUnits: cashDue
+                })}
+              >
+                {label}
+              </Button>
+            </div>
+          </>
+        }
+      />
+    </Dialog>
+  );
+}
+
+/**
  * В каком положении место — от этого зависит одна главная кнопка панели (таблица состояний из
  * дизайн-прохода 29.09): свободное сажают, идущую сессию завершают и рассчитывают, открытый счёт
  * закрывают приёмом денег, паузу снимают, ожидающее ждёт, выключенный ПК будят, обслуживание
@@ -270,7 +395,8 @@ function GuestExtendDialog({
 export type SeatPanelState = 'free' | 'session' | 'open-tab' | 'paused' | 'pending' | 'failed' | 'offline' | 'maintenance' | 'closed';
 
 export function seatPanelState(seat: SeatSummary): SeatPanelState {
-  if (isPendingSeatCommand(seat)) return 'pending';
+  // Заканчивающаяся сессия ждёт ПК и тогда, когда ПК без связи: ни продлить, ни перенести её нельзя.
+  if (isPendingSeatCommand(seat) || isEndingSeat(seat)) return 'pending';
   const hasSession = Boolean(seat.activeSessionId) || seat.hasActiveSession === true || seat.tone === 'active';
   if (hasSession) {
     if (seat.sessionState === 'Paused') return 'paused';
@@ -282,7 +408,7 @@ export function seatPanelState(seat: SeatSummary): SeatPanelState {
   // Серый «сервис» — и обслуживание, и ПК сверх тарифа, и ПК без киоска. У двух последних своя
   // строка-причина; вернуть в зал можно только уведённый туда клубом (maintenanceSinceUtc), а не
   // неодобренный ПК.
-  return seat.isOutsidePlan || seat.isKioskAbsent ? 'closed' : 'maintenance';
+  return seat.isOutsidePlan || seat.isKioskAbsent || seat.isPcMissing ? 'closed' : 'maintenance';
 }
 
 const STATUS_TONE: Record<SeatTone, StatusTone> = {
@@ -318,6 +444,8 @@ export function MapSidePanel({
   actionsEnabled,
   canUsePcControl,
   startRequestToken,
+  shiftClosed = false,
+  onStartDialogOpen,
   onSeatAction,
   onPcControlAction,
   onResolveAssistance
@@ -329,21 +457,23 @@ export function MapSidePanel({
   actionsEnabled: boolean;
   canUsePcControl: boolean;
   startRequestToken?: number;
+  shiftClosed?: boolean;
+  /** Смену могли открыть на соседнем ПК — окно посадки спрашивает о ней заново. */
+  onStartDialogOpen?: () => void;
   onSeatAction: (request: SeatActionRequest) => Promise<SeatActionResult>;
   onPcControlAction: (seat: SeatSummary, action: PcControlActionId, options?: PcControlActionOptions) => Promise<PcControlActionResult>;
   onResolveAssistance?: (seat: SeatSummary) => Promise<PcControlActionResult>;
 }) {
   const { t } = useI18n();
   const seat = useLiveSeat(loadedSeat);
+  const offlineDesk = useOfflineDeskContext();
+  // Приостановленному клубу идущий сеанс можно закончить и рассчитать, а начать новое нельзя.
+  const suspended = useClubSuspended();
+  const canBegin = actionsEnabled && !suspended;
   const session = backend?.session ?? null;
   const state = seatPanelState(seat);
   const lead = seatTileLead(seat);
   const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
-  const [startSelection, setStartSelection] = useState<SessionStartSelection>(() => createSessionStartSelection());
-  const [startClient, setStartClient] = useState<SessionStartClient | null>(null);
-  const [startFormValid, setStartFormValid] = useState(true);
-  // Сколько гость отдаст наличными за выбранное время — её видит форма и называет кнопка.
-  const [startCharge, setStartCharge] = useState<number | null>(null);
   const [dialog, setDialog] = useState<'start' | 'checkout' | 'end-session' | 'transfer' | 'extend-cash' | null>(null);
   const [cashExtendMinutes, setCashExtendMinutes] = useState<15 | 30>(15);
   const [commandPlan, setCommandPlan] = useState<BulkPlan | null>(null);
@@ -352,7 +482,8 @@ export function MapSidePanel({
   const transferCandidates = floorSeats.filter((candidate) =>
     candidate.id !== seat.id &&
     (candidate.tone === 'ready' || candidate.tone === 'failed') &&
-    !candidate.activeSessionId);
+    !candidate.activeSessionId)
+    .sort((a, b) => a.zone.localeCompare(b.zone) || a.name.localeCompare(b.name, undefined, { numeric: true }));
   const [targetSeatId, setTargetSeatId] = useState(transferCandidates[0]?.id ?? '');
   const isBusy = feedback.state === 'pending';
 
@@ -370,14 +501,6 @@ export function MapSidePanel({
   const pcAccess = { canDispatch: can.dispatch, canMaintain: can.maintain };
   // Консоль — место без агента: команд ПК и строки о нём у неё нет.
   const hasDevice = !seat.isConsole && Boolean(seat.deviceId);
-
-  const billingSelection: SessionBillingSelection = {
-    mode: startSelection.billingMode as SessionBillingSelection['mode'],
-    tariffRuleVersionId: startSelection.tariffRuleVersionId,
-    playerAccountId: startClient?.playerAccountId ?? null,
-    tariffVersionId: startSelection.tariffVersionId,
-    playerPackageId: startSelection.playerPackageId
-  };
 
   const searchBillingPlayers = useCallback(async (query: string): Promise<PlayerClientItem[]> => {
     if (backend === null || !hasPermission(backend.session, permissionNames.viewPlayers)) {
@@ -421,10 +544,16 @@ export function MapSidePanel({
       return;
     }
     lastStartTokenRef.current = startRequestToken;
-    if (startRequestToken && seat.tone === 'ready' && !seat.activeSessionId) {
+    // Без связи окно «Новая сессия» мёртвое (тарифы не спросить) и прячет кассу без связи под собой.
+    // Приостановленному клубу окно с ценой не открываем: в нём нечего подтвердить, а деньги уже попросят.
+    if (startRequestToken && canBegin && seat.tone === 'ready' && !seat.activeSessionId) {
       setDialog('start');
     }
   }, [startRequestToken]);
+
+  useEffect(() => {
+    if (dialog === 'start') onStartDialogOpen?.();
+  }, [dialog]);
 
   // Успех показываем галочкой и сами гасим — оператору не нужно его закрывать.
   // Ошибку оставляем на экране: её надо прочитать и решить.
@@ -482,7 +611,7 @@ export function MapSidePanel({
     return (
       <Button
         key={`extend-${minutes}`}
-        disabled={!actionsEnabled || isBusy}
+        disabled={!canBegin || isBusy}
         onClick={() => {
           if (paysCash) {
             setCashExtendMinutes(minutes);
@@ -497,25 +626,16 @@ export function MapSidePanel({
     );
   };
   const transferButton = can.transfer ? (
-    <Button key="transfer" disabled={!actionsEnabled || isBusy || transferCandidates.length === 0} onClick={() => setDialog('transfer')}>
+    <Button key="transfer" disabled={!canBegin || isBusy || transferCandidates.length === 0} onClick={() => setDialog('transfer')}>
       {t('op.map.panel.transferOpen')}
     </Button>
   ) : null;
-  // Гость на фиксированное время платит наличными сразу: кнопка называет сумму, которую надо взять.
-  const startCashDue = startSelection.billingMode === 'guest' && !startSelection.isComp && startSelection.durationMode === 'fixed'
-    ? startCharge
-    : null;
-  const startLabel = startSelection.durationMode === 'open'
-    ? t('op.map.panel.startOpen')
-    : startCashDue !== null
-      ? t('op.map.panel.startCashCta', { amount: formatMinorUnits(startCashDue, currencyCode) })
-      : t('op.map.panel.startCta', { duration: formatDurationCompact((startSelection.durationMinutes ?? 60) * 60, t) });
   const endLabel = state === 'open-tab' && seat.accruedCostMinorUnits != null
     ? t('op.map.panel.finishAndTake', { amount: formatMinorUnits(seat.accruedCostMinorUnits, currencyCode) })
     : t('op.map.panel.finishLabel');
   const openEnd = () => setDialog(backend !== null ? 'checkout' : 'end-session');
   const startGuestButton = (primaryVariant: boolean) => can.start ? (
-    <Button key="start" variant={primaryVariant ? 'primary' : 'secondary'} block={primaryVariant} disabled={!actionsEnabled || isBusy} onClick={() => setDialog('start')}>
+    <Button key="start" variant={primaryVariant ? 'primary' : 'secondary'} block={primaryVariant} disabled={!canBegin || isBusy} onClick={() => setDialog('start')}>
       {t('op.map.seatInvite')}
     </Button>
   ) : null;
@@ -552,13 +672,24 @@ export function MapSidePanel({
     primary = startGuestButton(true);
   } else if (state === 'session' || state === 'open-tab') {
     primary = can.end ? <Button variant="primary" block disabled={!actionsEnabled || isBusy} onClick={openEnd}>{endLabel}</Button> : null;
-    secondary = [can.extend ? extend(15) : null, can.extend ? extend(30) : null, transferButton];
+    // Открытый счёт конца не имеет — продлевать нечего.
+    const extendable = can.extend && state === 'session';
+    secondary = [extendable ? extend(15) : null, extendable ? extend(30) : null, transferButton];
   } else if (state === 'paused') {
     shownOnPanel.add('session-resume');
-    primary = can.pause
-      ? <Button variant="primary" block disabled={!actionsEnabled || isBusy} onClick={() => void runSeatAction(t('op.map.actionResume'), { type: 'resume', seat })}>{t('op.map.panel.resume')}</Button>
+    const resume = (asPrimary: boolean) => can.pause
+      ? <Button key="resume" variant={asPrimary ? 'primary' : 'secondary'} block={asPrimary} disabled={!canBegin || isBusy} onClick={() => void runSeatAction(t('op.map.actionResume'), { type: 'resume', seat })}>{t('op.map.panel.resume')}</Button>
       : null;
-    secondary = [can.end ? <Button key="end" disabled={!actionsEnabled || isBusy} onClick={openEnd}>{t('op.map.panel.finishLabel')}</Button> : null, transferButton];
+    // Ждущей расчёта главное — взять деньги, а не играть дальше.
+    const unpaid = seat.sessionPauseReason === 'checkout';
+    const finish = (asPrimary: boolean) => can.end
+      ? <Button key="end" variant={asPrimary ? 'primary' : 'secondary'} block={asPrimary} disabled={!actionsEnabled || isBusy} onClick={openEnd}>{t(unpaid ? 'op.map.panel.takePayment' : 'op.map.panel.finishLabel')}</Button>
+      : null;
+    primary = unpaid ? finish(true) : resume(true);
+    // Сервер переносит только идущую сессию: ждущую расчёта не предлагаем вовсе, на паузе гасим с причиной.
+    secondary = [unpaid ? resume(false) : finish(false), unpaid || !can.transfer ? null : (
+      <Button key="transfer" disabled>{t('op.map.panel.transferOpen')}</Button>
+    )];
   } else if (state === 'offline' && can.dispatch && hasDevice) {
     shownOnPanel.add('pc-wake');
     primary = <Button variant="primary" block disabled={!actionsEnabled || isBusy} onClick={() => void runPc(t('op.pc.wake'), 'wake')}>{t('op.pc.wake')}</Button>;
@@ -566,20 +697,33 @@ export function MapSidePanel({
     shownOnPanel.add('pc-maintenance-off');
     primary = <Button variant="primary" block disabled={!actionsEnabled || isBusy} onClick={() => void runPc(t('op.pc.maintenanceOff'), 'maintenance-off')}>{t('op.pc.maintenanceOff')}</Button>;
   }
+  // Посаженного без связи ведёт касса без связи над карточкой: второй набор тех же кнопок, мёртвый, не нужен.
+  // То же со свободным местом (и с упавшей на нём командой), пока касса без связи сама предлагает посадить.
+  const deskSeats = offlineDesk?.isOffline === true && offlineDesk.ready && isOfflineDeskSeat(seat)
+    && (state === 'free' || (state === 'failed' && !seat.activeSessionId));
+  if (seat.isOfflineSession || deskSeats) {
+    primary = null;
+    secondary = [];
+  }
   const secondaryButtons = secondary.filter((node): node is ReactElement => node !== null).slice(0, 3) as [] | [ReactElement] | [ReactElement, ReactElement] | [ReactElement, ReactElement, ReactElement];
   // Сервер недоступен — объясняет одна строка у главной, а не каждая кнопка. Ожидающему месту
   // объяснять нечего: вместо кнопки стоит строка «ждём ответа ПК».
-  const blocked = useBlockedReason(primary !== null && !actionsEnabled ? t('op.map.panel.confirmStatusUnavailable') : null);
+  const blocked = useBlockedReason(primary === null ? null
+    : !actionsEnabled ? t('op.map.panel.confirmStatusUnavailable')
+    // «15 мин», «Перенести», посадка и «Продолжить» погашены: причина одна, строкой под кнопками.
+    : suspended && (primary.key === 'start' || state === 'paused' || secondaryButtons.length > 0) ? t('op.shell.club.blocked')
+    : state === 'paused' && secondaryButtons.some((button) => button.key === 'transfer') ? t('op.map.panel.transferPaused')
+    : null);
 
   // «Ещё» — то же, что правый клик по плитке, без уже стоящего на панели. Опасное — в конец,
   // за разделителем.
   const menuItems = buildSeatMenu(seat, {
     actionsEnabled,
-    canStart: can.start,
-    canExtend: can.extend,
+    canStart: can.start && !suspended,
+    canExtend: can.extend && !suspended,
     canLockUnlock: can.dispatch,
     canResolveAssistance: can.resolve,
-    canPause: can.pause,
+    canPause: can.pause && !suspended,
     canMaintain: can.maintain
   }).flatMap((section) => section.items).filter((item) => !shownOnPanel.has(item.id));
   const toAction = (item: SeatMenuItem): RowAction => ({
@@ -622,8 +766,13 @@ export function MapSidePanel({
   const callingForSeconds = seat.assistanceRequestedAtUtc
     ? Math.max(0, Math.round((Date.now() - new Date(seat.assistanceRequestedAtUtc).getTime()) / 1000))
     : null;
+  const nextBookingClock = formatSessionClock(seat.nextReservationAtUtc);
+  const nextBooking = nextBookingClock
+    ? t('op.map.panel.nextBooking', { time: nextBookingClock, name: seat.nextReservationName ?? '' })
+    : null;
   const statusLabel = state === 'paused'
-    ? t(seat.sessionPauseReason === 'power' ? 'op.map.panel.powerPausedStatus' : 'op.map.panel.pausedStatus')
+    ? t(seat.sessionPauseReason === 'power' ? 'op.map.panel.powerPausedStatus'
+      : seat.sessionPauseReason === 'checkout' ? 'op.map.panel.awaitingStatus' : 'op.map.panel.pausedStatus')
     : seat.stateLabel;
 
   return (
@@ -658,13 +807,27 @@ export function MapSidePanel({
         </div>
       )}
 
+      {state === 'paused' && seat.sessionPauseReason === 'power' && <p className="ui-blocked-reason">{t('op.map.panel.powerPausedHint')}</p>}
+      {state === 'paused' && seat.sessionPauseReason === 'checkout' && <p className="ui-blocked-reason">{t('op.map.panel.awaitingHint')}</p>}
+
       {seat.healthIssue && <p className="ui-blocked-reason seat-health-line" role="status">{t(healthIssueKey(seat.healthIssue))}</p>}
+      {/* Бронь не запрещает ни посадить, ни продлить: решает администратор, но до нажатия он её видит. */}
+      {nextBooking && <p className="ui-blocked-reason" role="status">{nextBooking}</p>}
 
       {state === 'pending' ? (
         <p className="seat-pending-line" role="status">
           <Spinner size={14} />
-          {commandLabel(seat.command, t)}
+          {isEndingSeat(seat) ? t('op.map.panel.endingWait') : commandLabel(seat.command, t)}
         </p>
+      ) : seat.isPcMissing && state === 'closed' ? (
+        <>
+          <p className="ui-blocked-reason">{t('op.map.panel.noPcHint')}</p>
+          {canNavigate({ workspace: 'management', destination: 'halls' }) && (
+            <Button variant="primary" block onClick={() => requestNavigation({ workspace: 'management', destination: 'halls' })}>
+              {t('op.map.panel.linkPc')}
+            </Button>
+          )}
+        </>
       ) : state === 'closed' ? (
         <p className="ui-blocked-reason">{t(seat.isKioskAbsent ? 'op.map.panel.kioskAbsentHint' : 'op.map.panel.outsidePlanHint')}</p>
       ) : (primary !== null || secondaryButtons.length > 0) && (
@@ -705,7 +868,7 @@ export function MapSidePanel({
           disabled={isBusy}
           onCancel={() => setDialog(null)}
           onConfirm={(payments) => void runSeatAction(t('op.map.panel.paymentAction'), { type: 'checkout', seat, payments })}
-          onEndWithoutPayment={() => void runSeatAction(t('op.map.panel.stopAction'), { type: 'end', seat })}
+          onEndWithoutPayment={(unpaidReason) => void runSeatAction(t('op.map.panel.stopAction'), { type: 'end', seat, unpaidReason })}
         />
       )}
       {dialog === 'extend-cash' && backend !== null && (
@@ -728,7 +891,7 @@ export function MapSidePanel({
             aria-label={t('op.map.panel.transferTo')}
             value={targetSeatId}
             placeholder={t('op.map.panel.noFreePc')}
-            options={transferCandidates.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
+            options={transferCandidates.map((candidate) => ({ value: candidate.id, label: `${zoneLabel(candidate.zone, t)} · ${candidate.name}` }))}
             onChange={setTargetSeatId}
           />
           <div className="critical-confirmation-actions">
@@ -752,43 +915,22 @@ export function MapSidePanel({
       )}
 
       {dialog === 'start' && (
-      <Dialog
-        title={t('op.map.panel.startSessionTitle')}
-        subtitle={seat.name}
-        onClose={() => setDialog(null)}
-      >
-        <SessionStartForm
+        <StartSessionDialog
           seatName={seat.name}
+          zoneId={seat.zoneId}
           currencyCode={currencyCode}
-          disabled={!actionsEnabled || isBusy}
-          value={startSelection}
-          onChange={setStartSelection}
-          selectedClient={startClient}
-          onSelectedClientChange={setStartClient}
+          warning={nextBooking}
+          disabled={!canBegin || isBusy}
+          busy={isBusy}
+          canStart={can.start}
+          shiftClosed={shiftClosed}
+          session={session}
           searchClients={searchBillingPlayers}
           loadTariffs={loadStartTariffs}
           loadPackages={loadStartPackages}
-          onValidityChange={(valid) => setStartFormValid(valid)}
-          onChargeChange={setStartCharge}
+          onCancel={() => setDialog(null)}
+          onStart={(label, request) => void runSeatAction(label, { ...request, type: 'start', seat })}
         />
-        <div className="critical-confirmation-actions">
-          <Button onClick={() => setDialog(null)} disabled={isBusy}>{t('common.cancel')}</Button>
-          <Button
-            variant="primary"
-            disabled={!actionsEnabled || !can.start || !startFormValid || isBusy}
-            onClick={() => void runSeatAction(startLabel, {
-              type: 'start', seat, billing: billingSelection,
-              durationMode: startSelection.durationMode === 'open' ? 'open' : 'fixed',
-              durationMinutes: startSelection.durationMinutes,
-              isComp: startSelection.isComp,
-              compReason: startSelection.compReason,
-              expectedChargeMinorUnits: startCashDue
-            })}
-          >
-            {startLabel}
-          </Button>
-        </div>
-      </Dialog>
       )}
     </Inspector>
   );

@@ -27,7 +27,7 @@ flutter test integration_test -d flutter-tester   # сквозной сцена�
 вход любым номером и кодом `1111`. Нужен для показа и для снимков экранов.
 
 ```bash
-flutter build web --release --dart-define=AFK4_DEMO=true
+flutter build web --release --no-web-resources-cdn --dart-define=AFK4_DEMO=true
 python3 -m http.server 8090 -d build/web
 ```
 

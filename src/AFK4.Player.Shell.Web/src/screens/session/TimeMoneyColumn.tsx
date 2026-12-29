@@ -22,6 +22,8 @@ interface TimeMoneyColumnProps {
   onOpenBar?: () => void;
   /** Без связи с клубом продлевать и заканчивать нечем — сервер недоступен. */
   offline: boolean;
+  /** Время на исходе: остаток красным. */
+  ending?: boolean;
   onExtend: () => void;
   onEndEarly: () => void;
   onSignIn: () => void;
@@ -45,6 +47,7 @@ export function TimeMoneyColumn({
   activeOrder = null,
   onOpenBar = () => {},
   offline,
+  ending = false,
   onExtend,
   onEndEarly,
   onSignIn,
@@ -57,7 +60,7 @@ export function TimeMoneyColumn({
 
   return (
     <aside className="time-money" aria-label={t('playerShell.session.remaining')}>
-      <div className="time-money__time">
+      <div className={ending ? 'time-money__time time-money__time--ending' : 'time-money__time'}>
         {until ? (
           <>
             <span className="time-money__label">{t('playerShell.session.remaining')}</span>

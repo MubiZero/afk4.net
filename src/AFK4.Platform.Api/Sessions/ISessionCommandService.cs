@@ -1,5 +1,7 @@
+using AFK4.Platform.Api.Audit;
 using AFK4.Platform.Api.Billing;
 using AFK4.Shared.Contracts.Platform.Organizations;
+using AFK4.Shared.Contracts.Players;
 using AFK4.Shared.Contracts.Sessions;
 
 namespace AFK4.Platform.Api.Sessions;
@@ -19,7 +21,12 @@ public sealed record SessionCommandServiceResult(
     PlanLimitExceededDto? PlanLimit = null,
     // Что вернулось игроку при раннем выходе — только у того завершения, которое сессию и
     // закрыло. Повтор и завершение уже заканчивающейся сессии не возвращают ничего.
-    PlayerEarlyEndQuote? EarlyEnd = null)
+    PlayerEarlyEndQuote? EarlyEnd = null,
+    // Сколько гость не заплатил — только у завершения без расчёта, которое сессию и закрыло.
+    long? UnpaidMinorUnits = null,
+    bool AuditedOnCommit = false,
+    // То, что завершение ответило бы игроку, прочитанное из записи по ключу: только у повтора.
+    PlayerSelfEndSessionResponse? RecordedEarlyEnd = null)
 {
     public static SessionCommandServiceResult Ok(SessionCommandResponse response) => new(true, false, false, null, response);
 
@@ -55,7 +62,7 @@ public interface ISessionCommandService
     /// простой. Отключение дольше <see cref="PowerRestore.LongOutage"/> оставляет сессию на паузе «свет»: гость
     /// мог уйти переждать, продолжит администратор. null — на ПК не шла сессия с оставшимся временем.
     /// </summary>
-    Task<PowerRestore?> RestoreAfterPowerLossAsync(Guid deviceId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
+    Task<PowerRestore?> RestoreAfterPowerLossAsync(Guid powerLossId, CancellationToken cancellationToken);
 
     /// <param name="origin">
     /// Откуда взялась сессия (<see cref="SessionOriginNames"/>) — решает маршрут, а не запрос.
@@ -101,7 +108,9 @@ public interface ISessionCommandService
         Guid sessionId,
         Guid actorStaffUserId,
         EndSessionRequest request,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        bool requireUnpaidReason = false,
+        AuditOnCommit<SessionCommandServiceResult>? unpaidAudit = null);
 }
 
 /// <summary>Что вернули гостю после отключения света.</summary>

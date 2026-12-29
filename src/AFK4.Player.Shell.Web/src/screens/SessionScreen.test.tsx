@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, jest, mock } from 'bun:test';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ShellI18nProvider } from '../i18n/ShellI18nProvider';
 import type { PlayerSelfEndSessionResponse, ShellAuthStateDto } from '@afk4/contracts';
 import { devExtendOffers, devScenarioState } from '../host/devHost';
@@ -172,6 +172,20 @@ describe('экран сессии', () => {
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
   });
 
+  // Постоплата: вперёд ничего не списано, и «Оплачено за 0 мин» было бы неправдой.
+  it('«Встать раньше» без списания вперёд говорит, что расчёт у администратора', async () => {
+    serve((path, method) => path.endsWith('/end-quote')
+      ? { status: 200, body: { billedMinutes: 0, refund: { currencyCode: 'TJS', minorUnits: 0 }, packageMinutesReturned: 0 } }
+      : api(path, method));
+    renderSession({ auth: owner });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Встать раньше' }));
+
+    expect(await screen.findByText('Расчёт за эту сессию у администратора.')).toBeInTheDocument();
+    expect(screen.queryByText(/Оплачено за/)).toBeNull();
+    expect(screen.queryByText(/возвращать нечего/)).toBeNull();
+  });
+
   it('у владельца есть вкладка бара, если у клуба он включён', async () => {
     serve((path, method) => path.includes('/api/me/shop/') ? { status: 200, body: [] } : api(path, method));
     renderSession({ auth: owner });
@@ -274,8 +288,8 @@ describe('«Мои приложения» и библиотека в сесси�
     expect(open).toHaveTextContent('1');
     fireEvent.click(open);
 
-    expect(screen.getByRole('dialog', { name: 'Мои приложения' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Вернуться: Counter-Strike 2' })).toBeInTheDocument();
+    const sheet = screen.getByRole('dialog', { name: 'Мои приложения' });
+    expect(within(sheet).getByRole('button', { name: 'Вернуться: Counter-Strike 2' })).toBeInTheDocument();
   });
 
   it('гостю стойки кнопка тоже нужна: вернуться в игру и закрыть зависшую может любой', () => {
@@ -297,6 +311,38 @@ describe('«Мои приложения» и библиотека в сесси�
     host.send('apps.panelRequested');
 
     expect(await screen.findByRole('dialog', { name: 'Мои приложения' })).toBeInTheDocument();
+  });
+
+  // Вторая копия игры вешает слабый ПК: открытая помечена, и нажатие возвращает в неё.
+  it('плитка уже запущенной игры помечена «Открыта» и возвращает в неё, а не запускает вторую', async () => {
+    const host = renderWith({ launchedApps: [launched] });
+
+    const tile = screen.getByRole('button', { name: 'Вернуться: Counter-Strike 2' });
+    expect(tile).toHaveTextContent('Открыта');
+    await act(async () => fireEvent.click(tile));
+
+    expect(host.requests.filter((request) => request.type === 'app.launch')).toHaveLength(0);
+    expect(host.requests.find((request) => request.type === 'app.focus')?.payload).toEqual({ launchId: launched.launchId });
+    expect(screen.getByRole('button', { name: 'Играть: Dota 2' })).toBeInTheDocument();
+  });
+
+  it('окна запущенной игры не видно — плитка говорит, что делать, и сообщение не висит вечно', async () => {
+    jest.useFakeTimers();
+    installFakeHost({ state: null, reply: () => ({ ok: false, error: { code: 'app_window_not_found', message: 'none' } }) });
+    const state = { ...devScenarioState('session')!, launchedApps: [launched] };
+    render(
+      <ShellI18nProvider initialLocale="ru">
+        <SessionScreen state={state} receivedAtMs={Date.now()} variant="session" auth={owner} />
+      </ShellI18nProvider>
+    );
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Вернуться: Counter-Strike 2' })));
+
+    // Выход из тупика: процесс остался без окна, а второй запуск агент не даст.
+    expect(screen.getByRole('alert')).toHaveTextContent('закройте её в «Моих приложениях»');
+    act(() => { jest.advanceTimersByTime(8_000); });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    jest.useRealTimers();
   });
 
   it('пустой жанр не превращается в английское «Games»', () => {

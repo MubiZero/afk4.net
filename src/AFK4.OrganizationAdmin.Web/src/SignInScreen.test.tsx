@@ -203,3 +203,30 @@ describe('SignInScreen', () => {
     expect(actions.nextStep).not.toHaveBeenCalled();
   });
 });
+
+// Обрыв связи — не неверный ПИН-код: клетки не краснеют, набранное остаётся, рядом «Повторить».
+describe('SignInScreen без связи с сервером', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('называет связь, не красит клетки и повторяет тем же ПИН-кодом', async () => {
+    let online = false;
+    const actions = fakeActions('pin', {
+      signInByPhone: mock(async (_phone: string, _pin: string) => {
+        if (!online) throw new TypeError('Failed to fetch');
+      })
+    });
+    renderSignIn(actions);
+
+    enterPhone();
+    await typeInto('Введите ПИН-код', '246813');
+
+    expect(await screen.findByText('Нет связи с сервером. Проверьте интернет и повторите.')).toBeTruthy();
+    expect(screen.getByLabelText('Введите ПИН-код').getAttribute('aria-invalid')).toBeNull();
+    online = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+    await waitFor(() => expect(actions.signInByPhone).toHaveBeenCalledTimes(2));
+    expect(actions.signInByPhone).toHaveBeenLastCalledWith(PHONE, '246813');
+  });
+});

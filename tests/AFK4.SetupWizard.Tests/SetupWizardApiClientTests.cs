@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text;
 using System.Text.Json;
 using AFK4.SetupWizard.Core;
@@ -173,6 +173,33 @@ public sealed class SetupWizardApiClientTests
 
         Assert.Equal("invalid_code", exception.Code);
         Assert.Equal(2, exception.RemainingAttempts);
+    }
+
+    // Прокси отдал 502 без тела с кодом: это сбой связи, а не отказ сброса.
+    [Fact]
+    public async Task ForgotPasswordByPhoneAsync_OnServerFailure_ThrowsHttpFailureWithStatus()
+    {
+        var client = CreateClient(new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.BadGateway)));
+
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(
+            () => client.ForgotPasswordByPhoneAsync("+992937380070", CancellationToken.None));
+
+        Assert.Equal(HttpStatusCode.BadGateway, exception.StatusCode);
+    }
+
+    // Страница оплаты интернета или заглушка провайдера: 200, но не ответ платформы. ПИН тут ни при чём.
+    [Fact]
+    public async Task SignInByPhoneAsync_OnForeignPage_ThrowsServerFailure()
+    {
+        var client = CreateClient(new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("<html>pay for internet</html>", Encoding.UTF8, "text/html")
+        }));
+
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(
+            () => client.SignInByPhoneAsync("+992937380070", "246813", CancellationToken.None));
+
+        Assert.Equal(HttpStatusCode.BadGateway, exception.StatusCode);
     }
 
     [Fact]

@@ -28,7 +28,6 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
     <Dialog
       open={props.open}
       title={props.title}
-      subtitle={props.description}
       tone={props.destructive === true ? 'danger' : undefined}
       onClose={() => props.onOpenChange(false)}
       footer={
@@ -47,6 +46,8 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         </>
       }
     >
+      {/* В теле окна, а не подзаголовком: подзаголовок режется в одну строку, а здесь последствия. */}
+      {props.description !== undefined ? <p>{props.description}</p> : null}
       {props.reasonLabel !== undefined ? (
         <Field label={props.reasonLabel} htmlFor="confirm-reason">
           <Input id="confirm-reason" aria-label={props.reasonLabel} value={reason} onChange={event => setReason(event.target.value)} />

@@ -15,6 +15,7 @@ import {
 } from './checkoutState';
 import type { PaymentPartDto } from './operatorApiClients';
 import { formatMinorUnits } from './operatorHelpers';
+import { useBarcodeScanner } from './useBarcodeScanner';
 
 const checkoutMethodIcons: Record<CheckoutMethod, ReactNode> = {
   cash: <Banknote size={14} />,
@@ -90,6 +91,10 @@ export function PaymentDialog({
   // Сплит (вкладка «Смешанно») — отдельный редактируемый набор строк.
   const [splitDrafts, setSplitDrafts] = useState<CheckoutPaymentDraft[]>(() => initialCheckoutDrafts(grandTotalMinorUnits));
 
+  // Пикнули товар поверх окна оплаты: код сканера не должен стать суммой, а его Enter — принять деньги.
+  const [scanIgnored, setScanIgnored] = useState(false);
+  useBarcodeScanner(true, () => setScanIgnored(true));
+
   const hasWallet = walletBalanceMinorUnits !== null && walletBalanceMinorUnits > 0;
   // «Часть наличными, часть картой» — обычная просьба гостя без карты клуба, и сервер её
   // принимает: клиент нужен только для списания с кошелька.
@@ -139,7 +144,18 @@ export function PaymentDialog({
   const canAddSplitMethod = getAvailableCheckoutMethods(splitDrafts, undefined, splitMethods).length > 0;
 
   return (
-    <>
+    // Форма: Enter в поле суммы принимает оплату, как и кнопка.
+    <form
+      className="checkout-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (isZeroBill) {
+          if (!disabled) endWithoutPayment?.onEnd();
+        } else if (canConfirm) {
+          onConfirm(buildCheckoutPayments(drafts, currencyCode, grandTotalMinorUnits));
+        }
+      }}
+    >
       {intro && <p className="checkout-subtitle">{intro}</p>}
 
       {/* Чек: позиции сверху, «К оплате» крупным итогом снизу — как настоящий чек кассы. */}
@@ -185,6 +201,9 @@ export function PaymentDialog({
                 <input
                   type="text"
                   inputMode="decimal"
+                  data-autofocus=""
+                  // Сумма уже подставлена: набранное с клавиатуры заменяет её, а не дописывается.
+                  onFocus={(event) => event.currentTarget.select()}
                   value={cashReceivedText}
                   disabled={editingDisabled}
                   placeholder={formatMoneyInput(grandTotalMinorUnits)}
@@ -258,6 +277,8 @@ export function PaymentDialog({
         </div>
       )}
 
+      {scanIgnored && <p className="checkout-error" role="status">{t('op.checkout.scanIgnored')}</p>}
+
       {!isZeroBill && endWithoutPayment && (
         <button type="button" className="checkout-end-plain" onClick={endWithoutPayment.onEnd} disabled={editingDisabled}>
           {endWithoutPayment.label}
@@ -272,16 +293,13 @@ export function PaymentDialog({
         )}
         <button type="button" onClick={onCancel} disabled={disabled || cancelDisabled}>{t('common.cancel')}</button>
         <button
-          type="button"
+          type="submit"
           className={confirmVariant}
           disabled={isZeroBill ? disabled : !canConfirm}
-          onClick={() => (isZeroBill
-            ? endWithoutPayment?.onEnd()
-            : onConfirm(buildCheckoutPayments(drafts, currencyCode, grandTotalMinorUnits)))}
         >
           {isZeroBill ? t('op.checkout.finish') : t('op.checkout.confirmAmount', { amount: formatMinorUnits(grandTotalMinorUnits, currencyCode) })}
         </button>
       </div>
-    </>
+    </form>
   );
 }

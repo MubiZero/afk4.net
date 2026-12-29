@@ -62,30 +62,32 @@ public sealed class EfInvoiceService(
         return BillingOperationResult<IReadOnlyList<InvoiceDto>>.Success(dtos);
     }
 
+    /// <summary>Счёт, каким он выйдет, без записи в базу: сумму и период показывают до подтверждения.</summary>
+    public async Task<BillingOperationResult<InvoiceDto>> PreviewAsync(
+        Guid organizationId,
+        CancellationToken cancellationToken)
+    {
+        var (_, invoice, refusal) = await BuildSubscriptionInvoiceAsync(organizationId, cancellationToken);
+        var result = refusal ?? BillingOperationResult<InvoiceDto>.Success(ToDto(invoice!));
+        // Ничего не сохраняем: ни счёт, ни сдвинутый период, ни истраченный бесплатный месяц.
+        dbContext.ChangeTracker.Clear();
+        return result;
+    }
+
     public async Task<BillingOperationResult<InvoiceDto>> GenerateAsync(
         Guid organizationId,
         CancellationToken cancellationToken)
     {
-        var subscription = await dbContext.OrganizationSubscriptions
-            .SingleOrDefaultAsync(s => s.OrganizationId == organizationId, cancellationToken);
-        if (subscription is null)
+        var (subscription, invoice, refusal) = await BuildSubscriptionInvoiceAsync(organizationId, cancellationToken);
+        if (refusal is not null)
         {
-            return BillingOperationResult<InvoiceDto>.NotFound(
-                "Organization has no subscription. Open the subscription first to create one.");
-        }
-
-        var now = timeProvider.GetUtcNow();
-        var invoice = await generationRunner.GenerateForSubscriptionAsync(subscription, now, cancellationToken);
-        if (invoice is null)
-        {
-            return BillingOperationResult<InvoiceDto>.Conflict(
-                "An invoice already exists for the current period.",
-                PlatformErrorCodeNames.InvoicePeriodAlreadyBilled);
+            dbContext.ChangeTracker.Clear();
+            return refusal;
         }
 
         try
         {
-            await InvoiceNumbering.SaveAsync(dbContext, invoice, cancellationToken);
+            await InvoiceNumbering.SaveAsync(dbContext, invoice!, cancellationToken);
         }
         catch (InvoiceNumberAllocationException)
         {
@@ -94,20 +96,57 @@ public sealed class EfInvoiceService(
             // unrelated later SaveChangesAsync on this context flush the never-issued invoice and the
             // shifted period anyway — clean the tracker explicitly rather than rely on the request
             // ending before anyone saves again.
-            dbContext.Entry(invoice).State = EntityState.Detached;
-            await dbContext.Entry(subscription).ReloadAsync(cancellationToken);
+            dbContext.Entry(invoice!).State = EntityState.Detached;
+            await dbContext.Entry(subscription!).ReloadAsync(cancellationToken);
             return BillingOperationResult<InvoiceDto>.Conflict(
                 "Could not issue the invoice because of a numbering conflict with another concurrent request. Please retry.",
                 PlatformErrorCodeNames.InvoiceNumberingConflict);
         }
 
         // Счёт на ноль закрыт при выставлении — извещать «к оплате» не о чем.
-        if (invoice.Status == InvoiceStatusNames.Issued)
+        if (invoice!.Status == InvoiceStatusNames.Issued)
         {
             await invoiceNotifier.NotifyIssuedAsync(invoice, cancellationToken);
         }
 
         return BillingOperationResult<InvoiceDto>.Success(ToDto(invoice));
+    }
+
+    private async Task<(OrganizationSubscriptionEntity? Subscription, InvoiceEntity? Invoice, BillingOperationResult<InvoiceDto>? Refusal)>
+        BuildSubscriptionInvoiceAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        var subscription = await dbContext.OrganizationSubscriptions
+            .SingleOrDefaultAsync(s => s.OrganizationId == organizationId, cancellationToken);
+        if (subscription is null)
+        {
+            return (null, null, BillingOperationResult<InvoiceDto>.NotFound(
+                "Organization has no subscription. Open the subscription first to create one."));
+        }
+
+        // Счёт во время пробного периода брал бы деньги за бесплатный месяц и сдвигал сам пробный срок.
+        if (!SubscriptionPricing.IsBilled(subscription.Status))
+        {
+            return (subscription, null, BillingOperationResult<InvoiceDto>.Conflict(
+                $"A {subscription.Status} subscription is not invoiced.",
+                PlatformErrorCodeNames.InvoiceSubscriptionNotBillable));
+        }
+
+        var planCode = subscription.PlanCode;
+        var invoice = await generationRunner.GenerateForSubscriptionAsync(subscription, timeProvider.GetUtcNow(), cancellationToken);
+        if (invoice is not null)
+        {
+            return (subscription, invoice, null);
+        }
+
+        // Без счёта генератор выходит в двух случаях: период уже выставлен, или ПК не набралось на
+        // оплату и подписка уходит на бесплатный тариф.
+        return (subscription, null, subscription.PlanCode != planCode
+            ? BillingOperationResult<InvoiceDto>.Conflict(
+                "There is nothing to bill: the club has no paid PCs.",
+                PlatformErrorCodeNames.InvoiceNothingToBill)
+            : BillingOperationResult<InvoiceDto>.Conflict(
+                "An invoice already exists for the current period.",
+                PlatformErrorCodeNames.InvoicePeriodAlreadyBilled));
     }
 
     /// <summary>Manually issues a one-off charge or credit note for an organization.

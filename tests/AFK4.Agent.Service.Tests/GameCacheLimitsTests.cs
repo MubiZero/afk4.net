@@ -27,7 +27,20 @@ public sealed class GameCacheLimitsTests : IAsyncDisposable
     {
         await stop.CancelAsync();
         if (server is not null) await server.StopAsync(CancellationToken.None);
-        Directory.Delete(root, recursive: true);
+
+        // Докачка последнего куска может ещё дописывать файл, пока папка удаляется.
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.Delete(root, recursive: true);
+                return;
+            }
+            catch (IOException) when (attempt < 20)
+            {
+                await Task.Delay(50);
+            }
+        }
     }
 
     [Fact]

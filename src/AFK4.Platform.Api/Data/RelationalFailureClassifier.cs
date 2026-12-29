@@ -38,10 +38,11 @@ internal static class RelationalFailureClassifier
     /// соперников, и без паузы они повторяли в ту же миллисекунду и снова сталкивались: на
     /// медленной машине три игрока на последнее место турнира исчерпали три попытки, и запись
     /// ответила ошибкой сервера. Случайная часть разводит их по времени, растущая — даёт
-    /// победителю закоммитить.
+    /// победителю закоммитить. Растёт вдвое: на раннере CI транзакция длиннее, чем 5–25 мс, и при
+    /// линейном росте восемь касс исчерпывали и десять попыток.
     /// </summary>
     public static Task BackoffBeforeRetryAsync(int attempt, CancellationToken cancellationToken) =>
-        Task.Delay(TimeSpan.FromMilliseconds(Random.Shared.Next(5, 25) * attempt), cancellationToken);
+        Task.Delay(TimeSpan.FromMilliseconds(Random.Shared.Next(5, 25) * (1 << Math.Min(attempt - 1, 4))), cancellationToken);
 
     public static async Task RollbackIfActiveAsync(
         IDbContextTransaction transaction,

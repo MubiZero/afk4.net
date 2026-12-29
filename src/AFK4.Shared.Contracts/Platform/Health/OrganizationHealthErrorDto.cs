@@ -4,5 +4,4 @@ public sealed record OrganizationHealthErrorDto(
     DateTimeOffset CreatedAtUtc,
     string Source,
     string Action,
-    string Outcome,
-    string? Message);
+    string Outcome);

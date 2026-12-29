@@ -1,7 +1,7 @@
-import { dictionaryLabel, type MessageKey } from '@afk4/i18n';
+import { auditActionName, auditSourceName, auditTargetName, dictionaryLabel, type MessageKey } from '@afk4/i18n';
 import { formatDateParts } from '@afk4/formatting';
 import type { OrgAuditRecordDto } from '../../api/clients/orgAudit';
-import { knownAuditActionLabel, type TFunc } from '../../operatorHelpers';
+import type { TFunc } from '../../operatorHelpers';
 
 // Chip tone vocabulary matches .ui-chip--status's real modifiers in 02-ui-kit.css (see also
 // billingModel.ts / stock/journalModel.ts's movementStatusTone) — is-booking is unused here, no
@@ -36,43 +36,6 @@ const OUTCOME_LABELS: Readonly<Record<string, MessageKey>> = {
   succeeded: 'op.network.journal.outcome.succeeded',
   denied: 'op.network.journal.outcome.denied',
   failed: 'op.network.journal.outcome.failed'
-};
-
-// Тип объекта записи (приходит строкой с сервера) → слово. Ключ — в нижнем регистре.
-const TARGET_LABELS: Readonly<Record<string, MessageKey>> = {
-  organization: 'op.network.journal.target.organization',
-  branch: 'common.branch',
-  device: 'op.network.journal.target.device',
-  devicecredential: 'op.network.journal.target.deviceCredential',
-  devicecommand: 'op.network.journal.target.deviceCommand',
-  deviceseatassignment: 'op.network.journal.target.deviceSeat',
-  newsitem: 'op.network.journal.target.news',
-  staffuser: 'common.staff',
-  staffinvite: 'op.network.journal.target.staffInvite',
-  shift: 'op.network.journal.target.shift',
-  moneyaction: 'op.network.journal.target.moneyAction',
-  money_action: 'op.network.journal.target.moneyAction',
-  moneyactionrequest: 'op.network.journal.target.moneyAction',
-  organizationsubscription: 'op.network.journal.target.subscription',
-  invoice: 'op.network.journal.target.invoice',
-  ledgerentry: 'op.network.journal.target.ledgerEntry',
-  clubreview: 'op.network.journal.target.review',
-  organizationtipsettings: 'op.network.journal.target.tips',
-  organizationloyaltysettings: 'op.network.journal.target.loyalty',
-  organizationreferralsettings: 'op.network.journal.target.referral',
-  organizationbirthdaygiftsettings: 'op.network.journal.target.birthdayGift',
-  eskhatamerchantconfig: 'op.network.journal.target.eskhata',
-  dcpaylinkconfig: 'op.network.journal.target.dushanbeCity'
-};
-
-// Откуда пришло действие.
-const SOURCE_LABELS: Readonly<Record<string, MessageKey>> = {
-  organizationadmin: 'op.network.journal.source.admin',
-  platformapi: 'op.network.journal.source.server',
-  agent: 'op.network.journal.source.pc',
-  platformbilling: 'op.network.journal.source.billing',
-  setupwizard: 'op.network.journal.source.wizard',
-  platformcontrol: 'op.network.journal.source.platform'
 };
 
 // Подробности — JSON записи. На экране — развёрнутым для чтения и только по «Подробнее»: строкой в
@@ -120,10 +83,10 @@ export function toAuditRows(
 ): AuditRow[] {
   const { t } = fmt;
   return records.map((r) => {
-    const action = knownAuditActionLabel(r.action, t);
-    const target = dictionaryLabel(TARGET_LABELS, r.targetType, t);
+    const action = auditActionName(r.action, t);
+    const target = auditTargetName(r.targetType, t);
     const outcome = dictionaryLabel(OUTCOME_LABELS, r.outcome, t);
-    const source = dictionaryLabel(SOURCE_LABELS, r.sourceApp, t);
+    const source = auditSourceName(r.sourceApp, t);
     return {
       id: r.auditRecordId,
       date: fmt.formatDate(r.createdAtUtc),

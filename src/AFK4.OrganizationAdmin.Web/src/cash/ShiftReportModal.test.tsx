@@ -10,7 +10,7 @@ const data: ShiftReportData = {
   openedAtUtc: '2026-06-24T08:00:00Z', closedAtUtc: null,
   earned: { time: m(80000), goods: m(41000), noShow: m(2000), tournaments: m(0), total: m(123000) },
   inflow: { cash: m(90000), nonCash: m(33000), walletTopUps: m(15000) },
-  cash: { starting: m(100000), expected: m(190000), counted: null, difference: null }
+  cash: { starting: m(100000), expected: m(190000), counted: null, difference: null, cashSales: m(0), topUps: m(0), debtPayments: m(0), cashIn: m(0), cashOut: m(0) }
 };
 
 function renderModal(variant: 'x' | 'z', onPrint = mock(() => {})) {

@@ -1,3 +1,4 @@
+import { OfflineDeskProvider } from './offline/useOfflineDesk';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
@@ -457,6 +458,20 @@ describe('MapSidePanel: одна главная кнопка по положен
     expect(secondary).toEqual(['15 мин', '30 мин', 'Перенести…']);
   });
 
+  // Сервер переносит только идущую сессию: кнопка вела к отказу «перенести можно только идущую».
+  it('на паузе перенос погашен с причиной, в ожидании расчёта его нет', () => {
+    const target = free({ id: 'seat-2', name: 'PC-08' });
+    const paused = seat({ sessionState: 'Paused', remainingSeconds: 1800 });
+    const view = renderWith(paused, { seats: [paused, target] });
+    expect(screen.getByRole('button', { name: 'Перенести…' })).toBeDisabled();
+    expect(screen.getByText('Снимите паузу, чтобы перенести')).toBeInTheDocument();
+    view.unmount();
+
+    const unpaid = seat({ sessionState: 'Paused', sessionPauseReason: 'checkout', remainingSeconds: 1800 });
+    renderWith(unpaid, { seats: [unpaid, target] });
+    expect(screen.queryByRole('button', { name: 'Перенести…' })).toBeNull();
+  });
+
   // Приёмка 30.09.2026: быстрое «+15 мин» у платной сессии клиента отвечало 400 «нужен тариф»,
   // потому что уходило с заглушками из формы старта. Продление не называет условий оплаты —
   // тариф, способ и клиента берёт сервер из сессии.
@@ -490,9 +505,50 @@ describe('MapSidePanel: одна главная кнопка по положен
   it('пауза после отключения света — причина названа, снимается той же кнопкой', async () => {
     const onSeatAction = mock(async (_request: SeatActionRequest) => ({}));
     renderWith(seat({ sessionState: 'Paused', sessionPauseReason: 'power', remainingSeconds: 1800 }), { onSeatAction });
-    expect(screen.getByText('Пауза: отключали свет, время гостя сохранено')).toBeInTheDocument();
+    expect(screen.getByText('Пауза: свет')).toBeInTheDocument();
+    expect(screen.getByText('Отключали свет: время гостя сохранено.')).toBeInTheDocument();
     fireEvent.click(primaryButton()!);
     await waitFor(() => expect(onSeatAction.mock.calls[0]?.[0]).toMatchObject({ type: 'resume' }));
+  });
+
+  // Игрок закончил открытый счёт сам: деньги ещё не взяты, главное действие — принять их.
+  it('сессия ждёт расчёта — сказано почему, главная кнопка принимает оплату', async () => {
+    const onSeatAction = mock(async (_request: SeatActionRequest) => ({}));
+    renderWith(seat({ sessionState: 'Paused', sessionPauseReason: 'checkout' }), { onSeatAction });
+    expect(screen.getByText('Ждёт расчёта')).toBeInTheDocument();
+    expect(screen.getByText('Гость закончил, но не заплатил. Время остановлено.')).toBeInTheDocument();
+    expect(primaryButton()).toHaveTextContent('Принять оплату');
+    expect(screen.getByRole('button', { name: /Снять с паузы|Продолжить/ })).toBeInTheDocument();
+  });
+
+  // Посаженного без связи ведёт касса без связи над карточкой: второго, мёртвого набора кнопок тут нет.
+  it('гость, посаженный без связи: серверных кнопок в карточке нет', () => {
+    renderWith(seat({ tone: 'active', hasActiveSession: true, activeSessionId: 'offline-1', remainingSeconds: 3600, isOfflineSession: true }), { actionsEnabled: false });
+    expect(primaryButton()).toBeUndefined();
+    expect(screen.queryByRole('button', { name: /15 мин|30 мин/ })).not.toBeInTheDocument();
+  });
+
+  // Без связи карточку свободного места ведёт касса без связи, но не у всякого места: консоль ПК не открыть,
+  // и без серверной кнопки с причиной карточка осталась бы пустой.
+  it('без связи: у ПК серверной кнопки нет, у консоли она остаётся с причиной', () => {
+    const desk = { isOffline: true, ready: true } as never;
+    const offlineCard = (s: SeatSummary) => render(
+      <I18nProvider initialLocale="ru">
+        <OfflineDeskProvider value={desk}>
+          <MapSidePanel seat={s} seats={[s]} currencyCode="TJS" backend={backend()} actionsEnabled={false} canUsePcControl
+            onSeatAction={async () => ({})} onPcControlAction={(async () => ({ detail: '' })) as never} onResolveAssistance={async () => ({ detail: '' })} />
+        </OfflineDeskProvider>
+      </I18nProvider>
+    );
+    offlineCard(free({ deviceId: 'pc-1' }));
+    expect(primaryButton()).toBeUndefined();
+    cleanup();
+    offlineCard(free({ deviceId: 'pc-1', tone: 'failed', command: 'Idle', lastFailedCommandType: 'lock' as never }));
+    expect(document.querySelector('.ui-inspector .ui-btn--primary')).toBeNull();
+    cleanup();
+    offlineCard(free({ deviceId: 'console-1', isConsole: true }));
+    expect(primaryButton()).toBeDisabled();
+    expect(screen.getByText(/Нет связи с сервером/)).toBeInTheDocument();
   });
 
   // Пока ПК не ответил на прошлую команду, вторая либо продублирует её, либо ударит по
@@ -684,3 +740,83 @@ describe('MapSidePanel: «Ещё» — всё остальное, с причи�
   });
 });
 
+
+describe('MapSidePanel: деньги и тупики карточки', () => {
+  function renderLive(s: SeatSummary, onSeatAction: (request: SeatActionRequest) => Promise<Record<string, never>>) {
+    return render(
+      <I18nProvider>
+        <MapSidePanel seat={s} seats={[s]} currencyCode="TJS" backend={backend()} actionsEnabled canUsePcControl={false} onSeatAction={onSeatAction} onPcControlAction={async () => ({ detail: '' })} />
+      </I18nProvider>
+    );
+  }
+  const allSessionRights = () => {
+    const context = backend();
+    context.session.permissions = ['organization.sessions.extend', 'organization.sessions.end', 'organization.sessions.transfer', 'organization.sessions.pause'];
+    return context;
+  };
+
+  it('следующее окно «Новая сессия» не помнит клиента и режим прошлого', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = mock(async (input: RequestInfo | URL) =>
+      json(String(input).includes('/tariffs/options') ? tariffOptions() : [player('p-1', 'Мадина С.', 10_000)])) as unknown as typeof fetch;
+    try {
+      const dialog = openClientStartDialog();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Посадить гостя' }));
+      const next = screen.getByRole('dialog', { name: 'Новая сессия' });
+      expect(within(next).getByRole('tab', { name: 'Гость' }).getAttribute('aria-selected')).toBe('true');
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it('на открытом счёте нет «+15/+30»', () => {
+    const s = seat({ remainingSeconds: null, accruedCostMinorUnits: 4200, hasActiveSession: true });
+    render(
+      <I18nProvider>
+        <MapSidePanel seat={s} seats={[s]} currencyCode="TJS" backend={allSessionRights()} actionsEnabled canUsePcControl={false} onSeatAction={async () => ({})} onPcControlAction={async () => ({ detail: '' })} />
+      </I18nProvider>
+    );
+    expect(screen.getByRole('button', { name: /Завершить/ })).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /30 мин/ })).toBeNull();
+  });
+
+  it('заканчивающаяся сессия без связи с ПК говорит, что ждём, и не предлагает ни продлить, ни перенести', () => {
+    const s = seat({ tone: 'offline', stateLabel: 'Завершаем', sessionState: 'Ending', isDeviceOnline: false, hasActiveSession: true, remainingSeconds: null });
+    renderLive(s, async () => ({}));
+    expect(screen.getByText('Завершаем')).not.toBeNull();
+    expect(screen.getByText(/Ждём ответа ПК/)).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /30 мин|Перенести|Завершить/ })).toBeNull();
+  });
+
+  it('«Завершить без оплаты» называет сумму и не отпускает без причины', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = mock(async () => json({
+      sessionId: 's', timeCharge: { currencyCode: 'TJS', minorUnits: 4200 }, posTotal: { currencyCode: 'TJS', minorUnits: 0 },
+      grandTotal: { currencyCode: 'TJS', minorUnits: 4200 }, billableSeconds: 60, playerAccountId: null, walletBalance: null
+    })) as unknown as typeof fetch;
+    const onSeatAction = mock(async (_request: SeatActionRequest) => ({}));
+    try {
+      const s = seat({ remainingSeconds: null, accruedCostMinorUnits: 4200, hasActiveSession: true });
+      render(
+        <I18nProvider>
+          <MapSidePanel seat={s} seats={[s]} currencyCode="TJS" backend={allSessionRights()} actionsEnabled canUsePcControl={false} onSeatAction={onSeatAction} onPcControlAction={async () => ({ detail: '' })} />
+        </I18nProvider>
+      );
+      fireEvent.click(screen.getByRole('button', { name: /Завершить/ }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Завершить без оплаты' }));
+      expect(onSeatAction).not.toHaveBeenCalled();
+      expect(screen.getByText(/Гость не заплатит 42/)).not.toBeNull();
+      // Шапка окна не должна и дальше обещать приём оплаты.
+      expect(screen.queryByText('Завершить и принять оплату')).toBeNull();
+      const confirm = screen.getByRole('button', { name: 'Завершить без оплаты' });
+      expect(confirm).toBeDisabled();
+      fireEvent.change(screen.getByLabelText('Причина'), { target: { value: 'гость ушёл' } });
+      fireEvent.click(confirm);
+      await waitFor(() => expect(onSeatAction).toHaveBeenCalled());
+      expect(onSeatAction.mock.calls[0]![0]).toMatchObject({ type: 'end', unpaidReason: 'гость ушёл' });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});

@@ -162,6 +162,14 @@ abstract final class BankPaymentStatusNames {
 abstract final class BillingErrorCodeNames {
   /// Уже вернули часть или всё — запрошенный возврат больше того, что осталось.
   static const String refundExceedsRemaining = 'refund_exceeds_remaining';
+  /// Пакетом уже играли: деньги за него не возвращаются.
+  static const String packageAlreadyUsed = 'package_already_used';
+  /// Пакет возвращают только всей суммой сразу.
+  static const String packageRefundWholeOnly = 'package_refund_whole_only';
+  /// Сумма выше лимита сотрудника на операцию или на смену: одобрение тут не поможет.
+  static const String moneyCapExceeded = 'money_cap_exceeded';
+  /// Свою заявку одобрить нельзя: это делает другой сотрудник или владелец клуба.
+  static const String selfApprovalForbidden = 'self_approval_forbidden';
   /// Причина поправки вручную короче восьми символов — её потом никто не прочитает.
   static const String correctionReasonTooShort = 'correction_reason_too_short';
   /// Долг уже меньше суммы платежа — кто-то погасил его первым.
@@ -307,6 +315,14 @@ abstract final class CommonErrorCodeNames {
   static const String versionConflict = 'version_conflict';
   /// Ссылка ведёт в другую организацию.
   static const String organizationMismatch = 'organization_mismatch';
+  /// Два действия встретились: это не принято, а первое могло пройти. Повтор с тем же ключом безопасен.
+  static const String concurrentChange = 'concurrent_change';
+  /// Строка длиннее, чем вмещает поле.
+  static const String tooLong = 'too_long';
+  /// Запрос нельзя разобрать: не тот тип, пустое обязательное поле, непригодный символ или дата.
+  static const String invalidRequest = 'invalid_request';
+  /// Сбой сервера: в ответе есть traceId, по нему его находят в журнале.
+  static const String serverError = 'server_error';
 }
 
 /// Словарь: Consoles/ConsoleSeatContracts.cs
@@ -406,6 +422,16 @@ abstract final class DeviceCommandOutcomeNames {
   static const String protectionApplied = 'protection-applied';
   /// Профиль не удалось получить с сервера — ПК остаётся на прежнем.
   static const String protectionUnavailable = 'protection-unavailable';
+}
+
+/// Ключи тела команды ПК, о которых договариваются сервер и агент.
+///
+/// Словарь: Devices/DeviceCommandTypeNames.cs
+abstract final class DeviceCommandPayloadNames {
+  /// DeviceCommandTypeNames.Lock с этим ключом и значением "true" только закрывает
+  /// экран: сессия жива (пауза, блокировка администратором, лимит долга), программы и входы гостя
+  /// остаются на месте. Агент, не знающий ключа, запирает по-старому.
+  static const String keepSession = 'keepSession';
 }
 
 /// Где команда: ждёт, отдана агенту, устарела или агент уже ответил.
@@ -735,6 +761,8 @@ abstract final class InstallRoutes {
 ///
 /// Словарь: Inventory/InventoryErrorCodeNames.cs
 abstract final class InventoryErrorCodeNames {
+  /// Остаток изменился, пока товар пересчитывали.
+  static const String stockChanged = 'stock_changed';
   /// Категория с таким именем в филиале уже есть.
   static const String categoryNameTaken = 'product_category_name_taken';
   /// Товар с таким артикулом в филиале уже есть.
@@ -1013,6 +1041,8 @@ abstract final class OfflineJournalStatusNames {
   /// Отказ окончательный: повтор не поможет. Запись всё равно хранится у сервера целиком — деньги,
   /// взятые без связи, не теряются, их видит владелец.
   static const String rejected = 'rejected';
+  /// Отклонённую запись убрал человек (провёл её сам или денег не было), с причиной в аудите.
+  static const String dismissed = 'dismissed';
 }
 
 /// Словарь: Sessions/OfflineLeaseContracts.cs
@@ -1433,6 +1463,10 @@ abstract final class PlatformAdminTwoFactorErrorCodeNames {
 /// Словарь: Platform/Billing/PlatformErrorCodeNames.cs
 abstract final class PlatformErrorCodeNames {
   /// Счёт за текущий период уже выставлен.
+  /// Пробную и отменённую подписку счётом не выставляют.
+  static const String invoiceSubscriptionNotBillable = 'invoice_subscription_not_billable';
+  /// ПК не больше включённых в тариф: платить не за что.
+  static const String invoiceNothingToBill = 'invoice_nothing_to_bill';
   static const String invoicePeriodAlreadyBilled = 'invoice_period_already_billed';
   /// Счёт уже оплачен.
   static const String invoiceAlreadyPaid = 'invoice_already_paid';
@@ -1584,6 +1618,8 @@ abstract final class PlayerBookingErrorCodeNames {
   static const String invalidSeatCount = 'invalid_seat_count';
   /// Свободных ПК на это время не осталось.
   static const String noSeatsAvailable = 'no_seats_available';
+  /// Клуб в это время закрыт.
+  static const String outsideWorkingHours = 'outside_working_hours';
 }
 
 /// Отказы правки карточки гостя на стойке.
@@ -1631,6 +1667,8 @@ abstract final class PlayerOfferUnavailableReasonNames {
   static const String packageSession = 'package_session';
   /// Сессия не предоплаченная — у стойки или открытым счётом; продлевает администратор.
   static const String notPrepaid = 'not_prepaid';
+  /// ПК забронирован другим гостем раньше, чем кончилось бы даже самое короткое продление.
+  static const String seatReserved = 'seat_reserved';
 }
 
 /// Отказы правки профиля игрока.
@@ -1732,6 +1770,8 @@ abstract final class PlayerSignInClaimStatusNames {
 abstract final class PosErrorCodeNames {
   /// Аннулировать можно только черновик или ожидающий оплаты чек — этот уже оплачен или аннулирован.
   static const String notVoidable = 'pos_sale_not_voidable';
+  /// Кассир возвращает не свой или не свежий чек: это делает старший смены.
+  static const String selfRefundWindowClosed = 'pos_sale_self_refund_window_closed';
   /// Вернуть деньги можно только за оплаченный чек — этот уже возвращён или ещё не оплачен.
   static const String notRefundable = 'pos_sale_not_refundable';
   /// Категорию товара скрыли, пока чек уже собирали, — продать его нельзя.
@@ -1802,6 +1842,10 @@ abstract final class PulseAlertKindNames {
   static const String shiftNotClosed = 'shift_not_closed';
   static const String paymentOverdue = 'payment_overdue';
   static const String rolloutFailed = 'rollout_failed';
+  /// Клуб приостановлен платформой.
+  static const String clubSuspended = 'club_suspended';
+  /// Клуб уходит: помечен на удаление.
+  static const String clubLeaving = 'club_leaving';
 }
 
 /// Словарь: Platform/Pulse/PlatformPulseContracts.cs
@@ -2010,6 +2054,8 @@ abstract final class SessionDurationModes {
 ///
 /// Словарь: Sessions/SessionErrorCodeNames.cs
 abstract final class SessionErrorCodeNames {
+  /// Место обещано другому гостю по брони: сам игрок садится и продлевает только до её начала.
+  static const String seatReserved = 'seat_reserved';
   /// Продлить можно только идущую или на паузе сессию — эту уже закрыли или отменили.
   static const String notExtendable = 'session_not_extendable';
   /// Перенести можно только идущую сессию.
@@ -2020,6 +2066,8 @@ abstract final class SessionErrorCodeNames {
   static const String notResumable = 'session_not_resumable';
   /// Закончить можно только идущую или на паузе сессию.
   static const String notEndable = 'session_not_endable';
+  /// Завершить без оплаты сессию с долгом можно только с причиной.
+  static const String unpaidReasonRequired = 'unpaid_reason_required';
   /// Рассчитать и закрыть счёт можно только по идущей сессии — эту уже закрыли.
   static const String notCheckoutable = 'session_not_checkoutable';
   /// Сумма разбивки по способам оплаты не сходится со счётом — счёт успел измениться.
@@ -2084,6 +2132,9 @@ abstract final class SessionPauseReasonNames {
   /// В клубе отключали свет дольше получаса: время гостя возвращено, сессия ждёт его. Такую паузу не
   /// закрывает правило долгой паузы — гость мог уйти переждать.
   static const String power = 'power';
+  /// Игрок закончил сам или вышла долгая пауза, а за сессию не заплачено: время остановлено, ПК заперт,
+  /// сессия ждёт расчёта на кассе. Сама не закрывается.
+  static const String checkout = 'checkout';
 }
 
 /// Что сервер велит ПК после сверки сессии. Запереть и отпереть совпадают с типами команд
@@ -2307,10 +2358,26 @@ abstract final class ShiftErrorCodeNames {
   static const String signOffMustDiffer = 'shift_sign_off_must_differ';
   /// У выбранного сотрудника нет права подписывать расхождение.
   static const String signOffNotAuthorized = 'shift_sign_off_not_authorized';
+  /// Подписант не ввёл свой ПИН. Старая Панель поля для него не имеет: её надо обновить.
+  static const String signOffPinRequired = 'shift_sign_off_pin_required';
+  /// ПИН подписанта не подошёл.
+  static const String signOffPinInvalid = 'shift_sign_off_pin_invalid';
+  /// Свою подпись без причины не принимаем.
+  static const String signOffReasonRequired = 'shift_sign_off_reason_required';
   /// Внесение и изъятие наличных возможны только при открытой смене.
   static const String cashMovementNeedsOpenShift = 'cash_movement_needs_open_shift';
+  /// Изъять просят больше, чем лежит в ящике смены.
+  static const String cashOutExceedsDrawer = 'cash_out_exceeds_drawer';
   /// Операция с наличными без открытой смены.
   static const String openShiftRequired = 'open_shift_required';
+}
+
+/// Причины подписи, которые пишет не человек: экраны и выгрузки переводят их сами.
+///
+/// Словарь: Shifts/ShiftSignOffReasonNames.cs
+abstract final class ShiftSignOffReasonNames {
+  /// Смену сдали без связи сверх допуска: подписать было некому.
+  static const String offlineUnsigned = 'offline: closed without connection, no manager sign-off';
 }
 
 /// Словарь: Shifts/ShiftStateNames.cs
@@ -2763,6 +2830,12 @@ abstract final class NameLimits {
   static const int nameMax = 160;
   /// Логин сотрудника.
   static const int userNameMax = 256;
+  /// Название зала.
+  static const int zoneNameMax = 120;
+  /// Название ПК или места.
+  static const int seatNameMax = 80;
+  /// Заголовок турнира и новости.
+  static const int titleMax = 200;
 }
 
 /// Форма PIN — ровно шесть цифр, и это единственное правило входа во всей системе: им садится за
@@ -3018,6 +3091,7 @@ class ActiveSessionDto {
     this.tariffName,
     this.pricePerHourMinorUnits,
     this.zoneName,
+    this.extendUnavailableReason,
   });
 
   final String sessionId;
@@ -3046,6 +3120,10 @@ class ActiveSessionDto {
   final int? pricePerHourMinorUnits;
   final String? zoneName;
 
+  /// Почему игрок не может продлить сам (PlayerOfferUnavailableReasonNames); null — может.
+  /// Без этого приложение предлагало «Продлить», а внутри отвечало «продлевает администратор».
+  final String? extendUnavailableReason;
+
   factory ActiveSessionDto.fromJson(Map<String, dynamic> json) => ActiveSessionDto(
         sessionId: json['sessionId'] as String,
         seatId: json['seatId'] as String,
@@ -3058,6 +3136,7 @@ class ActiveSessionDto {
         tariffName: json['tariffName'] == null ? null : json['tariffName'] as String,
         pricePerHourMinorUnits: json['pricePerHourMinorUnits'] == null ? null : (json['pricePerHourMinorUnits'] as num).toInt(),
         zoneName: json['zoneName'] == null ? null : json['zoneName'] as String,
+        extendUnavailableReason: json['extendUnavailableReason'] == null ? null : json['extendUnavailableReason'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -3072,6 +3151,7 @@ class ActiveSessionDto {
         'tariffName': tariffName,
         'pricePerHourMinorUnits': pricePerHourMinorUnits,
         'zoneName': zoneName,
+        'extendUnavailableReason': extendUnavailableReason,
       };
 }
 
@@ -4210,6 +4290,29 @@ class BranchGameDto {
       };
 }
 
+/// Название филиала для шапки Панели: доступно любому сотруднику филиала.
+///
+/// Контракт: Branches/BranchNameDto.cs
+class BranchNameDto {
+  const BranchNameDto({
+    required this.branchId,
+    required this.name,
+  });
+
+  final String branchId;
+  final String name;
+
+  factory BranchNameDto.fromJson(Map<String, dynamic> json) => BranchNameDto(
+        branchId: json['branchId'] as String,
+        name: json['name'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'branchId': branchId,
+        'name': name,
+      };
+}
+
 /// Контракт: Sessions/OfflineLeaseContracts.cs
 class BranchOfflineLeaseKeyDto {
   const BranchOfflineLeaseKeyDto({
@@ -4829,6 +4932,7 @@ class CashOperationReportResultDto {
     required this.cashInTotal,
     required this.cashOutTotal,
     required this.netCashTotal,
+    this.totalRows,
   });
 
   final List<CashOperationReportRowDto> rows;
@@ -4836,6 +4940,7 @@ class CashOperationReportResultDto {
   final MoneyDto cashInTotal;
   final MoneyDto cashOutTotal;
   final MoneyDto netCashTotal;
+  final int? totalRows;
 
   factory CashOperationReportResultDto.fromJson(Map<String, dynamic> json) => CashOperationReportResultDto(
         rows: (json['rows'] as List<dynamic>).map((item) => CashOperationReportRowDto.fromJson(item as Map<String, dynamic>)).toList(),
@@ -4843,6 +4948,7 @@ class CashOperationReportResultDto {
         cashInTotal: MoneyDto.fromJson(json['cashInTotal'] as Map<String, dynamic>),
         cashOutTotal: MoneyDto.fromJson(json['cashOutTotal'] as Map<String, dynamic>),
         netCashTotal: MoneyDto.fromJson(json['netCashTotal'] as Map<String, dynamic>),
+        totalRows: json['totalRows'] == null ? null : (json['totalRows'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -4851,6 +4957,7 @@ class CashOperationReportResultDto {
         'cashInTotal': cashInTotal.toJson(),
         'cashOutTotal': cashOutTotal.toJson(),
         'netCashTotal': netCashTotal.toJson(),
+        'totalRows': totalRows,
       };
 }
 
@@ -4914,6 +5021,9 @@ class CashOperationReportRowDto {
       };
 }
 
+/// Сверка ящика. Ожидаемое складывается из старта, наличных за бар (за вычетом возвратов), пополнений,
+/// погашенных долгов и внесений минус изъятия: по этим строкам его и проверяют по отчёту.
+///
 /// Контракт: Shifts/ShiftRevenueDto.cs
 class CashReconciliationDto {
   const CashReconciliationDto({
@@ -4921,18 +5031,38 @@ class CashReconciliationDto {
     required this.expected,
     this.counted,
     this.difference,
+    required this.cashSales,
+    required this.topUps,
+    required this.debtPayments,
+    required this.cashIn,
+    required this.cashOut,
+    this.gameSales,
   });
 
   final MoneyDto starting;
   final MoneyDto expected;
   final MoneyDto? counted;
   final MoneyDto? difference;
+  final MoneyDto cashSales;
+  final MoneyDto topUps;
+  final MoneyDto debtPayments;
+  final MoneyDto cashIn;
+  final MoneyDto cashOut;
+
+  /// Часть CashSales, взятая за игру; остаток — бар. Ожидаемое от разбивки не зависит.
+  final MoneyDto? gameSales;
 
   factory CashReconciliationDto.fromJson(Map<String, dynamic> json) => CashReconciliationDto(
         starting: MoneyDto.fromJson(json['starting'] as Map<String, dynamic>),
         expected: MoneyDto.fromJson(json['expected'] as Map<String, dynamic>),
         counted: json['counted'] == null ? null : MoneyDto.fromJson(json['counted'] as Map<String, dynamic>),
         difference: json['difference'] == null ? null : MoneyDto.fromJson(json['difference'] as Map<String, dynamic>),
+        cashSales: MoneyDto.fromJson(json['cashSales'] as Map<String, dynamic>),
+        topUps: MoneyDto.fromJson(json['topUps'] as Map<String, dynamic>),
+        debtPayments: MoneyDto.fromJson(json['debtPayments'] as Map<String, dynamic>),
+        cashIn: MoneyDto.fromJson(json['cashIn'] as Map<String, dynamic>),
+        cashOut: MoneyDto.fromJson(json['cashOut'] as Map<String, dynamic>),
+        gameSales: json['gameSales'] == null ? null : MoneyDto.fromJson(json['gameSales'] as Map<String, dynamic>),
       );
 
   Map<String, dynamic> toJson() => {
@@ -4940,6 +5070,12 @@ class CashReconciliationDto {
         'expected': expected.toJson(),
         'counted': counted?.toJson(),
         'difference': difference?.toJson(),
+        'cashSales': cashSales.toJson(),
+        'topUps': topUps.toJson(),
+        'debtPayments': debtPayments.toJson(),
+        'cashIn': cashIn.toJson(),
+        'cashOut': cashOut.toJson(),
+        'gameSales': gameSales?.toJson(),
       };
 }
 
@@ -5159,6 +5295,7 @@ class CloseShiftRequest {
     required this.idempotencyKey,
     this.managerSignOffStaffUserId,
     this.signOffReason,
+    this.signOffPin,
   });
 
   final String organizationId;
@@ -5167,9 +5304,13 @@ class CloseShiftRequest {
   final String idempotencyKey;
 
   /// Anti-fraud §5.7: required only when the cash discrepancy exceeds the branch tolerance; must be a
-  /// manager other than the operator who opened or closed the shift.
+  /// manager other than the operator who opened or closed the shift. Владелец (и тот, кроме кого
+  /// подписать некому) подписывает сам, с причиной.
   final String? managerSignOffStaffUserId;
   final String? signOffReason;
+
+  /// ПИН подписанта: имени из списка мало. Проверяется тем же путём и с тем же пределом попыток, что вход.
+  final String? signOffPin;
 
   factory CloseShiftRequest.fromJson(Map<String, dynamic> json) => CloseShiftRequest(
         organizationId: json['organizationId'] as String,
@@ -5178,6 +5319,7 @@ class CloseShiftRequest {
         idempotencyKey: json['idempotencyKey'] as String,
         managerSignOffStaffUserId: json['managerSignOffStaffUserId'] == null ? null : json['managerSignOffStaffUserId'] as String,
         signOffReason: json['signOffReason'] == null ? null : json['signOffReason'] as String,
+        signOffPin: json['signOffPin'] == null ? null : json['signOffPin'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -5187,6 +5329,7 @@ class CloseShiftRequest {
         'idempotencyKey': idempotencyKey,
         'managerSignOffStaffUserId': managerSignOffStaffUserId,
         'signOffReason': signOffReason,
+        'signOffPin': signOffPin,
       };
 }
 
@@ -5338,6 +5481,8 @@ class ClubPackageDto {
     required this.includedSeconds,
     this.bonusSeconds,
     this.expiresAfterDays,
+    this.appliesFromMinuteOfDay,
+    this.appliesToMinuteOfDay,
   });
 
   final String name;
@@ -5347,6 +5492,11 @@ class ClubPackageDto {
   final int? bonusSeconds;
   final int? expiresAfterDays;
 
+  /// Часы действия по времени клуба, минуты от полуночи. Оба пусты — круглые сутки, начало
+  /// больше конца — переход через полночь.
+  final int? appliesFromMinuteOfDay;
+  final int? appliesToMinuteOfDay;
+
   factory ClubPackageDto.fromJson(Map<String, dynamic> json) => ClubPackageDto(
         name: json['name'] as String,
         currencyCode: json['currencyCode'] as String,
@@ -5354,6 +5504,8 @@ class ClubPackageDto {
         includedSeconds: (json['includedSeconds'] as num).toInt(),
         bonusSeconds: json['bonusSeconds'] == null ? null : (json['bonusSeconds'] as num).toInt(),
         expiresAfterDays: json['expiresAfterDays'] == null ? null : (json['expiresAfterDays'] as num).toInt(),
+        appliesFromMinuteOfDay: json['appliesFromMinuteOfDay'] == null ? null : (json['appliesFromMinuteOfDay'] as num).toInt(),
+        appliesToMinuteOfDay: json['appliesToMinuteOfDay'] == null ? null : (json['appliesToMinuteOfDay'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -5363,6 +5515,8 @@ class ClubPackageDto {
         'includedSeconds': includedSeconds,
         'bonusSeconds': bonusSeconds,
         'expiresAfterDays': expiresAfterDays,
+        'appliesFromMinuteOfDay': appliesFromMinuteOfDay,
+        'appliesToMinuteOfDay': appliesToMinuteOfDay,
       };
 }
 
@@ -7157,6 +7311,7 @@ class CreateStockMovementRequest {
     required this.unitCost,
     required this.reason,
     required this.idempotencyKey,
+    this.expectedStockOnHand,
   });
 
   final String organizationId;
@@ -7167,6 +7322,9 @@ class CreateStockMovementRequest {
   final String reason;
   final String idempotencyKey;
 
+  /// Инвентаризация: учётный остаток, от которого посчитано расхождение. Не совпал с текущим — отказ.
+  final int? expectedStockOnHand;
+
   factory CreateStockMovementRequest.fromJson(Map<String, dynamic> json) => CreateStockMovementRequest(
         organizationId: json['organizationId'] as String,
         productId: json['productId'] as String,
@@ -7175,6 +7333,7 @@ class CreateStockMovementRequest {
         unitCost: MoneyDto.fromJson(json['unitCost'] as Map<String, dynamic>),
         reason: json['reason'] as String,
         idempotencyKey: json['idempotencyKey'] as String,
+        expectedStockOnHand: json['expectedStockOnHand'] == null ? null : (json['expectedStockOnHand'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -7185,6 +7344,7 @@ class CreateStockMovementRequest {
         'unitCost': unitCost.toJson(),
         'reason': reason,
         'idempotencyKey': idempotencyKey,
+        'expectedStockOnHand': expectedStockOnHand,
       };
 }
 
@@ -9476,6 +9636,25 @@ class DiskHealthDto {
       };
 }
 
+/// Почему отклонённую запись убирают из списка: без причины деньги исчезали бы молча.
+///
+/// Контракт: Sessions/OfflineJournalContracts.cs
+class DismissOfflineRecordRequest {
+  const DismissOfflineRecordRequest({
+    required this.reason,
+  });
+
+  final String reason;
+
+  factory DismissOfflineRecordRequest.fromJson(Map<String, dynamic> json) => DismissOfflineRecordRequest(
+        reason: json['reason'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'reason': reason,
+      };
+}
+
 /// Чем смена заработала: проданным временем, товаром, удержанной за неявку предоплатой и турнирами.
 /// NoShow стоит отдельно от Time намеренно: удержание — это
 /// не проданное время, и сложить их значит показать кассе наигранные часы, которых не было.
@@ -9541,22 +9720,28 @@ class EndSessionRequest {
     required this.reason,
     required this.idempotencyKey,
     this.expectedVersion,
+    this.unpaidReason,
   });
 
   final String reason;
   final String idempotencyKey;
   final int? expectedVersion;
 
+  /// Почему сотрудник отпускает гостя без оплаты: обязательна, когда по сессии есть долг.
+  final String? unpaidReason;
+
   factory EndSessionRequest.fromJson(Map<String, dynamic> json) => EndSessionRequest(
         reason: json['reason'] as String,
         idempotencyKey: json['idempotencyKey'] as String,
         expectedVersion: json['expectedVersion'] == null ? null : (json['expectedVersion'] as num).toInt(),
+        unpaidReason: json['unpaidReason'] == null ? null : json['unpaidReason'] as String,
       );
 
   Map<String, dynamic> toJson() => {
         'reason': reason,
         'idempotencyKey': idempotencyKey,
         'expectedVersion': expectedVersion,
+        'unpaidReason': unpaidReason,
       };
 }
 
@@ -9917,14 +10102,20 @@ class GameplayTimeReportResultDto {
     required this.totalPackageSeconds,
     required this.totalBonusSeconds,
     required this.gameplayRevenueTotal,
+    this.totalRows,
   });
 
   final List<GameplayTimeReportRowDto> rows;
   final int limit;
+
+  /// long: год большого клуба — больше двух миллиардов секунд.
   final int totalDurationSeconds;
   final int totalPackageSeconds;
   final int totalBonusSeconds;
   final MoneyDto gameplayRevenueTotal;
+
+  /// Сколько строк за период всего: экран пишет «показано N из M».
+  final int? totalRows;
 
   factory GameplayTimeReportResultDto.fromJson(Map<String, dynamic> json) => GameplayTimeReportResultDto(
         rows: (json['rows'] as List<dynamic>).map((item) => GameplayTimeReportRowDto.fromJson(item as Map<String, dynamic>)).toList(),
@@ -9933,6 +10124,7 @@ class GameplayTimeReportResultDto {
         totalPackageSeconds: (json['totalPackageSeconds'] as num).toInt(),
         totalBonusSeconds: (json['totalBonusSeconds'] as num).toInt(),
         gameplayRevenueTotal: MoneyDto.fromJson(json['gameplayRevenueTotal'] as Map<String, dynamic>),
+        totalRows: json['totalRows'] == null ? null : (json['totalRows'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -9942,6 +10134,7 @@ class GameplayTimeReportResultDto {
         'totalPackageSeconds': totalPackageSeconds,
         'totalBonusSeconds': totalBonusSeconds,
         'gameplayRevenueTotal': gameplayRevenueTotal.toJson(),
+        'totalRows': totalRows,
       };
 }
 
@@ -9964,6 +10157,7 @@ class GameplayTimeReportRowDto {
     this.startedAtUtc,
     this.endedAtUtc,
     this.endsAtUtc,
+    this.playerName,
   });
 
   final String sessionId;
@@ -9982,6 +10176,7 @@ class GameplayTimeReportRowDto {
   final DateTime? startedAtUtc;
   final DateTime? endedAtUtc;
   final DateTime? endsAtUtc;
+  final String? playerName;
 
   factory GameplayTimeReportRowDto.fromJson(Map<String, dynamic> json) => GameplayTimeReportRowDto(
         sessionId: json['sessionId'] as String,
@@ -10000,6 +10195,7 @@ class GameplayTimeReportRowDto {
         startedAtUtc: json['startedAtUtc'] == null ? null : DateTime.parse(json['startedAtUtc'] as String),
         endedAtUtc: json['endedAtUtc'] == null ? null : DateTime.parse(json['endedAtUtc'] as String),
         endsAtUtc: json['endsAtUtc'] == null ? null : DateTime.parse(json['endsAtUtc'] as String),
+        playerName: json['playerName'] == null ? null : json['playerName'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -10019,6 +10215,7 @@ class GameplayTimeReportRowDto {
         'startedAtUtc': startedAtUtc?.toIso8601String(),
         'endedAtUtc': endedAtUtc?.toIso8601String(),
         'endsAtUtc': endsAtUtc?.toIso8601String(),
+        'playerName': playerName,
       };
 }
 
@@ -11163,6 +11360,7 @@ class LedgerEntryDto {
     this.reversesLedgerEntryId,
     required this.createdByStaffUserId,
     required this.createdAtUtc,
+    this.refundableMinorUnits,
   });
 
   final String ledgerEntryId;
@@ -11181,6 +11379,9 @@ class LedgerEntryDto {
   final String createdByStaffUserId;
   final DateTime createdAtUtc;
 
+  /// Сколько по записи ещё можно вернуть; только в журнале клиента у стойки (null — не считали).
+  final int? refundableMinorUnits;
+
   factory LedgerEntryDto.fromJson(Map<String, dynamic> json) => LedgerEntryDto(
         ledgerEntryId: json['ledgerEntryId'] as String,
         organizationId: json['organizationId'] as String,
@@ -11197,6 +11398,7 @@ class LedgerEntryDto {
         reversesLedgerEntryId: json['reversesLedgerEntryId'] == null ? null : json['reversesLedgerEntryId'] as String,
         createdByStaffUserId: json['createdByStaffUserId'] as String,
         createdAtUtc: DateTime.parse(json['createdAtUtc'] as String),
+        refundableMinorUnits: json['refundableMinorUnits'] == null ? null : (json['refundableMinorUnits'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -11215,6 +11417,7 @@ class LedgerEntryDto {
         'reversesLedgerEntryId': reversesLedgerEntryId,
         'createdByStaffUserId': createdByStaffUserId,
         'createdAtUtc': createdAtUtc.toIso8601String(),
+        'refundableMinorUnits': refundableMinorUnits,
       };
 }
 
@@ -11545,6 +11748,10 @@ class MoneyActionRequestDto {
     required this.state,
     required this.createdAtUtc,
     required this.expiresAtUtc,
+    this.playerDisplayName,
+    this.accountType,
+    this.signedAmountMinorUnits,
+    this.quantitySeconds,
   });
 
   final String moneyActionRequestId;
@@ -11560,6 +11767,12 @@ class MoneyActionRequestDto {
   final DateTime createdAtUtc;
   final DateTime expiresAtUtc;
 
+  /// Чьи деньги, какой счёт и в какую сторону: без этого одобряющий подписывал сумму вслепую.
+  final String? playerDisplayName;
+  final String? accountType;
+  final int? signedAmountMinorUnits;
+  final int? quantitySeconds;
+
   factory MoneyActionRequestDto.fromJson(Map<String, dynamic> json) => MoneyActionRequestDto(
         moneyActionRequestId: json['moneyActionRequestId'] as String,
         organizationId: json['organizationId'] as String,
@@ -11573,6 +11786,10 @@ class MoneyActionRequestDto {
         state: json['state'] as String,
         createdAtUtc: DateTime.parse(json['createdAtUtc'] as String),
         expiresAtUtc: DateTime.parse(json['expiresAtUtc'] as String),
+        playerDisplayName: json['playerDisplayName'] == null ? null : json['playerDisplayName'] as String,
+        accountType: json['accountType'] == null ? null : json['accountType'] as String,
+        signedAmountMinorUnits: json['signedAmountMinorUnits'] == null ? null : (json['signedAmountMinorUnits'] as num).toInt(),
+        quantitySeconds: json['quantitySeconds'] == null ? null : (json['quantitySeconds'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -11588,6 +11805,10 @@ class MoneyActionRequestDto {
         'state': state,
         'createdAtUtc': createdAtUtc.toIso8601String(),
         'expiresAtUtc': expiresAtUtc.toIso8601String(),
+        'playerDisplayName': playerDisplayName,
+        'accountType': accountType,
+        'signedAmountMinorUnits': signedAmountMinorUnits,
+        'quantitySeconds': quantitySeconds,
       };
 }
 
@@ -12196,6 +12417,50 @@ class OfflineLeaseKeyDto {
       };
 }
 
+/// Деньги, взятые без связи, которые сервер не принял: что и когда (Description — место или
+/// товары) и почему. Их проводят в открытую смену из «Кассы».
+///
+/// Контракт: Sessions/OfflineJournalContracts.cs
+class OfflineRejectedRecordDto {
+  const OfflineRejectedRecordDto({
+    required this.id,
+    required this.kind,
+    required this.occurredAtUtc,
+    required this.amountMinorUnits,
+    required this.currencyCode,
+    required this.code,
+    this.description,
+  });
+
+  final String id;
+  final String kind;
+  final DateTime occurredAtUtc;
+  final int amountMinorUnits;
+  final String currencyCode;
+  final String code;
+  final String? description;
+
+  factory OfflineRejectedRecordDto.fromJson(Map<String, dynamic> json) => OfflineRejectedRecordDto(
+        id: json['id'] as String,
+        kind: json['kind'] as String,
+        occurredAtUtc: DateTime.parse(json['occurredAtUtc'] as String),
+        amountMinorUnits: (json['amountMinorUnits'] as num).toInt(),
+        currencyCode: json['currencyCode'] as String,
+        code: json['code'] as String,
+        description: json['description'] == null ? null : json['description'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'kind': kind,
+        'occurredAtUtc': occurredAtUtc.toIso8601String(),
+        'amountMinorUnits': amountMinorUnits,
+        'currencyCode': currencyCode,
+        'code': code,
+        'description': description,
+      };
+}
+
 /// Товар, проданный без связи: цена — та, по которой взяли деньги (из кэша Панели).
 ///
 /// Контракт: Sessions/OfflineJournalContracts.cs
@@ -12298,22 +12563,26 @@ class OperatorActionReportResultDto {
     required this.rows,
     required this.limit,
     required this.totalActionCount,
+    this.totalRows,
   });
 
   final List<OperatorActionReportRowDto> rows;
   final int limit;
   final int totalActionCount;
+  final int? totalRows;
 
   factory OperatorActionReportResultDto.fromJson(Map<String, dynamic> json) => OperatorActionReportResultDto(
         rows: (json['rows'] as List<dynamic>).map((item) => OperatorActionReportRowDto.fromJson(item as Map<String, dynamic>)).toList(),
         limit: (json['limit'] as num).toInt(),
         totalActionCount: (json['totalActionCount'] as num).toInt(),
+        totalRows: json['totalRows'] == null ? null : (json['totalRows'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
         'rows': rows.map((item) => item.toJson()).toList(),
         'limit': limit,
         'totalActionCount': totalActionCount,
+        'totalRows': totalRows,
       };
 }
 
@@ -12694,6 +12963,7 @@ class OperatorTopUpIntentDto {
     required this.method,
     required this.createdAtUtc,
     this.seatName,
+    this.phoneNumber,
   });
 
   final String paymentIntentId;
@@ -12708,6 +12978,9 @@ class OperatorTopUpIntentDto {
   final DateTime createdAtUtc;
   final String? seatName;
 
+  /// Имени у нового игрока может не быть, а гостей с одной суммой различает только номер.
+  final String? phoneNumber;
+
   factory OperatorTopUpIntentDto.fromJson(Map<String, dynamic> json) => OperatorTopUpIntentDto(
         paymentIntentId: json['paymentIntentId'] as String,
         playerAccountId: json['playerAccountId'] as String,
@@ -12718,6 +12991,7 @@ class OperatorTopUpIntentDto {
         method: json['method'] as String,
         createdAtUtc: DateTime.parse(json['createdAtUtc'] as String),
         seatName: json['seatName'] == null ? null : json['seatName'] as String,
+        phoneNumber: json['phoneNumber'] == null ? null : json['phoneNumber'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -12730,6 +13004,7 @@ class OperatorTopUpIntentDto {
         'method': method,
         'createdAtUtc': createdAtUtc.toIso8601String(),
         'seatName': seatName,
+        'phoneNumber': phoneNumber,
       };
 }
 
@@ -13229,6 +13504,29 @@ class OrganizationBrandingDto {
       };
 }
 
+/// Состояние клуба на платформе для его Панели: `OrganizationStatusNames` и причина.
+///
+/// Контракт: Platform/Organizations/OrganizationClubStatusDto.cs
+class OrganizationClubStatusDto {
+  const OrganizationClubStatusDto({
+    required this.status,
+    this.reason,
+  });
+
+  final String status;
+  final String? reason;
+
+  factory OrganizationClubStatusDto.fromJson(Map<String, dynamic> json) => OrganizationClubStatusDto(
+        status: json['status'] as String,
+        reason: json['reason'] == null ? null : json['reason'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'status': status,
+        'reason': reason,
+      };
+}
+
 /// Контракт: Platform/Organizations/OrganizationDetailDto.cs
 class OrganizationDetailDto {
   const OrganizationDetailDto({
@@ -13490,21 +13788,18 @@ class OrganizationHealthErrorDto {
     required this.source,
     required this.action,
     required this.outcome,
-    this.message,
   });
 
   final DateTime createdAtUtc;
   final String source;
   final String action;
   final String outcome;
-  final String? message;
 
   factory OrganizationHealthErrorDto.fromJson(Map<String, dynamic> json) => OrganizationHealthErrorDto(
         createdAtUtc: DateTime.parse(json['createdAtUtc'] as String),
         source: json['source'] as String,
         action: json['action'] as String,
         outcome: json['outcome'] as String,
-        message: json['message'] == null ? null : json['message'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -13512,7 +13807,6 @@ class OrganizationHealthErrorDto {
         'source': source,
         'action': action,
         'outcome': outcome,
-        'message': message,
       };
 }
 
@@ -15632,6 +15926,8 @@ class PlayerBookingRulesDto {
     required this.activeReservations,
     this.maxActiveReservations,
     required this.holdSeatAfterStartMinutes,
+    this.workingHours,
+    this.utcOffsetMinutes,
   });
 
   final String branchId;
@@ -15645,6 +15941,13 @@ class PlayerBookingRulesDto {
   final int? maxActiveReservations;
   final int holdSeatAfterStartMinutes;
 
+  /// Часы работы, по местному времени клуба: вне их бронь из приложения не принимается. Пусто — клуб их
+  /// не заполнял.
+  final List<BranchWorkingHoursDayDto>? workingHours;
+
+  /// Смещение пояса филиала от UTC сейчас. Время брони называют и читают по часам клуба, а не телефона.
+  final int? utcOffsetMinutes;
+
   factory PlayerBookingRulesDto.fromJson(Map<String, dynamic> json) => PlayerBookingRulesDto(
         branchId: json['branchId'] as String,
         acceptanceMode: json['acceptanceMode'] as String,
@@ -15653,6 +15956,8 @@ class PlayerBookingRulesDto {
         activeReservations: (json['activeReservations'] as num).toInt(),
         maxActiveReservations: json['maxActiveReservations'] == null ? null : (json['maxActiveReservations'] as num).toInt(),
         holdSeatAfterStartMinutes: (json['holdSeatAfterStartMinutes'] as num).toInt(),
+        workingHours: json['workingHours'] == null ? null : (json['workingHours'] as List<dynamic>).map((item) => BranchWorkingHoursDayDto.fromJson(item as Map<String, dynamic>)).toList(),
+        utcOffsetMinutes: json['utcOffsetMinutes'] == null ? null : (json['utcOffsetMinutes'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -15663,6 +15968,8 @@ class PlayerBookingRulesDto {
         'activeReservations': activeReservations,
         'maxActiveReservations': maxActiveReservations,
         'holdSeatAfterStartMinutes': holdSeatAfterStartMinutes,
+        'workingHours': workingHours?.map((item) => item.toJson()).toList(),
+        'utcOffsetMinutes': utcOffsetMinutes,
       };
 }
 
@@ -15701,6 +16008,7 @@ class PlayerDashboardDto {
     required this.heldBalance,
     required this.debtBalance,
     this.activeSession,
+    this.clubSuspended,
   });
 
   final MoneyDto walletBalance;
@@ -15708,11 +16016,15 @@ class PlayerDashboardDto {
   final MoneyDto debtBalance;
   final ActiveSessionDto? activeSession;
 
+  /// Клуб приостановлен: смотреть и закончить сессию можно, начать новое нельзя.
+  final bool? clubSuspended;
+
   factory PlayerDashboardDto.fromJson(Map<String, dynamic> json) => PlayerDashboardDto(
         walletBalance: MoneyDto.fromJson(json['walletBalance'] as Map<String, dynamic>),
         heldBalance: MoneyDto.fromJson(json['heldBalance'] as Map<String, dynamic>),
         debtBalance: MoneyDto.fromJson(json['debtBalance'] as Map<String, dynamic>),
         activeSession: json['activeSession'] == null ? null : ActiveSessionDto.fromJson(json['activeSession'] as Map<String, dynamic>),
+        clubSuspended: json['clubSuspended'] == null ? null : json['clubSuspended'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -15720,6 +16032,7 @@ class PlayerDashboardDto {
         'heldBalance': heldBalance.toJson(),
         'debtBalance': debtBalance.toJson(),
         'activeSession': activeSession?.toJson(),
+        'clubSuspended': clubSuspended,
       };
 }
 
@@ -15797,6 +16110,7 @@ class PlayerEndQuoteDto {
     required this.billedMinutes,
     required this.refund,
     required this.packageMinutesReturned,
+    this.awaitingCheckout,
   });
 
 
@@ -15805,16 +16119,21 @@ class PlayerEndQuoteDto {
   final MoneyDto refund;
   final int packageMinutesReturned;
 
+  /// За сессию или бар не заплачено: «Закончить» не освободит место, а отправит на кассу.
+  final bool? awaitingCheckout;
+
   factory PlayerEndQuoteDto.fromJson(Map<String, dynamic> json) => PlayerEndQuoteDto(
         billedMinutes: (json['billedMinutes'] as num).toInt(),
         refund: MoneyDto.fromJson(json['refund'] as Map<String, dynamic>),
         packageMinutesReturned: (json['packageMinutesReturned'] as num).toInt(),
+        awaitingCheckout: json['awaitingCheckout'] == null ? null : json['awaitingCheckout'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
         'billedMinutes': billedMinutes,
         'refund': refund.toJson(),
         'packageMinutesReturned': packageMinutesReturned,
+        'awaitingCheckout': awaitingCheckout,
       };
 }
 
@@ -15827,6 +16146,8 @@ class PlayerExtendOffersDto {
     required this.balance,
     required this.options,
     this.unavailableReason,
+    this.reservedFromUtc,
+    this.utcOffsetMinutes,
   });
 
   final String sessionId;
@@ -15836,11 +16157,17 @@ class PlayerExtendOffersDto {
   /// Одно из PlayerOfferUnavailableReasonNames; пусто, если продлить можно.
   final String? unavailableReason;
 
+  /// С какого времени этот ПК забронирован другим гостем: продления дальше нет.
+  final DateTime? reservedFromUtc;
+  final int? utcOffsetMinutes;
+
   factory PlayerExtendOffersDto.fromJson(Map<String, dynamic> json) => PlayerExtendOffersDto(
         sessionId: json['sessionId'] as String,
         balance: MoneyDto.fromJson(json['balance'] as Map<String, dynamic>),
         options: (json['options'] as List<dynamic>).map((item) => PlayerDurationOfferDto.fromJson(item as Map<String, dynamic>)).toList(),
         unavailableReason: json['unavailableReason'] == null ? null : json['unavailableReason'] as String,
+        reservedFromUtc: json['reservedFromUtc'] == null ? null : DateTime.parse(json['reservedFromUtc'] as String),
+        utcOffsetMinutes: json['utcOffsetMinutes'] == null ? null : (json['utcOffsetMinutes'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -15848,6 +16175,8 @@ class PlayerExtendOffersDto {
         'balance': balance.toJson(),
         'options': options.map((item) => item.toJson()).toList(),
         'unavailableReason': unavailableReason,
+        'reservedFromUtc': reservedFromUtc?.toIso8601String(),
+        'utcOffsetMinutes': utcOffsetMinutes,
       };
 }
 
@@ -16130,6 +16459,10 @@ class PlayerPackageDto {
     required this.remainingBonusSeconds,
     required this.purchasedAtUtc,
     this.expiresAtUtc,
+    this.appliesFromMinuteOfDay,
+    this.appliesToMinuteOfDay,
+    this.appliesNow,
+    this.refunded,
   });
 
   final String playerPackageId;
@@ -16144,6 +16477,16 @@ class PlayerPackageDto {
   final DateTime purchasedAtUtc;
   final DateTime? expiresAtUtc;
 
+  /// Часы действия из прайса клуба (см. PackageHours), по ним же сервер и отказывает. Оба пусты — круглые сутки.
+  final int? appliesFromMinuteOfDay;
+  final int? appliesToMinuteOfDay;
+
+  /// Действует ли пакет в эту минуту. Пусто: не спрашивали.
+  final bool? appliesNow;
+
+  /// Пакет вернули: деньги отданы, часы погашены. Срок такого пакета — момент возврата.
+  final bool? refunded;
+
   factory PlayerPackageDto.fromJson(Map<String, dynamic> json) => PlayerPackageDto(
         playerPackageId: json['playerPackageId'] as String,
         packageDefinitionId: json['packageDefinitionId'] as String,
@@ -16156,6 +16499,10 @@ class PlayerPackageDto {
         remainingBonusSeconds: (json['remainingBonusSeconds'] as num).toInt(),
         purchasedAtUtc: DateTime.parse(json['purchasedAtUtc'] as String),
         expiresAtUtc: json['expiresAtUtc'] == null ? null : DateTime.parse(json['expiresAtUtc'] as String),
+        appliesFromMinuteOfDay: json['appliesFromMinuteOfDay'] == null ? null : (json['appliesFromMinuteOfDay'] as num).toInt(),
+        appliesToMinuteOfDay: json['appliesToMinuteOfDay'] == null ? null : (json['appliesToMinuteOfDay'] as num).toInt(),
+        appliesNow: json['appliesNow'] == null ? null : json['appliesNow'] as bool,
+        refunded: json['refunded'] == null ? null : json['refunded'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -16170,6 +16517,10 @@ class PlayerPackageDto {
         'remainingBonusSeconds': remainingBonusSeconds,
         'purchasedAtUtc': purchasedAtUtc.toIso8601String(),
         'expiresAtUtc': expiresAtUtc?.toIso8601String(),
+        'appliesFromMinuteOfDay': appliesFromMinuteOfDay,
+        'appliesToMinuteOfDay': appliesToMinuteOfDay,
+        'appliesNow': appliesNow,
+        'refunded': refunded,
       };
 }
 
@@ -16180,6 +16531,7 @@ class PlayerPackageOfferDto {
     required this.name,
     required this.remainingMinutes,
     this.expiresAtUtc,
+    required this.usableMinutes,
   });
 
   final String playerPackageId;
@@ -16187,11 +16539,16 @@ class PlayerPackageOfferDto {
   final int remainingMinutes;
   final DateTime? expiresAtUtc;
 
+  /// Сколько минут пакетом можно оплатить прямо сейчас: меньше остатка, когда скоро конец его
+  /// часов, и ноль вне их. Клиент часы пакета не знает и не считает.
+  final int usableMinutes;
+
   factory PlayerPackageOfferDto.fromJson(Map<String, dynamic> json) => PlayerPackageOfferDto(
         playerPackageId: json['playerPackageId'] as String,
         name: json['name'] as String,
         remainingMinutes: (json['remainingMinutes'] as num).toInt(),
         expiresAtUtc: json['expiresAtUtc'] == null ? null : DateTime.parse(json['expiresAtUtc'] as String),
+        usableMinutes: (json['usableMinutes'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -16199,6 +16556,7 @@ class PlayerPackageOfferDto {
         'name': name,
         'remainingMinutes': remainingMinutes,
         'expiresAtUtc': expiresAtUtc?.toIso8601String(),
+        'usableMinutes': usableMinutes,
       };
 }
 
@@ -16509,6 +16867,8 @@ class PlayerReservationDto {
     this.respondByUtc,
     this.rejectReasonCode,
     this.rejectReasonNote,
+    this.branchId,
+    this.played,
   });
 
   final String reservationId;
@@ -16544,6 +16904,13 @@ class PlayerReservationDto {
   final String? rejectReasonCode;
   final String? rejectReasonNote;
 
+  /// Зал брони: часы работы у залов разные, и перенос сверяется с часами именно этого.
+  final String? branchId;
+
+  /// Гость отыграл по этой брони: её сессия кончилась, а у отмеченного без сессии вышло время.
+  /// Состояние остаётся `seated`: старые приложения не знают другого слова.
+  final bool? played;
+
   factory PlayerReservationDto.fromJson(Map<String, dynamic> json) => PlayerReservationDto(
         reservationId: json['reservationId'] as String,
         seatId: json['seatId'] == null ? null : json['seatId'] as String,
@@ -16560,6 +16927,8 @@ class PlayerReservationDto {
         respondByUtc: json['respondByUtc'] == null ? null : DateTime.parse(json['respondByUtc'] as String),
         rejectReasonCode: json['rejectReasonCode'] == null ? null : json['rejectReasonCode'] as String,
         rejectReasonNote: json['rejectReasonNote'] == null ? null : json['rejectReasonNote'] as String,
+        branchId: json['branchId'] == null ? null : json['branchId'] as String,
+        played: json['played'] == null ? null : json['played'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -16578,6 +16947,8 @@ class PlayerReservationDto {
         'respondByUtc': respondByUtc?.toIso8601String(),
         'rejectReasonCode': rejectReasonCode,
         'rejectReasonNote': rejectReasonNote,
+        'branchId': branchId,
+        'played': played,
       };
 }
 
@@ -16772,6 +17143,7 @@ class PlayerSelfEndSessionResponse {
     required this.billedMinutes,
     required this.refunded,
     this.packageMinutesReturned,
+    this.awaitingCheckout,
   });
 
   final int billedMinutes;
@@ -16782,16 +17154,21 @@ class PlayerSelfEndSessionResponse {
   /// Сколько минут вернулось в пакет — у сессии, начатой по пакету.
   final int? packageMinutesReturned;
 
+  /// За сессию или бар не заплачено: она не закрылась, а ждёт расчёта на кассе.
+  final bool? awaitingCheckout;
+
   factory PlayerSelfEndSessionResponse.fromJson(Map<String, dynamic> json) => PlayerSelfEndSessionResponse(
         billedMinutes: (json['billedMinutes'] as num).toInt(),
         refunded: MoneyDto.fromJson(json['refunded'] as Map<String, dynamic>),
         packageMinutesReturned: json['packageMinutesReturned'] == null ? null : (json['packageMinutesReturned'] as num).toInt(),
+        awaitingCheckout: json['awaitingCheckout'] == null ? null : json['awaitingCheckout'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
         'billedMinutes': billedMinutes,
         'refunded': refunded.toJson(),
         'packageMinutesReturned': packageMinutesReturned,
+        'awaitingCheckout': awaitingCheckout,
       };
 }
 
@@ -17375,6 +17752,9 @@ class PlayerStartOffersDto {
     required this.balance,
     required this.tariffs,
     required this.packages,
+    this.reservedFromUtc,
+    this.ownReservationStartsAtUtc,
+    this.utcOffsetMinutes,
   });
 
   final String? seatLabel;
@@ -17386,6 +17766,15 @@ class PlayerStartOffersDto {
   final List<PlayerTariffOfferDto> tariffs;
   final List<PlayerPackageOfferDto> packages;
 
+  /// С какого времени этот ПК забронирован другим гостем: времени длиннее в вариантах нет.
+  final DateTime? reservedFromUtc;
+
+  /// Начало своей брони, по которой игрок сейчас садится: придержанное под неё уже входит в Balance.
+  final DateTime? ownReservationStartsAtUtc;
+
+  /// Смещение клуба от UTC: по нему приложение называет время броней часами зала.
+  final int? utcOffsetMinutes;
+
   factory PlayerStartOffersDto.fromJson(Map<String, dynamic> json) => PlayerStartOffersDto(
         seatLabel: json['seatLabel'] == null ? null : json['seatLabel'] as String,
         zoneName: json['zoneName'] == null ? null : json['zoneName'] as String,
@@ -17393,6 +17782,9 @@ class PlayerStartOffersDto {
         balance: MoneyDto.fromJson(json['balance'] as Map<String, dynamic>),
         tariffs: (json['tariffs'] as List<dynamic>).map((item) => PlayerTariffOfferDto.fromJson(item as Map<String, dynamic>)).toList(),
         packages: (json['packages'] as List<dynamic>).map((item) => PlayerPackageOfferDto.fromJson(item as Map<String, dynamic>)).toList(),
+        reservedFromUtc: json['reservedFromUtc'] == null ? null : DateTime.parse(json['reservedFromUtc'] as String),
+        ownReservationStartsAtUtc: json['ownReservationStartsAtUtc'] == null ? null : DateTime.parse(json['ownReservationStartsAtUtc'] as String),
+        utcOffsetMinutes: json['utcOffsetMinutes'] == null ? null : (json['utcOffsetMinutes'] as num).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -17402,6 +17794,9 @@ class PlayerStartOffersDto {
         'balance': balance.toJson(),
         'tariffs': tariffs.map((item) => item.toJson()).toList(),
         'packages': packages.map((item) => item.toJson()).toList(),
+        'reservedFromUtc': reservedFromUtc?.toIso8601String(),
+        'ownReservationStartsAtUtc': ownReservationStartsAtUtc?.toIso8601String(),
+        'utcOffsetMinutes': utcOffsetMinutes,
       };
 }
 
@@ -17785,6 +18180,7 @@ class PlayerVisitDto {
     required this.grandTotalMinorUnits,
     required this.currencyCode,
     required this.hasReceipt,
+    this.byPackage,
   });
 
   final String sessionId;
@@ -17800,6 +18196,9 @@ class PlayerVisitDto {
   final String currencyCode;
   final bool hasReceipt;
 
+  /// Сидели по пакету: время оплачено заранее, и ноль в сумме значит не «бесплатно».
+  final bool? byPackage;
+
   factory PlayerVisitDto.fromJson(Map<String, dynamic> json) => PlayerVisitDto(
         sessionId: json['sessionId'] as String,
         seatId: json['seatId'] as String,
@@ -17811,6 +18210,7 @@ class PlayerVisitDto {
         grandTotalMinorUnits: (json['grandTotalMinorUnits'] as num).toInt(),
         currencyCode: json['currencyCode'] as String,
         hasReceipt: json['hasReceipt'] as bool,
+        byPackage: json['byPackage'] == null ? null : json['byPackage'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
@@ -17824,6 +18224,7 @@ class PlayerVisitDto {
         'grandTotalMinorUnits': grandTotalMinorUnits,
         'currencyCode': currencyCode,
         'hasReceipt': hasReceipt,
+        'byPackage': byPackage,
       };
 }
 
@@ -20083,6 +20484,8 @@ class SeatStatusDto {
     this.deviceNetworkAddress,
     this.sessionPauseReason,
     this.healthIssue,
+    this.nextReservationAtUtc,
+    this.nextReservationName,
   });
 
   final String seatId;
@@ -20166,6 +20569,11 @@ class SeatStatusDto {
   /// Худшая проблема здоровья ПК (DeviceHealthIssueNames): перегрев, отказывающий диск, мало места. Пусто — порядок.
   final String? healthIssue;
 
+  /// Ближайшая подтверждённая бронь этого места (в пределах полусуток), ещё не ставшая сессией: по ней
+  /// стойка видит, кого придётся пересадить, если посадить или продлить сейчас. Кассиру это не запрет.
+  final DateTime? nextReservationAtUtc;
+  final String? nextReservationName;
+
   factory SeatStatusDto.fromJson(Map<String, dynamic> json) => SeatStatusDto(
         seatId: json['seatId'] as String,
         seatName: json['seatName'] as String,
@@ -20199,6 +20607,8 @@ class SeatStatusDto {
         deviceNetworkAddress: json['deviceNetworkAddress'] == null ? null : json['deviceNetworkAddress'] as String,
         sessionPauseReason: json['sessionPauseReason'] == null ? null : json['sessionPauseReason'] as String,
         healthIssue: json['healthIssue'] == null ? null : json['healthIssue'] as String,
+        nextReservationAtUtc: json['nextReservationAtUtc'] == null ? null : DateTime.parse(json['nextReservationAtUtc'] as String),
+        nextReservationName: json['nextReservationName'] == null ? null : json['nextReservationName'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -20234,6 +20644,8 @@ class SeatStatusDto {
         'deviceNetworkAddress': deviceNetworkAddress,
         'sessionPauseReason': sessionPauseReason,
         'healthIssue': healthIssue,
+        'nextReservationAtUtc': nextReservationAtUtc?.toIso8601String(),
+        'nextReservationName': nextReservationName,
       };
 }
 
@@ -21349,6 +21761,34 @@ class ShellSystemStateDto {
       };
 }
 
+/// <param name="SelfSigner">Закрывающий, если ему разрешено подписать расхождение самому: он владелец или
+/// кроме него подписать некому.</param>
+///
+/// Контракт: Shifts/ShiftCloseContextDto.cs
+class ShiftCloseContextDto {
+  const ShiftCloseContextDto({
+    required this.toleranceMinorUnits,
+    required this.signers,
+    this.selfSigner,
+  });
+
+  final int toleranceMinorUnits;
+  final List<ShiftSignerDto> signers;
+  final ShiftSignerDto? selfSigner;
+
+  factory ShiftCloseContextDto.fromJson(Map<String, dynamic> json) => ShiftCloseContextDto(
+        toleranceMinorUnits: (json['toleranceMinorUnits'] as num).toInt(),
+        signers: (json['signers'] as List<dynamic>).map((item) => ShiftSignerDto.fromJson(item as Map<String, dynamic>)).toList(),
+        selfSigner: json['selfSigner'] == null ? null : ShiftSignerDto.fromJson(json['selfSigner'] as Map<String, dynamic>),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'toleranceMinorUnits': toleranceMinorUnits,
+        'signers': signers.map((item) => item.toJson()).toList(),
+        'selfSigner': selfSigner?.toJson(),
+      };
+}
+
 /// Контракт: Shifts/ShiftDto.cs
 class ShiftDto {
   const ShiftDto({
@@ -21466,6 +21906,12 @@ class ShiftReportRowDto {
     this.difference,
     required this.openedAtUtc,
     this.closedAtUtc,
+    this.gameCashTotal,
+    this.openedByName,
+    this.closedByName,
+    this.signOffStaffUserId,
+    this.signOffName,
+    this.signOffReason,
   });
 
   final String shiftId;
@@ -21485,6 +21931,14 @@ class ShiftReportRowDto {
   final DateTime openedAtUtc;
   final DateTime? closedAtUtc;
 
+  /// Наличные за игру: входят в PosCashPaymentsTotal, остаток — бар.
+  final MoneyDto? gameCashTotal;
+  final String? openedByName;
+  final String? closedByName;
+  final String? signOffStaffUserId;
+  final String? signOffName;
+  final String? signOffReason;
+
   factory ShiftReportRowDto.fromJson(Map<String, dynamic> json) => ShiftReportRowDto(
         shiftId: json['shiftId'] as String,
         organizationId: json['organizationId'] as String,
@@ -21502,6 +21956,12 @@ class ShiftReportRowDto {
         difference: json['difference'] == null ? null : MoneyDto.fromJson(json['difference'] as Map<String, dynamic>),
         openedAtUtc: DateTime.parse(json['openedAtUtc'] as String),
         closedAtUtc: json['closedAtUtc'] == null ? null : DateTime.parse(json['closedAtUtc'] as String),
+        gameCashTotal: json['gameCashTotal'] == null ? null : MoneyDto.fromJson(json['gameCashTotal'] as Map<String, dynamic>),
+        openedByName: json['openedByName'] == null ? null : json['openedByName'] as String,
+        closedByName: json['closedByName'] == null ? null : json['closedByName'] as String,
+        signOffStaffUserId: json['signOffStaffUserId'] == null ? null : json['signOffStaffUserId'] as String,
+        signOffName: json['signOffName'] == null ? null : json['signOffName'] as String,
+        signOffReason: json['signOffReason'] == null ? null : json['signOffReason'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -21521,6 +21981,12 @@ class ShiftReportRowDto {
         'difference': difference?.toJson(),
         'openedAtUtc': openedAtUtc.toIso8601String(),
         'closedAtUtc': closedAtUtc?.toIso8601String(),
+        'gameCashTotal': gameCashTotal?.toJson(),
+        'openedByName': openedByName,
+        'closedByName': closedByName,
+        'signOffStaffUserId': signOffStaffUserId,
+        'signOffName': signOffName,
+        'signOffReason': signOffReason,
       };
 }
 
@@ -21538,6 +22004,12 @@ class ShiftRevenueDto {
     required this.cash,
     required this.openedAtUtc,
     this.closedAtUtc,
+    this.unpaid,
+    this.openedByName,
+    this.closedByName,
+    this.signOffStaffUserId,
+    this.signOffName,
+    this.signOffReason,
   });
 
   final String shiftId;
@@ -21552,6 +22024,16 @@ class ShiftRevenueDto {
   final DateTime openedAtUtc;
   final DateTime? closedAtUtc;
 
+  /// Сколько за смену (и после закрытия предыдущей) отпустили без оплаты. В выручку и кассу не входит.
+  final MoneyDto? unpaid;
+  final String? openedByName;
+  final String? closedByName;
+
+  /// Подпись расхождения: кто и почему. Подписант, равный закрывшему, — «подписал сам».
+  final String? signOffStaffUserId;
+  final String? signOffName;
+  final String? signOffReason;
+
   factory ShiftRevenueDto.fromJson(Map<String, dynamic> json) => ShiftRevenueDto(
         shiftId: json['shiftId'] as String,
         organizationId: json['organizationId'] as String,
@@ -21564,6 +22046,12 @@ class ShiftRevenueDto {
         cash: CashReconciliationDto.fromJson(json['cash'] as Map<String, dynamic>),
         openedAtUtc: DateTime.parse(json['openedAtUtc'] as String),
         closedAtUtc: json['closedAtUtc'] == null ? null : DateTime.parse(json['closedAtUtc'] as String),
+        unpaid: json['unpaid'] == null ? null : MoneyDto.fromJson(json['unpaid'] as Map<String, dynamic>),
+        openedByName: json['openedByName'] == null ? null : json['openedByName'] as String,
+        closedByName: json['closedByName'] == null ? null : json['closedByName'] as String,
+        signOffStaffUserId: json['signOffStaffUserId'] == null ? null : json['signOffStaffUserId'] as String,
+        signOffName: json['signOffName'] == null ? null : json['signOffName'] as String,
+        signOffReason: json['signOffReason'] == null ? null : json['signOffReason'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -21578,6 +22066,12 @@ class ShiftRevenueDto {
         'cash': cash.toJson(),
         'openedAtUtc': openedAtUtc.toIso8601String(),
         'closedAtUtc': closedAtUtc?.toIso8601String(),
+        'unpaid': unpaid?.toJson(),
+        'openedByName': openedByName,
+        'closedByName': closedByName,
+        'signOffStaffUserId': signOffStaffUserId,
+        'signOffName': signOffName,
+        'signOffReason': signOffReason,
       };
 }
 
@@ -21599,6 +22093,29 @@ class ShiftRevenueListDto {
   Map<String, dynamic> toJson() => {
         'shifts': shifts.map((item) => item.toJson()).toList(),
         'limit': limit,
+      };
+}
+
+/// Кто вправе подписать расхождение кассы: не тот, кто смену открыл, и не тот, кто закрывает.
+///
+/// Контракт: Shifts/ShiftCloseContextDto.cs
+class ShiftSignerDto {
+  const ShiftSignerDto({
+    required this.staffUserId,
+    required this.displayName,
+  });
+
+  final String staffUserId;
+  final String displayName;
+
+  factory ShiftSignerDto.fromJson(Map<String, dynamic> json) => ShiftSignerDto(
+        staffUserId: json['staffUserId'] as String,
+        displayName: json['displayName'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'staffUserId': staffUserId,
+        'displayName': displayName,
       };
 }
 
@@ -24263,15 +24780,15 @@ class UpdateManifestFileEntry {
 /// Контракт: Identity/RegistrationContracts.cs
 class UpdateMyProfileRequest {
   const UpdateMyProfileRequest({
-    required this.displayName,
+    this.displayName,
     this.preferredLocale,
   });
 
-  final String displayName;
+  final String? displayName;
   final String? preferredLocale;
 
   factory UpdateMyProfileRequest.fromJson(Map<String, dynamic> json) => UpdateMyProfileRequest(
-        displayName: json['displayName'] as String,
+        displayName: json['displayName'] == null ? null : json['displayName'] as String,
         preferredLocale: json['preferredLocale'] == null ? null : json['preferredLocale'] as String,
       );
 

@@ -298,7 +298,18 @@ public sealed class EfReservationService(
         return CreateReservationGroupResult.Created(new ReservationGroupResultDto(groupId, dtos, []));
     }
 
-    public async Task<ReservationServiceResult<ReservationDto>> UpdateAsync(
+    public Task<ReservationServiceResult<ReservationDto>> UpdateAsync(
+        Guid reservationId,
+        Guid actorStaffUserId,
+        UpdateReservationRequest request,
+        CancellationToken cancellationToken) =>
+        // Сдвиг брони с предоплатой пишет и бронь, и заморозку денег: одной транзакцией.
+        ExecuteBookingAsync(
+            () => UpdateCoreAsync(reservationId, actorStaffUserId, request, cancellationToken),
+            () => ChangedSinceLoaded<ReservationDto>(),
+            cancellationToken);
+
+    private async Task<ReservationServiceResult<ReservationDto>> UpdateCoreAsync(
         Guid reservationId,
         Guid actorStaffUserId,
         UpdateReservationRequest request,
@@ -379,6 +390,20 @@ public sealed class EfReservationService(
         if (conflict is not null)
         {
             return ReservationServiceResult<ReservationDto>.RequestConflict(conflict.Value.Message, conflict.Value.Code);
+        }
+
+        // Бронь из приложения держит деньги игрока под свою цену. Другое время или длительность —
+        // другая цена: заморозка едет вместе с бронью, как при переносе самим игроком.
+        if (reservation.EstimatedCostMinorUnits is { } heldAmount &&
+            reservation.PlayerAccountId is { } holder &&
+            (nextStartsAtUtc != reservation.StartsAtUtc || nextEndsAtUtc != reservation.EndsAtUtc))
+        {
+            var holdError = await RepriceHoldAsync(
+                reservation, holder, heldAmount, nextStartsAtUtc, nextDurationMinutes, cancellationToken);
+            if (holdError is not null)
+            {
+                return ReservationServiceResult<ReservationDto>.Invalid(holdError);
+            }
         }
 
         reservation.PlayerAccountId = nextPlayerAccountId;
@@ -816,6 +841,11 @@ public sealed class EfReservationService(
             CommonErrorCodeNames.VersionConflict,
             currentVersion);
 
+    /// <summary>Имя на брони из приложения. Безымянного (имя в приложении ещё не спросили) стойка узнаёт
+    /// по номеру: отказывать ему в брони не за что, а чинить это отказом он не может.</summary>
+    private static string BookingName(PlayerAccountEntity account) =>
+        string.IsNullOrWhiteSpace(account.DisplayName) ? account.PhoneNumber ?? string.Empty : account.DisplayName;
+
     private async Task<string?> ValidateReservationShapeAsync(
         Guid organizationId,
         Guid branchId,
@@ -1141,7 +1171,7 @@ public sealed class EfReservationService(
             branchId,
             playerAccountId,
             request.SeatId,
-            account.DisplayName,
+            BookingName(account),
             request.StartsAtUtc,
             durationMinutes,
             ReservationSourceNames.Online,
@@ -1153,6 +1183,11 @@ public sealed class EfReservationService(
         }
 
         var endsAtUtc = request.StartsAtUtc.AddMinutes(durationMinutes);
+        if (!rules.IsOpenFor(request.StartsAtUtc, endsAtUtc))
+        {
+            return ReservationServiceResult<ReservationDto>.Invalid(PlayerBookingRules.OutsideWorkingHoursCode);
+        }
+
         var conflict = await FindConflictAsync(
             organizationId,
             branchId,
@@ -1235,7 +1270,7 @@ public sealed class EfReservationService(
             BranchId = branchId,
             PlayerAccountId = playerAccountId,
             SeatId = request.SeatId,
-            CustomerName = account.DisplayName,
+            CustomerName = BookingName(account),
             PhoneNumber = account.PhoneNumber,
             StartsAtUtc = request.StartsAtUtc,
             EndsAtUtc = endsAtUtc,
@@ -1417,6 +1452,13 @@ public sealed class EfReservationService(
             return ReservationServiceResult<ReservationDto>.Invalid(validation);
         }
 
+        if (startsAtUtc != reservation.StartsAtUtc && !(await PlayerBookingRules.EvaluateAsync(
+                dbContext, reservation.OrganizationId, reservation.BranchId, playerAccountId,
+                timeProvider.GetUtcNow(), cancellationToken)).IsOpenFor(startsAtUtc, nextEndsAtUtc))
+        {
+            return ReservationServiceResult<ReservationDto>.Invalid(PlayerBookingRules.OutsideWorkingHoursCode);
+        }
+
         var conflict = await FindConflictAsync(
             reservation.OrganizationId,
             reservation.BranchId,
@@ -1431,49 +1473,17 @@ public sealed class EfReservationService(
         }
 
         var now = timeProvider.GetUtcNow();
-
-        // Цена зависит от времени суток: перенос вечерней брони на утро меняет сумму, и держать
-        // заморозку под вчерашнюю цену значит однажды посадить человека за ПК, за который
-        // заморожено меньше, чем он стоит.
-        var pricing = await PriceOnlineBookingAsync(
-            reservation.OrganizationId,
-            reservation.BranchId,
-            reservation.TariffVersionId,
-            durationMinutes,
-            startsAtUtc,
-            now,
-            cancellationToken);
-        if (pricing.Error is not null)
+        var holdError = await RepriceHoldAsync(
+            reservation, playerAccountId, reservation.EstimatedCostMinorUnits ?? 0,
+            startsAtUtc, durationMinutes, cancellationToken);
+        if (holdError is not null)
         {
-            return ReservationServiceResult<ReservationDto>.Invalid(pricing.Error);
-        }
-
-        var estimate = pricing.Estimate;
-        if (estimate is not null)
-        {
-            var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(
-                dbContext, playerAccountId, cancellationToken);
-            // Старая заморозка возвращается в остаток вместе с переносом, поэтому денег нужно
-            // ровно на разницу, а не на всю новую сумму: перенос на час позже не должен требовать
-            // второй оплаты того же часа.
-            var released = reservation.EstimatedCostMinorUnits ?? 0;
-            var available = (wallet?.WalletBalance.MinorUnits ?? 0) + released;
-            if (available < estimate.AmountMinorUnits)
-            {
-                return ReservationServiceResult<ReservationDto>.Invalid(BillingErrorCodeNames.InsufficientFunds);
-            }
-
-            await ReservationHold.ReleaseAsync(
-                dbContext, reservation.ReservationId, ReservationHoldCauses.Moved, now, cancellationToken);
-            dbContext.LedgerEntries.Add(
-                ReservationHold.Create(reservation, estimate.AmountMinorUnits, estimate.CurrencyCode, now));
+            return ReservationServiceResult<ReservationDto>.Invalid(holdError);
         }
 
         reservation.SeatId = nextSeatId;
         reservation.StartsAtUtc = startsAtUtc;
         reservation.EndsAtUtc = nextEndsAtUtc;
-        reservation.EstimatedCostMinorUnits = estimate?.AmountMinorUnits;
-        reservation.CurrencyCode = estimate?.CurrencyCode;
         // Обещание ответа едет вместе с бронью: отвечать после её начала уже некому.
         if (reservation.RespondByUtc is { } respondByUtc && respondByUtc > startsAtUtc)
         {
@@ -1550,6 +1560,61 @@ public sealed class EfReservationService(
         }
 
         return whenSeatsRanOut();
+    }
+
+    /// <summary>
+    /// Пересчитывает цену брони под новое время и заменяет заморозку денег. Возвращает код отказа,
+    /// если тариф в это время не действует или денег на разницу не хватает; тогда ничего не тронуто.
+    /// </summary>
+    private async Task<string?> RepriceHoldAsync(
+        ReservationEntity reservation,
+        Guid playerAccountId,
+        long heldAmountMinorUnits,
+        DateTimeOffset startsAtUtc,
+        int durationMinutes,
+        CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+
+        // Цена зависит от времени суток: перенос вечерней брони на утро меняет сумму, и держать
+        // заморозку под вчерашнюю цену значит однажды посадить человека за ПК, за который
+        // заморожено меньше, чем он стоит.
+        var pricing = await PriceOnlineBookingAsync(
+            reservation.OrganizationId,
+            reservation.BranchId,
+            reservation.TariffVersionId,
+            durationMinutes,
+            startsAtUtc,
+            now,
+            cancellationToken);
+        if (pricing.Error is not null)
+        {
+            return pricing.Error;
+        }
+
+        var estimate = pricing.Estimate;
+        if (estimate is not null)
+        {
+            var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(
+                dbContext, playerAccountId, cancellationToken);
+            // Старая заморозка возвращается в остаток вместе с переносом, поэтому денег нужно
+            // ровно на разницу, а не на всю новую сумму: перенос на час позже не должен требовать
+            // второй оплаты того же часа.
+            var available = (wallet?.WalletBalance.MinorUnits ?? 0) + heldAmountMinorUnits;
+            if (available < estimate.AmountMinorUnits)
+            {
+                return BillingErrorCodeNames.InsufficientFunds;
+            }
+
+            await ReservationHold.ReleaseAsync(
+                dbContext, reservation.ReservationId, ReservationHoldCauses.Moved, now, cancellationToken);
+            dbContext.LedgerEntries.Add(
+                ReservationHold.Create(reservation, estimate.AmountMinorUnits, estimate.CurrencyCode, now));
+        }
+
+        reservation.EstimatedCostMinorUnits = estimate?.AmountMinorUnits;
+        reservation.CurrencyCode = estimate?.CurrencyCode;
+        return null;
     }
 
     private sealed record OnlineBookingPricing(
@@ -1714,7 +1779,7 @@ public sealed class EfReservationService(
             branchId,
             playerAccountId,
             seatId: null,
-            account.DisplayName,
+            BookingName(account),
             request.StartsAtUtc,
             durationMinutes,
             ReservationSourceNames.Online,
@@ -1727,6 +1792,10 @@ public sealed class EfReservationService(
 
         var now = timeProvider.GetUtcNow();
         var endsAtUtc = request.StartsAtUtc.AddMinutes(durationMinutes);
+        if (!rules.IsOpenFor(request.StartsAtUtc, endsAtUtc))
+        {
+            return ReservationServiceResult<IReadOnlyList<ReservationDto>>.Invalid(PlayerBookingRules.OutsideWorkingHoursCode);
+        }
 
         // Компания влезает целиком или не влезает вовсе. Посадить четверых из пятерых и промолчать
         // про пятого — это тот же подвод компании в клубе, что и «денег хватило на троих».
@@ -1788,7 +1857,7 @@ public sealed class EfReservationService(
                 ReservationGroupId = groupId,
                 PlayerAccountId = playerAccountId,
                 SeatId = null,
-                CustomerName = account.DisplayName,
+                CustomerName = BookingName(account),
                 PhoneNumber = account.PhoneNumber,
                 StartsAtUtc = request.StartsAtUtc,
                 EndsAtUtc = endsAtUtc,

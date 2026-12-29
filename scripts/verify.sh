@@ -258,7 +258,7 @@ lane_flutter() {
   flutter test
   if [ "$fast" = 0 ]; then
     flutter test integration_test -d flutter-tester
-    flutter build web --release
+    flutter build web --release --no-web-resources-cdn
   fi
 }
 

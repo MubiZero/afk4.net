@@ -23,7 +23,7 @@ mock.module('../../operatorHelpers', () => ({
   dashboardRangeQuery: (from: string, to: string) => ({ fromUtc: from, toUtc: to, limit: 8 })
 }));
 
-const backend = { config: { platformBaseUrl: 'x', currencyCode: 'TJS' }, session: { organizationId: 'org', accessToken: 't' }, branchId: 'b1' };
+const backend = { config: { platformBaseUrl: 'x', currencyCode: 'TJS' }, session: { organizationId: 'org', accessToken: 't', permissions: ['organization.reports.view'] }, branchId: 'b1' };
 
 afterAll(() => {
   mock.module('../../operatorHelpers', () => (globalThis as typeof globalThis & {
@@ -46,6 +46,20 @@ describe('BranchesDestination', () => {
     expect(screen.getByText('1 филиал · ПК на связи 2 из 2')).toBeInTheDocument();
     expect(container.querySelectorAll('.mgmt-row')).toHaveLength(1);
     expect(screen.getByText('2 из 2')).toBeInTheDocument();
+  });
+
+  // Режим поддержки: сводка с деньгами закрыта. «Выручка 0» и «ПК 0 из 0» выдавались за настоящие.
+  it('without the reports permission shows branches and no made-up figures', async () => {
+    const { BranchesDestination } = await import('./BranchesDestination');
+    render(
+      <I18nProvider initialLocale="ru">
+        <BranchesDestination backend={{ ...backend, session: { ...backend.session, permissions: [] } } as never} />
+      </I18nProvider>
+    );
+    await waitFor(() => expect(screen.getByText('Душанбе')).toBeInTheDocument());
+    expect(screen.queryByText('Выручка сети сегодня')).toBeNull();
+    expect(screen.queryByText('Не удалось загрузить филиал')).toBeNull();
+    expect(screen.queryByText(/ПК на связи/)).toBeNull();
   });
 
   it('renders a branch row with the branch name', async () => {

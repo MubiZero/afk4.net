@@ -113,13 +113,8 @@ function mockFetch(input: RequestInfo | URL): Promise<Response> {
     return Promise.resolve(jsonResponse({ branchId, branchName: BRANCH_NAMES[branchId] ?? branchId, seats: [] }));
   }
 
-  if (pathname.endsWith('/profile')) {
-    return Promise.resolve(jsonResponse({
-      organizationId: ORG_ID,
-      branchId,
-      name: BRANCH_NAMES[branchId] ?? branchId,
-      city: 'Dushanbe'
-    }));
+  if (pathname.endsWith('/name')) {
+    return Promise.resolve(jsonResponse({ branchId, name: BRANCH_NAMES[branchId] ?? branchId }));
   }
 
   return Promise.resolve(new Response('not found', { status: 404 }));
@@ -456,14 +451,14 @@ describe('App — карта сама возвращается после обр
 
     render(<App />);
 
-    await screen.findByText(/Офлайн: данные от/);
+    await screen.findByText(/Нет связи с сервером\. Данные от/);
 
     online = true;
     act(() => {
       window.dispatchEvent(new Event('online'));
     });
 
-    await waitFor(() => expect(screen.queryByText(/Офлайн: данные от/)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/Нет связи с сервером\. Данные от/)).not.toBeInTheDocument());
     await waitFor(() => expect(dispatched).toHaveLength(1));
     expect(dispatched[0]).toContain('queued-lock-1');
     await waitFor(() => expect(loadActionOutbox()).toHaveLength(0));

@@ -3,7 +3,7 @@ import type { AccountActivationApi, AccountActivationKind } from './accountActiv
 import { isWellFormedPin, keepPinDigits, PIN_LENGTH, PlatformAdminDirectoryErrorCodeNames } from '@afk4/contracts';
 import { describeApiError } from '../api/describeApiError';
 import { PlatformApiError } from '../api/platformApi';
-import { useI18n } from '../i18n/I18nProvider';
+import { hasStoredLocale, LOCALE_SHORT, nextLocale, useI18n, type Locale } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/messages';
 import { Field, Alert } from '@afk4/ui/react';
 import { Button } from '../components/ui/button';
@@ -21,7 +21,7 @@ export interface AccountActivationProps {
 // обязательное, а не пустая строка.
 // Веб-Панель и страница загрузки Панели для Windows (docs/operations/dns-and-hosts.md, public-site.md).
 const OWNER_PANEL_URL = 'https://panel.afk4.net';
-const OWNER_DOWNLOAD_URL = 'https://afk4.net/download.html';
+const OWNER_SITE_URL = 'https://afk4.net';
 
 const COPY: Record<AccountActivationKind, {
   title: MessageKey;
@@ -49,8 +49,20 @@ const COPY: Record<AccountActivationKind, {
   }
 };
 
+// Приглашённый видит этот экран первым и ещё нигде не выбирал язык: берём язык браузера.
+// Английский браузер здесь — обычное дело у людей, читающих по-русски, поэтому без таджикского
+// или русского в списке остаётся русский (как везде: запасной язык не английский).
+function browserLocale(): Locale {
+  return navigator.languages.map(tag => tag.slice(0, 2).toLowerCase()).find(tag => tag === 'tg' || tag === 'ru') === 'tg' ? 'tg' : 'ru';
+}
+
 export function AccountActivation({ client, initialCode, kind }: AccountActivationProps) {
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
+  useEffect(() => {
+    if (!hasStoredLocale()) setLocale(browserLocale());
+    // Один раз при открытии: дальше язык выбирает человек.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const copy = COPY[kind];
   const [code, setCode] = useState(initialCode ?? '');
   const [userName, setUserName] = useState('');
@@ -91,11 +103,11 @@ export function AccountActivation({ client, initialCode, kind }: AccountActivati
   if (accepted) {
     // Владелец после активации не должен гадать, куда идти дальше: сразу две двери в Панель.
     return (
-      <Frame title={t(copy.successTitle)} subtitle={t(copy.successBody)}>
+      <Frame kind={kind} title={t(copy.successTitle)} subtitle={t(copy.successBody)}>
         {kind === 'organization-owner' ? (
           <div className="auth-next">
-            <a className="ui-btn ui-btn--primary ui-btn--block" href={OWNER_PANEL_URL}>{t('auth.accept.success.openPanel')}</a>
-            <a className="ui-btn ui-btn--block" href={OWNER_DOWNLOAD_URL}>{t('auth.accept.success.download')}</a>
+            <a className="ui-btn ui-btn--primary ui-btn--block" href={`${OWNER_PANEL_URL}/?lang=${locale}`}>{t('auth.accept.success.openPanel')}</a>
+            <a className="ui-btn ui-btn--block" href={`${OWNER_SITE_URL}${locale === 'ru' ? '' : `/${locale}`}/download.html`}>{t('auth.accept.success.download')}</a>
           </div>
         ) : null}
       </Frame>
@@ -103,7 +115,7 @@ export function AccountActivation({ client, initialCode, kind }: AccountActivati
   }
 
   return (
-    <Frame title={t(copy.title)} subtitle={t(copy.subtitle)}>
+    <Frame kind={kind} title={t(copy.title)} subtitle={t(copy.subtitle)}>
       <form className="auth-form" onSubmit={handleSubmit}>
         {error ? <Alert spaced icon onDismiss={() => setError(null)}>{error}</Alert> : null}
         <Field label={t('auth.accept.field.code')} htmlFor="accept-code">
@@ -153,14 +165,27 @@ function describeActivationError(cause: unknown, t: Translate): string {
 
 // Активация — тот же экран-панель, что и вход: знак над заголовком, форма в приподнятой карточке.
 // Раньше это была третья по счёту непохожая обёртка в одном приложении.
-function Frame({ title, subtitle, children }: { title: string; subtitle: string; children?: ReactNode }) {
-  const { t } = useI18n();
+function Frame({ kind, title, subtitle, children }: { kind: AccountActivationKind; title: string; subtitle: string; children?: ReactNode }) {
+  const { t, locale, setLocale } = useI18n();
   return (
     <div className="pc-auth-shell">
       <header className="top-command auth-top-command">
         <div className="brand-block">
           <BrandLogo className="brand-logo" />
-          <span>{t('shell.brand.section')}</span>
+          {/* Владелец клуба заводит вход в Панель клуба: «Пульт платформы» над формой сбивал бы с толку. */}
+          {kind === 'platform-admin' ? <span>{t('shell.brand.section')}</span> : null}
+        </div>
+        {/* Тот же переключатель, что на входе Панели: короткий код языка, нажатие — следующий. */}
+        <div className="auth-titlebar-controls">
+          <button
+            type="button"
+            className="titlebar-toolbtn"
+            aria-label={t('op.shell.changeLanguage')}
+            title={t('op.shell.changeLanguage')}
+            onClick={() => setLocale(nextLocale(locale))}
+          >
+            {LOCALE_SHORT[locale]}
+          </button>
         </div>
       </header>
       <main className="auth-workspace">

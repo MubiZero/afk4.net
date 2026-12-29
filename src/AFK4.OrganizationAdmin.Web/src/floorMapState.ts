@@ -15,6 +15,8 @@ export type FloorMapLoadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 export type FloorMapSource = 'fixture' | 'backend';
 
 export interface OperatorFloorMapState {
+  /** Карта не загрузилась, потому что сервер не ответил (а не отказал в праве). */
+  serverUnreachable?: boolean;
   branchId?: string;
   branchName: string;
   seats: SeatSummary[];
@@ -91,12 +93,14 @@ export function floorActionsEnabled(state: OperatorFloorMapState): boolean {
 // Баннер показываем ТОЛЬКО при настоящем обрыве связи: данные заморожены, режим «только
 // просмотр» — это операционно важно. Просто устаревший снимок при живой связи админу не нужен
 // (приложение тихо обновится) — раньше D8 показывал «снимок устарел», убрано как тех-шум.
-export function offlineBannerText(state: OperatorFloorMapState, t: TFn): string | null {
+export function offlineBannerText(state: OperatorFloorMapState, t: TFn, desk: string | null = 'none'): string | null {
   if (!state.isOffline || state.cachedAtMs === null) {
     return null;
   }
 
-  return t('op.floor.offlineBanner', { time: formatClock(new Date(state.cachedAtMs), activeLocaleTag()) });
+  // Касса без связи готова (null), ждёт новую смену или недоступна — от этого зависит, что здесь можно.
+  const key = desk === null ? 'op.floor.offlineBannerCash' : desk === 'shift-closed' ? 'op.floor.offlineBannerNoShift' : 'op.floor.offlineBanner';
+  return t(key, { time: formatClock(new Date(state.cachedAtMs), activeLocaleTag()) });
 }
 
 export function mapFloorMapSeats(nextSeats: SeatStatusDto[], t: TFn, loadedAtMs = Date.now()): SeatSummary[] {
@@ -140,11 +144,26 @@ export function applyDeviceStatusToSeats(
       return seat;
     }
 
+    const next = applyDeviceStatusToSeat(seat, status, t);
+    // Сердцебиение без новостей не меняет место: иначе каждое из них перерисовывало всю Панель.
+    if (isSameDeviceState(seat, next)) {
+      return seat;
+    }
+
     applied = true;
-    return applyDeviceStatusToSeat(seat, status, t);
+    return next;
   });
 
   return applied ? nextSeats : currentSeats;
+}
+
+const DEVICE_STATE_FIELDS = [
+  'tone', 'stateLabel', 'remaining', 'command', 'rawState', 'deviceId', 'deviceName',
+  'isDeviceOnline', 'isDeviceLocked', 'remainingSeconds', 'remainingDeadlineMs'
+] as const satisfies readonly (keyof SeatSummary)[];
+
+function isSameDeviceState(left: SeatSummary, right: SeatSummary): boolean {
+  return DEVICE_STATE_FIELDS.every((field) => left[field] === right[field]);
 }
 
 /**
@@ -178,6 +197,11 @@ export function isPendingSeatCommand(seat: SeatSummary): boolean {
   return seat.tone === 'pending' || seat.command.toLowerCase().includes('pending');
 }
 
+/** Сессию уже завершают, ПК ещё не подтвердил блокировку. */
+export function isEndingSeat(seat: Pick<SeatSummary, 'sessionState'>): boolean {
+  return seat.sessionState === 'Ending';
+}
+
 function mapFloorMapSeat(dto: SeatStatusDto, t: TFn, loadedAtMs: number): SeatSummary {
   const normalizedState = normalizeState(dto.state);
   const hasActiveSession = dto.activeSessionId !== null && dto.activeSessionId !== undefined;
@@ -194,15 +218,23 @@ function mapFloorMapSeat(dto: SeatStatusDto, t: TFn, loadedAtMs: number): SeatSu
   const isKioskAbsent = dto.isKioskAbsent === true;
   const idleKioskAbsent = isKioskAbsent && !hasActiveSession;
   const idleOutsidePlan = isOutsidePlan && !hasActiveSession;
-  const idleClosed = idleOutsidePlan || idleKioskAbsent;
-  const closedLabel = idleKioskAbsent ? t('op.floor.kioskAbsent') : t('op.floor.outsidePlan');
+  // Место заведено, а ПК к нему не привязан: сервер зовёт это «Maintenance», но обслуживание никто
+  // не включал, и чинится это привязкой, а не возвратом в зал.
+  const isPcMissing = !hasDevice && !isConsole && !hasActiveSession && normalizedState === 'maintenance';
+  const idleClosed = idleOutsidePlan || idleKioskAbsent || isPcMissing;
+  const closedLabel = idleKioskAbsent ? t('op.floor.kioskAbsent')
+    : idleOutsidePlan ? t('op.floor.outsidePlan')
+      : t('op.floor.noPc');
   const lastFailedCommandType = dto.lastFailedCommandType ?? null;
   const tone = idleClosed ? 'service' : withFailedCommand(resolveTone(normalizedState, hasDevice, isDeviceOnline, hasActiveSession), lastFailedCommandType);
-  const remainingSeconds = dto.remainingSeconds ?? null;
+  // Заканчивающуюся сессию уже посчитали: ни остатка, ни «набежало» у неё нет, только ожидание ПК.
+  const ending = isEndingSeat({ sessionState: dto.state });
+  const endingLabel = t('op.map.panel.endingStatus');
+  const remainingSeconds = ending ? null : dto.remainingSeconds ?? null;
   const remainingDeadlineMs = remainingSeconds === null
     ? null
     : loadedAtMs + remainingSeconds * 1000;
-  const accruedCostMinorUnits = dto.accruedCostMinorUnits ?? null;
+  const accruedCostMinorUnits = ending ? null : dto.accruedCostMinorUnits ?? null;
   const currencyCode = dto.currencyCode ?? null;
   // Open tabs (no countdown) show the live accruing cost where fixed sessions show time left.
   const isOpenTab = hasActiveSession && remainingSeconds === null && accruedCostMinorUnits !== null;
@@ -218,13 +250,15 @@ function mapFloorMapSeat(dto: SeatStatusDto, t: TFn, loadedAtMs: number): SeatSu
     zone: dto.zoneName,
     name: dto.seatName,
     tone,
-    stateLabel: idleClosed ? closedLabel : seatStatusLabel(tone, t),
+    stateLabel: idleClosed ? closedLabel : ending ? endingLabel : seatStatusLabel(tone, t),
     // Идущая сессия без имени — гость без аккаунта: «Активный клиент» в шапке расчёта звал его так,
     // будто у него есть карточка клуба (приёмка 30.09.2026).
     player: playerDisplayName ?? (hasActiveSession || tone === 'ready' ? t('op.floor.player.guest') : t('op.floor.player.none')),
     remaining: idleClosed
       ? closedLabel
-      : isOpenTab
+      : ending
+        ? endingLabel
+        : isOpenTab
         ? accruedCostText(accruedCostMinorUnits, currencyCode, t)
         : remainingText(remainingSeconds, normalizedState, tone, hasActiveSession, t),
     device: formatDeviceSummary({
@@ -259,10 +293,13 @@ function mapFloorMapSeat(dto: SeatStatusDto, t: TFn, loadedAtMs: number): SeatSu
     sessionBillingMode: dto.sessionBillingMode ?? null,
     sessionPauseReason: dto.sessionPauseReason ?? null,
     healthIssue: dto.healthIssue ?? null,
+    nextReservationAtUtc: dto.nextReservationAtUtc ?? null,
+    nextReservationName: dto.nextReservationName ?? null,
     deviceNetworkAddress: dto.deviceNetworkAddress ?? null,
     isConsole,
     isOutsidePlan,
     isKioskAbsent,
+    isPcMissing,
     lastFailedCommandType
   };
 }
@@ -315,7 +352,7 @@ function applyDeviceStatusToSeat(seat: SeatSummary, status: DeviceStatusChangedD
   return {
     ...seat,
     tone,
-    stateLabel: seatStatusLabel(tone, t),
+    stateLabel: isEndingSeat(seat) ? seat.stateLabel : seatStatusLabel(tone, t),
     remaining: hasActiveSession
       ? seat.remaining
       : remainingText(null, normalizedState, tone, hasActiveSession, t),
@@ -365,6 +402,11 @@ export function refreshSeatRemaining(seat: SeatSummary, t: TFn, nowMs: number): 
 }
 
 function matchesDeviceStatus(seat: SeatSummary, status: DeviceStatusChangedDto): boolean {
+  // Место без ПК не оживает от совпадения имён: привязку покажет только перечитанная карта.
+  if (seat.isPcMissing) {
+    return false;
+  }
+
   return equalsIgnoreCase(seat.id, status.seatId ?? '')
     || equalsIgnoreCase(seat.deviceId ?? '', status.deviceId)
     || equalsIgnoreCase(seat.name, status.machineName);

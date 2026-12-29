@@ -1,3 +1,4 @@
+using AFK4.Shared.Contracts.Sessions;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Reports;
 using AFK4.Shared.Contracts.Billing;
@@ -336,6 +337,97 @@ public sealed class EfReportServiceTests
             });
     }
 
+    // Пакет списывается вперёд на весь заказ: «из пакетов» не может быть больше сыгранного.
+    [Fact]
+    public async Task GetGameplayTimeReportAsync_PackageHoursNeverExceedPlayedHours()
+    {
+        await using var db = CreateDbContext();
+        var sessionId = Guid.NewGuid();
+        SeedSession(db, sessionId, "registered", ReportDay.AddHours(10), ReportDay.AddHours(10).AddMinutes(6));
+        SeedSessionLedgerEntry(db, sessionId, LedgerEntryTypeNames.PackageConsumption, 0, quantitySeconds: -3600);
+        SeedSessionLedgerEntry(db, sessionId, LedgerEntryTypeNames.BonusConsumption, 0, quantitySeconds: -600);
+        await db.SaveChangesAsync();
+
+        var result = await new EfReportService(db).GetGameplayTimeReportAsync(
+            TestIds.OrganizationId, TestIds.BranchId,
+            new ReportSearchQuery(ReportDay, ReportDay.AddDays(1), 10), CancellationToken.None);
+
+        Assert.Equal(360, result.TotalDurationSeconds);
+        Assert.Equal(360, result.TotalPackageSeconds);
+        Assert.Equal(0, result.TotalBonusSeconds);
+        Assert.Equal(360, Assert.Single(result.Rows).PackageSeconds);
+    }
+
+    // Та же «Выручка за игру», что в «Выручке»: проданный пакет входит, возврат за ранний конец вычтен.
+    [Fact]
+    public async Task GetGameplayTimeReportAsync_RevenueFollowsBranchRevenueRule()
+    {
+        await using var db = CreateDbContext();
+        var sessionId = Guid.NewGuid();
+        SeedSession(db, sessionId, "registered", ReportDay.AddHours(10), ReportDay.AddHours(11));
+        SeedSessionLedgerEntry(db, sessionId, LedgerEntryTypeNames.GameplayCharge, -1_200);
+        await db.SaveChangesAsync();
+        var charge = await db.LedgerEntries.SingleAsync();
+        SeedSessionLedgerEntry(db, sessionId, LedgerEntryTypeNames.Refund, 900);
+        db.ChangeTracker.Entries<LedgerEntryEntity>().Single(entry => entry.State == EntityState.Added)
+            .Entity.ReversesLedgerEntryId = charge.LedgerEntryId;
+        SeedSessionLedgerEntry(db, sessionId, LedgerEntryTypeNames.PackagePurchase, -4_000);
+        db.ChangeTracker.Entries<LedgerEntryEntity>().Single(entry => entry.Entity.EntryType == LedgerEntryTypeNames.PackagePurchase)
+            .Entity.SessionId = null;
+        await db.SaveChangesAsync();
+
+        var result = await new EfReportService(db).GetGameplayTimeReportAsync(
+            TestIds.OrganizationId, TestIds.BranchId,
+            new ReportSearchQuery(ReportDay, ReportDay.AddDays(1), 10), CancellationToken.None);
+
+        Assert.Equal(4_300, result.GameplayRevenueTotal.MinorUnits);
+        Assert.Equal(300, Assert.Single(result.Rows).GameplayRevenue.MinorUnits);
+    }
+
+    // Бар, оплаченный вместе с сессией, платежа на чек не имеет, но деньги за него взяты.
+    [Fact]
+    public async Task GetSalesReportAsync_SalePaidWithSession_CountsAsSold()
+    {
+        await using var db = CreateDbContext();
+        var saleId = Guid.NewGuid();
+        SeedSale(db, saleId, Guid.NewGuid(), PosSaleStateNames.Paid, 700, ReportDay.AddHours(10));
+        db.PosSales.Local.Single().SessionId = Guid.NewGuid();
+        SeedSaleLine(db, saleId, quantity: 1, lineTotal: 700, unitCostMinorUnits: 100);
+        await db.SaveChangesAsync();
+
+        var result = await new EfReportService(db).GetSalesReportAsync(
+            TestIds.OrganizationId, TestIds.BranchId,
+            new ReportSearchQuery(ReportDay, ReportDay.AddDays(1), 10), CancellationToken.None);
+
+        Assert.Equal(700, result.GrossSalesTotal.MinorUnits);
+        Assert.Equal(700, Assert.Single(result.Rows).PaidAmount.MinorUnits);
+    }
+
+    // Расчёт прошёл, а ПК не на связи и блокировку не подтвердил: сессия «завершается» без конца.
+    // Время игры на этом останавливается, а не тикает до сих пор.
+    [Fact]
+    public async Task GetGameplayTimeReportAsync_EndingSession_StopsAtTheMomentItWasClosed()
+    {
+        await using var db = CreateDbContext();
+        var sessionId = Guid.NewGuid();
+        SeedSession(db, sessionId, "guest", ReportDay.AddHours(10), null);
+        var session = db.Sessions.Local.Single();
+        session.State = SessionStateNames.Ending;
+        session.UpdatedAtUtc = ReportDay.AddHours(11);
+        await db.SaveChangesAsync();
+
+        var result = await new EfReportService(db).GetGameplayTimeReportAsync(
+            TestIds.OrganizationId,
+            TestIds.BranchId,
+            new ReportSearchQuery(ReportDay, ReportDay.AddDays(1), 10),
+            CancellationToken.None);
+
+        var row = Assert.Single(result.Rows);
+        Assert.Equal(3_600, row.DurationSeconds);
+        Assert.Equal(ReportDay.AddHours(11), row.EndedAtUtc);
+        Assert.Equal(3_600, result.TotalDurationSeconds);
+    }
+
     [Fact]
     public async Task GetGameplayTimeReportAsync_LimitAppliesOnlyToRows_NotTotals()
     {
@@ -533,6 +625,27 @@ public sealed class EfReportServiceTests
                 Assert.Equal("sessions.start", third.Action);
                 Assert.Equal(2, third.Count);
             });
+    }
+
+    [Fact]
+    public async Task GetOperatorActionReportAsync_LeavesOutScreenViewsButKeepsRefusals()
+    {
+        await using var db = CreateDbContext();
+        var service = new EfReportService(db);
+        SeedAuditRecord(db, ActorStaffUserId, "dashboard.summary.view", "Succeeded", ReportDay.AddHours(9));
+        SeedAuditRecord(db, ActorStaffUserId, "layout.view", "Succeeded", ReportDay.AddHours(10));
+        SeedAuditRecord(db, ActorStaffUserId, "audit.view", "Denied", ReportDay.AddHours(11));
+        SeedAuditRecord(db, ActorStaffUserId, "billing.refund", "Succeeded", ReportDay.AddHours(12));
+        await db.SaveChangesAsync();
+
+        var result = await service.GetOperatorActionReportAsync(
+            TestIds.OrganizationId,
+            TestIds.BranchId,
+            new ReportSearchQuery(ReportDay, ReportDay.AddDays(1), 10),
+            CancellationToken.None);
+
+        Assert.Equal(2, result.TotalActionCount);
+        Assert.Equal(["billing.refund", "audit.view"], result.Rows.Select(row => row.Action));
     }
 
     [Fact]
@@ -768,13 +881,28 @@ public sealed class EfReportServiceTests
         });
     }
 
+    // Пополнение из прошлой смены, которое возвращают: без него возврат не считается наличными.
+    private static Guid SeedRefundedTopUp(PlatformDbContext db)
+    {
+        var id = Guid.NewGuid();
+        db.LedgerEntries.Add(new LedgerEntryEntity
+        {
+            LedgerEntryId = id, OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId,
+            EntryType = LedgerEntryTypeNames.TopUp, AccountType = LedgerAccountTypeNames.Wallet, CurrencyCode = "TJS",
+            AmountMinorUnits = 100_000, Description = "top_up", Reason = "report seed", CreatedByStaffUserId = ActorStaffUserId,
+            CreatedAtUtc = ReportDay.AddDays(-2)
+        });
+        return id;
+    }
+
     private static void SeedShiftLedgerEntry(
         PlatformDbContext db,
         Guid shiftId,
         string entryType,
         long amountMinorUnits,
         int quantitySeconds = 0,
-        DateTimeOffset? createdAtUtc = null)
+        DateTimeOffset? createdAtUtc = null,
+        Guid? reverses = null)
     {
         db.LedgerEntries.Add(new LedgerEntryEntity
         {
@@ -792,7 +920,7 @@ public sealed class EfReportServiceTests
             CurrencyCode = "TJS",
             Description = entryType,
             Reason = "report seed",
-            ReversesLedgerEntryId = null,
+            ReversesLedgerEntryId = reverses ?? (entryType == LedgerEntryTypeNames.Refund ? SeedRefundedTopUp(db) : null),
             CreatedByStaffUserId = ActorStaffUserId,
             CreatedAtUtc = createdAtUtc ?? ReportDay.AddHours(11)
         });

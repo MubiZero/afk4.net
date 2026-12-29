@@ -29,10 +29,23 @@ describe('InstallDestination', () => {
     expect(link).toHaveAttribute('href', 'https://dl/afk4.exe');
   });
 
-  it('shows an honest "obtain from IT" note when url is missing', async () => {
+  // Сборка без VITE_SETUP_INSTALLER_URL: владельцу нужен адрес, а не «получите у IT».
+  it('points to the public download page in the browser when url is missing', async () => {
+    const { InstallDestination } = await import('./InstallDestination');
+    const web = backend(undefined);
+    render(<I18nProvider initialLocale="ru"><InstallDestination backend={{ ...web, config: { ...web.config, shellMode: 'web' } } as never} /></I18nProvider>);
+    const link = await screen.findByRole('link', { name: /страницу загрузки/i });
+    expect(link).toHaveAttribute('href', 'https://afk4.net/download.html');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  // Окно Windows внешние ссылки блокирует: кнопка там была бы мёртвой.
+  it('shows only the address inside the Windows app', async () => {
     const { InstallDestination } = await import('./InstallDestination');
     render(<I18nProvider initialLocale="ru"><InstallDestination backend={backend(undefined) as never} /></I18nProvider>);
-    await waitFor(() => expect(screen.getByText(/IT|релиз/i)).toBeInTheDocument());
-    expect(screen.queryByRole('link', { name: /скач/i })).toBeNull();
+    await waitFor(() => expect(screen.getByText(/afk4\.net\/download\.html/)).toBeInTheDocument());
+    expect(screen.queryByRole('link')).toBeNull();
+    // Один абзац про скачивание, а не два.
+    expect(screen.queryByText(/запустите его на новом ПК/)).toBeNull();
   });
 });

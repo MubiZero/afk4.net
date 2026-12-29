@@ -111,7 +111,7 @@ internal static class PlayerSelfServiceEndpoints
             await dbContext.SaveChangesAsync(cancellationToken);
 
             return Results.Ok(await ToProfileDtoAsync(dbContext, account, player.PhoneVerified, cancellationToken));
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         app.MapGet("/api/me/dashboard", async (
             PlayerContextAccessor playerContextAccessor,
@@ -426,7 +426,7 @@ internal static class PlayerSelfServiceEndpoints
             // Ответ несёт саму заявку, как отмена заказа и брони: экрану нужно новое состояние, а
             // не пустота, за которой пришлось бы идти вторым запросом.
             return Results.Ok(PlayerTopUpIntentService.ToDto(intent));
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         // Intentionally no online_topup feature gate on this route. The intent behind it was
         // already legally created while the feature was on (that creation path IS gated, at
@@ -495,7 +495,7 @@ internal static class PlayerSelfServiceEndpoints
             }
 
             return Results.Ok(new BankPaymentStatusDto(BankPaymentStatusNames.Pending));
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         app.MapPost("/api/me/reservations", async (
             CreatePlayerReservationRequest request,
@@ -799,6 +799,19 @@ internal static class PlayerSelfServiceEndpoints
                         (version, tariff) => new { version.TariffVersionId, tariff.Name })
                     .ToDictionaryAsync(row => row.TariffVersionId, row => row.Name, cancellationToken);
 
+            var sessionIds = reservations
+                .Where(r => r.State == ReservationStateNames.Seated && r.StartedSessionId is not null)
+                .Select(r => r.StartedSessionId!.Value)
+                .ToList();
+            var endedSessionIds = sessionIds.Count == 0
+                ? []
+                : await dbContext.Sessions
+                    .AsNoTracking()
+                    .Where(session => sessionIds.Contains(session.SessionId) &&
+                        (session.State == SessionStateNames.Ended || session.State == SessionStateNames.Reconciled))
+                    .Select(session => session.SessionId)
+                    .ToListAsync(cancellationToken);
+
             var dtos = reservations.Select(r => new PlayerReservationDto(
                 r.ReservationId,
                 r.SeatId,
@@ -814,7 +827,10 @@ internal static class PlayerSelfServiceEndpoints
                 r.ReservationGroupId,
                 r.RespondByUtc,
                 r.RejectReasonCode,
-                r.RejectReasonNote))
+                r.RejectReasonNote,
+                r.BranchId,
+                r.State == ReservationStateNames.Seated &&
+                    (r.StartedSessionId is { } sessionId ? endedSessionIds.Contains(sessionId) : r.EndsAtUtc <= now)))
                 .ToList();
 
             return Results.Ok(dtos);
@@ -904,6 +920,8 @@ internal static class PlayerSelfServiceEndpoints
             ISessionCommandService sessionCommandService,
             EfSeatingCodeService seatingCodes,
             SeatingCodeAttemptGuard attemptGuard,
+            PlayerSignInClaimService claims,
+            IHubContext<DeviceHub> hubContext,
             TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
@@ -993,6 +1011,12 @@ internal static class PlayerSelfServiceEndpoints
                 var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(
                     dbContext, player.PlayerAccountId, cancellationToken);
                 var walletBalance = wallet?.WalletBalance.MinorUnits ?? 0;
+                // Придержанное под свою бронь, по которой человек сейчас садится, — тоже его деньги на игру.
+                if (await SeatClaims.OwnAsync(
+                        dbContext, player.OrganizationId, assignment.BranchId, player.PlayerAccountId,
+                        assignment.SeatId, request.DurationMinutes, timeProvider.GetUtcNow(),
+                        cancellationToken) is { } booked)
+                    walletBalance += await ReservationHold.HeldAsync(dbContext, booked.ReservationId, cancellationToken);
                 if (walletBalance < charge.AmountMinorUnits)
                     return Results.Conflict(new { error = BillingErrorCodeNames.InsufficientBalance });
             }
@@ -1012,12 +1036,23 @@ internal static class PlayerSelfServiceEndpoints
             // от «ПК на обслуживании» по нему.
             if (result.Conflict) return Results.Conflict(new { error = result.Code ?? result.Error });
             if (result.NotFound) return Results.NotFound(new { error = result.Error });
-            if (!result.Succeeded) return Results.BadRequest(new { error = result.Error });
+            if (!result.Succeeded) return Results.BadRequest(new { error = result.Code ?? result.Error, code = result.Code });
 
             // Сели — код своё отработал. Машина получит новый на ближайшем сердцебиении.
             if (!string.IsNullOrWhiteSpace(request.SeatingCode))
             {
                 await seatingCodes.TryConsumeAsync(deviceId, request.SeatingCode, cancellationToken);
+
+                // Начал с телефона — ПК впускает его сам, как и при «выбрать время на ПК»: без этого
+                // встать или продлить с машины можно было только по номеру и ПИН-коду. У старого
+                // клубного входа нет личности, и токенов на ПК ему не выдать.
+                if ((personContextAccessor.Current?.PlatformPersonId ?? player.PlatformPersonId) is { } personId)
+                {
+                    var claim = await claims.CreateAsync(
+                        player.OrganizationId, assignment.BranchId, deviceId, personId, player.PlayerAccountId,
+                        $"start:{request.IdempotencyKey}", cancellationToken);
+                    await SignalSignInClaimAsync(hubContext, claim, cancellationToken);
+                }
             }
             return Results.Ok(result.Response);
         }).RequireRateLimiting("player-me").OpensClubAccount();
@@ -1051,19 +1086,13 @@ internal static class PlayerSelfServiceEndpoints
             var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, player.PlayerAccountId, cancellationToken);
             var balance = wallet?.WalletBalance ?? new MoneyDto(CurrencyCodes.Default, 0);
 
-            if (session.TariffRuleVersionId.StartsWith("package:", StringComparison.Ordinal))
+            var reason = PlayerOffers.ExtendUnavailableReason(session.BillingMode, session.TariffRuleVersionId);
+            if (reason is not null)
             {
-                return Results.Ok(new PlayerExtendOffersDto(
-                    sessionId, balance, [], PlayerOfferUnavailableReasonNames.PackageSession));
+                return Results.Ok(new PlayerExtendOffersDto(sessionId, balance, [], reason));
             }
 
-            if (!string.Equals(session.BillingMode, BillingModeNames.PrepaidWallet, StringComparison.Ordinal)
-                || !Guid.TryParse(session.TariffRuleVersionId, out var tariffVersionId))
-            {
-                return Results.Ok(new PlayerExtendOffersDto(
-                    sessionId, balance, [], PlayerOfferUnavailableReasonNames.NotPrepaid));
-            }
-
+            var tariffVersionId = Guid.Parse(session.TariffRuleVersionId);
             var version = await dbContext.TariffVersions.AsNoTracking().SingleOrDefaultAsync(
                 v => v.OrganizationId == session.OrganizationId
                      && v.BranchId == session.BranchId
@@ -1074,10 +1103,29 @@ internal static class PlayerSelfServiceEndpoints
             var pricing = new TariffPricing(
                 version.PricePerHourMinorUnits, version.MinimumBillableMinutes,
                 version.RoundingIncrementMinutes, version.CurrencyCode);
+            var now = timeProvider.GetUtcNow();
+            var timeZoneId = await dbContext.Branches.AsNoTracking()
+                .Where(branch => branch.BranchId == session.BranchId)
+                .Select(branch => branch.PreferredTimeZone)
+                .SingleOrDefaultAsync(cancellationToken) ?? "UTC";
+            var currentEnd = session.EndsAtUtc ?? now;
+            var claim = await SeatClaims.NextForeignAsync(
+                dbContext, session.OrganizationId, session.BranchId, session.SeatId, session.PlayerAccountId,
+                now, cancellationToken);
+            var all = PlayerOffers.ForExtension(pricing, balance.MinorUnits, currentEnd);
+            var options = all
+                .Where(option => claim is null || currentEnd.AddMinutes(option.Minutes) <= claim.StartsAtUtc)
+                .ToList();
+            // О брони говорят, только когда она что-то срезала: «с 18:00 занят» о брони через неделю
+            // читалось бы как «сегодня».
+            var reservedFrom = options.Count < all.Count ? claim!.StartsAtUtc : (DateTimeOffset?)null;
             return Results.Ok(new PlayerExtendOffersDto(
                 sessionId,
                 balance,
-                PlayerOffers.ForExtension(pricing, balance.MinorUnits, session.EndsAtUtc ?? timeProvider.GetUtcNow())));
+                options,
+                reservedFrom is not null && options.Count == 0 ? PlayerOfferUnavailableReasonNames.SeatReserved : null,
+                reservedFrom,
+                (int)BranchLocalTime.ResolveZone(timeZoneId).GetUtcOffset(now).TotalMinutes));
         }).RequireRateLimiting("player-me");
 
         // Вход на ПК с телефона: приложение отсканировало QR с монитора — в нём код посадки — и
@@ -1117,7 +1165,7 @@ internal static class PlayerSelfServiceEndpoints
                 platformPersonId.Value, organizationId.Value, request.IdempotencyKey, cancellationToken);
             if (repeat is not null) return Results.Ok(await claims.ToDtoAsync(repeat, cancellationToken));
 
-            var blockedUntil = await attemptGuard.BlockedUntilAsync(
+            var blockedUntil = await attemptGuard.TryBeginAsync(
                 platformPersonId.Value, organizationId.Value, cancellationToken);
             if (blockedUntil is not null)
             {
@@ -1130,9 +1178,10 @@ internal static class PlayerSelfServiceEndpoints
                 organizationId.Value, request.SeatingCode, cancellationToken);
             if (deviceId is null)
             {
-                await attemptGuard.RecordFailureAsync(platformPersonId.Value, organizationId.Value, cancellationToken);
                 return Results.BadRequest(new { error = SeatingCodeErrorCodeNames.Invalid });
             }
+
+            await attemptGuard.ReturnAsync(platformPersonId.Value, organizationId.Value, cancellationToken);
 
             var assignment = await (
                 from a in dbContext.DeviceSeatAssignments.AsNoTracking().Active()
@@ -1174,13 +1223,7 @@ internal static class PlayerSelfServiceEndpoints
                 organizationId.Value, assignment.BranchId, deviceId.Value,
                 platformPersonId.Value, player.PlayerAccountId, request.IdempotencyKey, cancellationToken);
 
-            // Сигнал доходит за доли секунды; если он потеряется, заявку принесёт сердцебиение.
-            await hubContext.Clients
-                .Group(DeviceHubGroups.Device(deviceId.Value))
-                .SendAsync(
-                    DeviceRealtimeEvents.PlayerSignInClaimed,
-                    new PlayerSignInClaimedDto(claim.ClaimId, claim.ExpiresAtUtc),
-                    cancellationToken);
+            await SignalSignInClaimAsync(hubContext, claim, cancellationToken);
 
             return Results.Ok(await claims.ToDtoAsync(claim, cancellationToken));
         }).RequireRateLimiting("player-me").OpensClubAccount();
@@ -1293,12 +1336,23 @@ internal static class PlayerSelfServiceEndpoints
             var session = await dbContext.Sessions.AsNoTracking().SingleOrDefaultAsync(
                 s => s.SessionId == sessionId, cancellationToken);
 
-            // Чужая сессия неотличима от несуществующей — тем же правилом, что и продление.
-            if (session is null
-                || session.PlayerAccountId != player.PlayerAccountId
-                || !SessionStateNames.Live.Contains(session.State))
+            // Чужая сессия неотличима от несуществующей — тем же правилом, что и продление. Закрытая —
+            // тоже, кроме повтора того самого запроса, что её закрыл: ответ мог потеряться по дороге.
+            if (session is null || session.PlayerAccountId != player.PlayerAccountId)
             {
                 return Results.NotFound();
+            }
+
+            if (!SessionStateNames.Live.Contains(session.State))
+            {
+                var keyHash = IdempotencyRules.HashKey(request.IdempotencyKey);
+                var closedByThisRequest = await dbContext.SessionCommandIdempotency.AsNoTracking().AnyAsync(
+                    record => record.OrganizationId == session.OrganizationId
+                        && record.BranchId == session.BranchId
+                        && record.Operation == "end"
+                        && record.IdempotencyKeyHash == keyHash,
+                    cancellationToken);
+                if (!closedByThisRequest) return Results.NotFound();
             }
 
             // Возврат считает и записывает само завершение — в той же транзакции, что закрывает
@@ -1313,12 +1367,11 @@ internal static class PlayerSelfServiceEndpoints
             if (endResult.Conflict) return Results.Conflict(new { error = endResult.Error });
             if (!endResult.Succeeded) return Results.BadRequest(new { error = endResult.Error });
 
-            var quote = endResult.EarlyEnd ?? PlayerEarlyEndQuote.Nothing(CurrencyCodes.Default);
-            return Results.Ok(new PlayerSelfEndSessionResponse(
-                quote.BilledMinutes,
-                new MoneyDto(quote.CurrencyCode, quote.Money.RefundMinorUnits),
-                quote.PackageSecondsReturned / 60));
-        }).RequireRateLimiting("player-me");
+            return Results.Ok((endResult.RecordedEarlyEnd ?? PlayerEarlyEnd.ResponseFor(endResult.EarlyEnd)) with
+            {
+                AwaitingCheckout = endResult.Response?.Session.State == SessionStateNames.Paused
+            });
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         // «Сколько вернётся, если встать сейчас» — до нажатия (спека оболочки, §5.5). Тот же
         // расчёт, что у самого выхода, без записи: экран не должен обещать одну сумму, а вернуть
@@ -1327,6 +1380,7 @@ internal static class PlayerSelfServiceEndpoints
             Guid sessionId,
             PlayerContextAccessor playerContextAccessor,
             PlatformDbContext dbContext,
+            ISessionBillingService sessionBillingService,
             TimeProvider timeProvider,
             CancellationToken cancellationToken) =>
         {
@@ -1347,10 +1401,24 @@ internal static class PlayerSelfServiceEndpoints
             return Results.Ok(new PlayerEndQuoteDto(
                 quote.BilledMinutes,
                 new MoneyDto(quote.CurrencyCode, quote.Money.RefundMinorUnits),
-                quote.PackageSecondsReturned / 60));
+                quote.PackageSecondsReturned / 60,
+                // То же правило, что у самого выхода: неоплаченная сессия не закроется, а будет ждать кассу.
+                session.PauseReason == SessionPauseReasonNames.Checkout
+                    || await SessionUnpaid.ComputeAsync(
+                        dbContext, sessionBillingService, session.SessionId, timeProvider.GetUtcNow(), cancellationToken) > 0));
         }).RequireRateLimiting("player-me");
 
     }
+
+    // Сигнал доходит за доли секунды; если он потеряется, заявку принесёт сердцебиение.
+    private static Task SignalSignInClaimAsync(
+        IHubContext<DeviceHub> hubContext, PlayerSignInClaimEntity claim, CancellationToken cancellationToken) =>
+        hubContext.Clients
+            .Group(DeviceHubGroups.Device(claim.DeviceId))
+            .SendAsync(
+                DeviceRealtimeEvents.PlayerSignInClaimed,
+                new PlayerSignInClaimedDto(claim.ClaimId, claim.ExpiresAtUtc),
+                cancellationToken);
 
     private static async Task<IResult> StartOffersAsync(
         string? seatingCode,
@@ -1383,6 +1451,7 @@ internal static class PlayerSelfServiceEndpoints
             select new
             {
                 a.BranchId,
+                a.SeatId,
                 Label = seatRow.Name,
                 ZoneName = dbContext.Zones.Where(zone => zone.ZoneId == seatRow.ZoneId).Select(zone => zone.Name).FirstOrDefault()
             }).FirstOrDefaultAsync(cancellationToken);
@@ -1405,6 +1474,27 @@ internal static class PlayerSelfServiceEndpoints
         var currency = wallet?.WalletBalance.CurrencyCode ?? tariffs.FirstOrDefault()?.CurrencyCode ?? CurrencyCodes.Default;
         var balance = wallet?.WalletBalance.MinorUnits ?? 0;
 
+        var own = player is null
+            ? null
+            : await SeatClaims.OwnAsync(
+                dbContext, organizationId.Value, seat.BranchId, player.PlayerAccountId, seat.SeatId,
+                durationMinutes: 0, now, cancellationToken);
+        if (own is not null)
+            balance += await ReservationHold.HeldAsync(dbContext, own.ReservationId, cancellationToken);
+        var claim = await SeatClaims.NextForeignAsync(
+            dbContext, organizationId.Value, seat.BranchId, seat.SeatId, player?.PlayerAccountId, now, cancellationToken);
+        // Сколько минут влезает до чужой брони; без неё предела нет.
+        var freeMinutes = claim is null
+            ? int.MaxValue
+            : Math.Max(0, (int)(claim.StartsAtUtc - now).TotalMinutes);
+        // О брони говорят, только когда она что-то срезала (как и в продлении).
+        var cut = false;
+        int Fitting(int minutes)
+        {
+            cut |= minutes > freeMinutes;
+            return Math.Min(freeMinutes, minutes);
+        }
+
         var packages = new List<PlayerPackageOfferDto>();
         if (player is not null)
         {
@@ -1412,27 +1502,57 @@ internal static class PlayerSelfServiceEndpoints
                 .Where(package => package.PlayerAccountId == player.PlayerAccountId
                     && package.BranchId == seat.BranchId
                     && (package.ExpiresAtUtc == null || package.ExpiresAtUtc > now))
-                .Select(package => new { package.PlayerPackageId, package.Name, package.ExpiresAtUtc })
+                .Select(package => new
+                {
+                    package.PlayerPackageId,
+                    package.Name,
+                    package.ExpiresAtUtc,
+                    Hours = dbContext.PackageDefinitions
+                        .Where(definition => definition.PackageDefinitionId == package.PackageDefinitionId
+                            && definition.BranchId == package.BranchId)
+                        .Select(definition => new { definition.AppliesFromMinuteOfDay, definition.AppliesToMinuteOfDay })
+                        .FirstOrDefault()
+                })
                 .ToListAsync(cancellationToken);
             var remaining = await LedgerBalanceProjector.GetPackageRemainingSecondsAsync(
                 dbContext, owned.Select(package => package.PlayerPackageId).ToList(), cancellationToken);
             packages = owned
-                .Select(package => new PlayerPackageOfferDto(
-                    package.PlayerPackageId,
-                    package.Name,
-                    (remaining[package.PlayerPackageId].IncludedSeconds + remaining[package.PlayerPackageId].BonusSeconds) / 60,
-                    package.ExpiresAtUtc))
-                .Where(package => package.RemainingMinutes > 0)
+                .Select(package => new
+                {
+                    package,
+                    Minutes = (remaining[package.PlayerPackageId].IncludedSeconds + remaining[package.PlayerPackageId].BonusSeconds) / 60
+                })
+                .Where(row => row.Minutes > 0)
+                .Select(row => new PlayerPackageOfferDto(
+                    row.package.PlayerPackageId,
+                    row.package.Name,
+                    row.Minutes,
+                    row.package.ExpiresAtUtc,
+                    Fitting(PackageHours.UsableMinutes(
+                        row.package.Hours?.AppliesFromMinuteOfDay, row.package.Hours?.AppliesToMinuteOfDay,
+                        now, zone, row.Minutes))))
                 .ToList();
         }
+
+        var tariffOffers = tariffs.Select(tariff => PlayerOffers.ForTariff(tariff, balance, now, zone))
+            .Select(offer =>
+            {
+                var options = offer.Options.Where(option => option.Minutes <= freeMinutes).ToList();
+                cut |= options.Count < offer.Options.Count;
+                return offer with { Options = options };
+            })
+            .ToList();
 
         return Results.Ok(new PlayerStartOffersDto(
             seat.Label,
             seat.ZoneName,
             timeZoneId,
             new MoneyDto(currency, balance),
-            tariffs.Select(tariff => PlayerOffers.ForTariff(tariff, balance, now, zone)).ToList(),
-            packages));
+            tariffOffers,
+            packages,
+            cut ? claim!.StartsAtUtc : null,
+            own?.StartsAtUtc,
+            (int)zone.GetUtcOffset(now).TotalMinutes));
     }
 
     /// <summary>
@@ -1458,7 +1578,7 @@ internal static class PlayerSelfServiceEndpoints
 
         var attemptScope = SeatingCodeAttemptScopeId(playerContextAccessor, personContextAccessor);
         if (attemptScope is null) return (Guid.Empty, Results.Unauthorized());
-        var blockedUntil = await attemptGuard.BlockedUntilAsync(attemptScope.Value, organizationId, cancellationToken);
+        var blockedUntil = await attemptGuard.TryBeginAsync(attemptScope.Value, organizationId, cancellationToken);
         if (blockedUntil is not null)
         {
             return (Guid.Empty, Results.Json(
@@ -1469,10 +1589,10 @@ internal static class PlayerSelfServiceEndpoints
         var deviceId = await seatingCodes.FindDeviceAsync(organizationId, seatingCode, cancellationToken);
         if (deviceId is null)
         {
-            await attemptGuard.RecordFailureAsync(attemptScope.Value, organizationId, cancellationToken);
             return (Guid.Empty, Results.BadRequest(new { error = SeatingCodeErrorCodeNames.Invalid }));
         }
 
+        await attemptGuard.ReturnAsync(attemptScope.Value, organizationId, cancellationToken);
         return (deviceId.Value, null);
     }
 

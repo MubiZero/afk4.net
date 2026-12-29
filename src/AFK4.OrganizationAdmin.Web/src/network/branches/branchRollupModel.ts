@@ -39,7 +39,8 @@ function toKpis(summary: OperatorDashboardSummaryDto): BranchKpis {
   const online = utilization.onlineDevices;
   return {
     devicesOnline: { online, total: online + utilization.offlineDevices },
-    activeSessions: utilization.activeSessions,
+    // Завершающаяся сессия ещё занимает ПК: то же число, что на Карте и в «Сегодня».
+    activeSessions: utilization.activeSessions + utilization.endingSessions,
     revenue: {
       minorUnits: revenue.totalRevenue.minorUnits,
       currencyCode: revenue.totalRevenue.currencyCode

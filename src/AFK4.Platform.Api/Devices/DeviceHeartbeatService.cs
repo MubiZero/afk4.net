@@ -37,7 +37,8 @@ public sealed class DeviceHeartbeatService(
         Guid deviceId,
         DeviceHeartbeatRequest request,
         bool allowOperationalCommands,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool clubSuspended = false)
     {
         var device = await dbContext.Devices.SingleOrDefaultAsync(
             candidate =>
@@ -260,7 +261,7 @@ public sealed class DeviceHeartbeatService(
         var inMaintenance = device?.MaintenanceSinceUtc is not null;
 
         // Без киоска оболочки нет, и код звал бы человека к ПК, за который не сесть.
-        var seatingCode = busy || inMaintenance || device?.KioskAbsentSinceUtc is not null || !allowOperationalCommands
+        var seatingCode = clubSuspended || busy || inMaintenance || device?.KioskAbsentSinceUtc is not null || !allowOperationalCommands
             ? null
             : await seatingCodes.IssueAsync(request.OrganizationId, request.DeviceId, cancellationToken);
 
@@ -277,7 +278,7 @@ public sealed class DeviceHeartbeatService(
 
         // Ключи ПК администраторов филиала: по ним без интернета придёт офлайн-аренда. Незаверенному ПК
         // ключей не даём — пустой список, а не null: агент забудет и прежние.
-        var offlineLeaseKeys = allowOperationalCommands
+        var offlineLeaseKeys = allowOperationalCommands && !clubSuspended
             ? await dbContext.OfflineLeaseKeys.AsNoTracking()
                 .Where(key => key.BranchId == request.BranchId && key.OrganizationId == request.OrganizationId && key.RevokedAtUtc == null)
                 .OrderBy(key => key.RegisteredAtUtc)
@@ -286,7 +287,7 @@ public sealed class DeviceHeartbeatService(
             : [];
 
         // Заявку на вход с телефона ПК получает по SignalR; сердцебиение — страховка на обрыв.
-        var pendingSignInClaim = allowOperationalCommands && !inMaintenance
+        var pendingSignInClaim = allowOperationalCommands && !inMaintenance && !clubSuspended
             ? await signInClaims.PendingForDeviceAsync(deviceId, cancellationToken)
             : null;
 

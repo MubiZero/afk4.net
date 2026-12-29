@@ -202,17 +202,18 @@ internal static class DeviceEndpoints
                 deviceId,
                 credentialSecret);
 
-            var suspendedCheck = await organizationStatusGuard.RequireActiveAsync(request.OrganizationId, cancellationToken);
-            if (suspendedCheck is not null)
+            var club = await organizationStatusGuard.GetAsync(request.OrganizationId, cancellationToken);
+            if (club.RefuseDeviceLink() is { } refused)
             {
-                return suspendedCheck;
+                return refused;
             }
 
             var response = await heartbeatService.RecordHeartbeatAsync(
                 deviceId,
                 request,
                 allowOperationalCommands,
-                cancellationToken);
+                cancellationToken,
+                clubSuspended: club?.IsSuspended == true);
 
             return Results.Ok(response);
         });
@@ -295,10 +296,10 @@ internal static class DeviceEndpoints
                 return Results.Unauthorized();
             }
 
-            var suspendedCheck = await organizationStatusGuard.RequireActiveAsync(result.OrganizationId, cancellationToken);
-            if (suspendedCheck is not null)
+            var club = await organizationStatusGuard.GetAsync(result.OrganizationId, cancellationToken);
+            if (club.RefuseDeviceLink() is { } refused)
             {
-                return suspendedCheck;
+                return refused;
             }
 
             await commandStore.ApplyResultAsync(result, cancellationToken);
@@ -335,10 +336,10 @@ internal static class DeviceEndpoints
                 return Results.Unauthorized();
             }
 
-            var suspendedCheck = await organizationStatusGuard.RequireActiveAsync(request.OrganizationId, cancellationToken);
-            if (suspendedCheck is not null)
+            var club = await organizationStatusGuard.GetAsync(request.OrganizationId, cancellationToken);
+            if (club.RefuseDeviceLink() is { } refused)
             {
-                return suspendedCheck;
+                return refused;
             }
 
             var result = await reconciliationService.ReconcileAsync(request, cancellationToken);

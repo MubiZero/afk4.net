@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.404 AS build
 WORKDIR /src
 
 COPY ["global.json", "./"]
@@ -18,7 +18,7 @@ RUN dotnet publish "src/AFK4.Platform.Api/AFK4.Platform.Api.csproj" \
     --no-restore \
     -o /app/publish
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.15 AS runtime
 WORKDIR /app
 
 RUN apt-get update \
@@ -31,6 +31,10 @@ ENV ASPNETCORE_URLS=http://+:8080 \
 EXPOSE 8080
 
 COPY --from=build /app/publish .
+
+# Coolify передаёт коммит сборки; /api/health отдаёт его, и выкладка сверяет версию.
+ARG SOURCE_COMMIT=""
+ENV SOURCE_COMMIT=$SOURCE_COMMIT
 
 USER app
 

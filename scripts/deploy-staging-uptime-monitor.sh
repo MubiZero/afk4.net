@@ -5,18 +5,23 @@
 # schedule. Optionally pushes Telegram secrets when the env vars are set.
 #
 # Required env:
-#   CF_API_TOKEN   - Cloudflare API token (Workers Scripts: Edit on the account)
+#   CF_API_TOKEN   - Cloudflare API token (Workers Scripts: Edit and Workers R2 Storage: Read on the account)
 #   CF_ACCOUNT_ID  - Cloudflare account id
 #
 # Optional env (set both to enable Telegram alerting, omit to keep secrets unchanged):
 #   TELEGRAM_BOT_TOKEN
 #   TELEGRAM_CHAT_ID
 #
+# Optional env (omit to keep the secret unchanged):
+#   GITHUB_RELEASE_TOKEN - fine-grained GitHub token for this repository only, Actions: Read and write.
+#                          The worker starts the 06:00 production release with it.
+#
 # Optional overrides:
 #   WORKER_NAME      (default: afk4-staging-uptime-monitor)
 #   KV_NAMESPACE     (default: afk4-staging-uptime-monitor-state)
 #   CRON_SCHEDULE    (default: */5 * * * *)
 #   COMPAT_DATE      (default: 2026-05-24)
+#   BACKUP_BUCKET    (default: afk4-db-backup)
 
 set -euo pipefail
 
@@ -24,6 +29,8 @@ export WORKER_NAME="${WORKER_NAME:-afk4-staging-uptime-monitor}"
 export KV_NAMESPACE="${KV_NAMESPACE:-afk4-staging-uptime-monitor-state}"
 export CRON_SCHEDULE="${CRON_SCHEDULE:-*/5 * * * *}"
 export COMPAT_DATE="${COMPAT_DATE:-2026-05-24}"
+export BACKUP_BUCKET="${BACKUP_BUCKET:-afk4-db-backup}"
+RELEASE_CRON="0 1 * * *" # 06:00 Asia/Dushanbe; must match worker.js
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -105,7 +112,9 @@ print(json.dumps({
     'main_module': 'worker.js',
     'compatibility_date': os.environ['COMPAT_DATE'],
     'bindings': [
-        {'type': 'kv_namespace', 'name': 'STATE', 'namespace_id': os.environ['NAMESPACE_ID']}
+        {'type': 'kv_namespace', 'name': 'STATE', 'namespace_id': os.environ['NAMESPACE_ID']},
+        # Бакет с дампами базы: воркер только читает список, чтобы заметить остановку бэкапа.
+        {'type': 'r2_bucket', 'name': 'BACKUPS', 'bucket_name': os.environ['BACKUP_BUCKET']}
     ],
     'keep_bindings': ['secret_text'],
 }))
@@ -123,12 +132,21 @@ cf_curl -X PUT \
 rm -f "$TMP_METADATA"
 echo "    OK"
 
-echo ">>> Setting cron schedule '$CRON_SCHEDULE'"
+echo ">>> Setting cron schedules '$CRON_SCHEDULE' and '$RELEASE_CRON'"
 cf_curl -X PUT -H "Content-Type: application/json" \
-  -d "[{\"cron\":\"$CRON_SCHEDULE\"}]" \
+  -d "[{\"cron\":\"$CRON_SCHEDULE\"},{\"cron\":\"$RELEASE_CRON\"}]" \
   "$CF_BASE/accounts/$CF_ACCOUNT_ID/workers/scripts/$WORKER_NAME/schedules" |
   cf_check >/dev/null
 echo "    OK"
+
+if [[ -n "${GITHUB_RELEASE_TOKEN:-}" ]]; then
+  echo ">>> Pushing GITHUB_RELEASE_TOKEN secret"
+  cf_curl -X PUT -H "Content-Type: application/json" \
+    -d "$(GITHUB_RELEASE_TOKEN="$GITHUB_RELEASE_TOKEN" python3 -c "import json,os; print(json.dumps({'name':'GITHUB_RELEASE_TOKEN','text':os.environ['GITHUB_RELEASE_TOKEN'],'type':'secret_text'}))")" \
+    "$CF_BASE/accounts/$CF_ACCOUNT_ID/workers/scripts/$WORKER_NAME/secrets" |
+    cf_check >/dev/null
+  echo "    OK"
+fi
 
 if [[ -n "${TELEGRAM_BOT_TOKEN:-}" && -n "${TELEGRAM_CHAT_ID:-}" ]]; then
   echo ">>> Pushing TELEGRAM_BOT_TOKEN secret"

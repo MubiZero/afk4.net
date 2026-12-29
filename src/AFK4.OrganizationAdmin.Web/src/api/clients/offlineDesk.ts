@@ -1,8 +1,11 @@
 import { PlatformApiClient } from '../../platformApi';
 import type {
   BranchOfflineLeaseKeyDto,
+  DismissOfflineRecordRequest,
   OfflineJournalUploadRequest,
   OfflineJournalUploadResponse,
+  OfflineJournalRecordResultDto,
+  OfflineRejectedRecordDto,
   RegisterOfflineLeaseKeyRequest
 } from '@afk4/contracts';
 
@@ -19,6 +22,15 @@ export function createOfflineDeskClient(api: PlatformApiClient) {
     /** Отозвать ключ: агенты филиала перестают ему верить с ближайшим сердцебиением. */
     revokeKey(branchId: string, keyId: string): Promise<void> {
       return api.delete<void>(`branches/${branchId}/offline-lease-keys/${encodeURIComponent(keyId)}`);
+    },
+    listRejected(branchId: string): Promise<OfflineRejectedRecordDto[]> {
+      return api.get<OfflineRejectedRecordDto[]>(`branches/${branchId}/offline-journal/rejected`);
+    },
+    carryIntoOpenShift(branchId: string, recordId: string): Promise<OfflineJournalRecordResultDto> {
+      return api.post<OfflineJournalRecordResultDto>(`branches/${branchId}/offline-journal/${encodeURIComponent(recordId)}/apply`);
+    },
+    dismissRejected(branchId: string, recordId: string, reason: string): Promise<void> {
+      return api.post<void, DismissOfflineRecordRequest>(`branches/${branchId}/offline-journal/${encodeURIComponent(recordId)}/dismiss`, { reason });
     },
     uploadJournal(branchId: string, request: OfflineJournalUploadRequest): Promise<OfflineJournalUploadResponse> {
       return api.post<OfflineJournalUploadResponse, OfflineJournalUploadRequest>(`branches/${branchId}/offline-journal`, request);

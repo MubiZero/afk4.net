@@ -18,4 +18,11 @@ public sealed record ShiftReportRowDto(
     MoneyDto? CountedCash,
     MoneyDto? Difference,
     DateTimeOffset OpenedAtUtc,
-    DateTimeOffset? ClosedAtUtc);
+    DateTimeOffset? ClosedAtUtc,
+    // Наличные за игру: входят в PosCashPaymentsTotal, остаток — бар.
+    MoneyDto? GameCashTotal = null,
+    string? OpenedByName = null,
+    string? ClosedByName = null,
+    Guid? SignOffStaffUserId = null,
+    string? SignOffName = null,
+    string? SignOffReason = null);

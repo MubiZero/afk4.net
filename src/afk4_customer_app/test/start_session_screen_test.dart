@@ -65,13 +65,23 @@ Map<String, dynamic> _offerTariff(
   'options': appliesNow ? [for (final m in minutes) _option(m, pricePerHour: pricePerHour)] : [],
 };
 
-String _offersJson({List<Map<String, dynamic>>? tariffs}) => jsonEncode({
+Map<String, dynamic> _package(String id, String name, {required int usable}) => {
+  'playerPackageId': id,
+  'name': name,
+  'remainingMinutes': 300,
+  'usableMinutes': usable,
+};
+
+String _offersJson({
+  List<Map<String, dynamic>>? tariffs,
+  List<Map<String, dynamic>> packages = const [],
+}) => jsonEncode({
   'seatLabel': 'PC-01',
   'zoneName': 'Зал A',
   'timeZone': 'Asia/Dushanbe',
   'balance': _money(100000),
   'tariffs': tariffs ?? [_offerTariff('v1', 'Дневной')],
-  'packages': [],
+  'packages': packages,
 });
 
 FakeHttpClient _serve({
@@ -94,8 +104,8 @@ FakeHttpClient _serve({
 Widget harness(
   FakeHttpClient http, {
   void Function(SitDownOutcome?)? onClosed,
-  bool? pinSet,
   String code = '482913',
+  bool canTopUp = false,
 }) => MaterialApp(
   locale: const Locale('ru'),
   localizationsDelegates: appLocalizationsDelegates,
@@ -110,7 +120,7 @@ Widget harness(
                 api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
                 branchId: 'branch-1',
                 seatingCode: code,
-                pinSet: pinSet,
+                canTopUp: canTopUp,
               ),
             ),
           );
@@ -178,7 +188,7 @@ void main() {
     expect(offersRequest.url.queryParameters['seatingCode'], '482913');
     // Своей арифметики и отдельного расчёта цены в приложении нет.
     expect(http.paths, isNot(contains('/api/me/reservations/quote')));
-    expect(find.textContaining('Начать за'), findsOneWidget);
+    expect(find.textContaining('Начать на PC-01 за'), findsOneWidget);
     expect(find.textContaining('15'), findsOneWidget);
   });
 
@@ -216,15 +226,18 @@ void main() {
     expect(find.text('5 ч'), findsNothing);
   });
 
-  testWidgets('неверный код называется причиной уже при загрузке', (tester) async {
+  testWidgets('отвергнутый при загрузке код возвращает на ввод, а не предлагает повтор', (
+    tester,
+  ) async {
     final http = _serve(
       seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
       offersError: ('{"error":"seating_code_invalid"}', 400),
     );
-    await tester.pumpWidget(harness(http, code: '000000'));
+    SitDownOutcome? closedWith;
+    await tester.pumpWidget(harness(http, code: '000000', onClosed: (o) => closedWith = o));
     await open(tester);
 
-    expect(find.textContaining('Код не подошёл'), findsOneWidget);
+    expect(closedWith, isA<CodeExpired>());
   });
 
   // Играют сию секунду — значит и тариф нужен действующий сию секунду. Тариф вне своих часов не
@@ -278,7 +291,7 @@ void main() {
     await tester.pumpWidget(harness(http, onClosed: (result) => closedWith = result));
     await open(tester);
 
-    await tester.tap(find.textContaining('Начать за'));
+    await tester.tap(find.textContaining('Начать на PC-01 за'));
     await tester.pumpAndSettle();
 
     final started = http.bodies.firstWhere((body) => body.containsKey('seatingCode'));
@@ -293,18 +306,93 @@ void main() {
 
   // Код не подошёл — это не общий сбой: он истёк, набран с чужого экрана или с опечаткой, и
   // человеку надо сказать, куда смотреть.
-  testWidgets('не подошедший код объясняется своими словами', (tester) async {
+  testWidgets('код, протухший пока выбирали, возвращает на ввод, а не оставляет тупик', (
+    tester,
+  ) async {
     final http = _serve(
       seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
       start: ('{"error":"seating_code_invalid"}', 400),
     );
-    await tester.pumpWidget(harness(http, code: '000000'));
+    SitDownOutcome? closedWith;
+    await tester.pumpWidget(harness(http, onClosed: (o) => closedWith = o));
     await open(tester);
 
-    await tester.tap(find.textContaining('Начать за'));
+    await tester.tap(find.textContaining('Начать на PC-01 за'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Код не подошёл'), findsOneWidget);
+    expect(closedWith, isA<CodeExpired>());
+  });
+
+  testWidgets('до списания видно, за какой ПК и в каком зале садишься, и баланс', (tester) async {
+    final http = _serve(
+      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+    );
+    await tester.pumpWidget(harness(http));
+    await open(tester);
+
+    expect(find.text('PC-01 · Зал A'), findsOneWidget);
+    expect(find.textContaining('Доступно: 1'), findsOneWidget);
+  });
+
+  testWidgets('свой пакет предвыбран первым, и старт идёт по нему, а не за деньги', (tester) async {
+    final http = _serve(
+      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+      offers: _offersJson(packages: [_package('p1', 'Ночь 5 часов', usable: 90)]),
+      start: ('{"session":{"seatId":"s1"}}', 200),
+    );
+    await tester.pumpWidget(harness(http));
+    await open(tester);
+
+    expect(find.textContaining('Ночь 5 часов · Осталось 5 ч'), findsOneWidget);
+    // До конца окна пакета — полтора часа: больше из него сейчас не взять.
+    expect(find.text('1 ч 30 мин'), findsOneWidget);
+    expect(find.text('2 ч'), findsNothing);
+
+    await tester.tap(find.text('Начать на PC-01 по пакету'));
+    await tester.pumpAndSettle();
+
+    final started = http.bodies.single;
+    expect(started['playerPackageId'], 'p1');
+    expect(started['tariffRuleVersionId'], '');
+    expect(started['durationMinutes'], 60);
+  });
+
+  testWidgets('пакет вне своих часов назван, но не выбирается', (tester) async {
+    final http = _serve(
+      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+      offers: _offersJson(packages: [_package('p1', 'Ночь 5 часов', usable: 0)]),
+    );
+    await tester.pumpWidget(harness(http));
+    await open(tester);
+
+    expect(find.text('Сейчас пакет не действует'), findsOneWidget);
+    // Остаётся тариф за деньги.
+    expect(find.textContaining('Начать на PC-01 за'), findsOneWidget);
+  });
+
+  testWidgets('на что не хватает денег — не нажать, и есть где пополнить', (tester) async {
+    final http = _serve(
+      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+      offers: _offersJson(
+        tariffs: [
+          {
+            ..._offerTariff('v1', 'VIP'),
+            'options': [
+              _option(60),
+              {..._option(300), 'affordable': false, 'balanceAfter': _money(-35800)},
+            ],
+          },
+        ],
+      ),
+    );
+    await tester.pumpWidget(harness(http, canTopUp: true));
+    await open(tester);
+
+    final chip = tester.widget<ChoiceChip>(
+      find.ancestor(of: find.text('5 ч · не хватает 358 с.'), matching: find.byType(ChoiceChip)),
+    );
+    expect(chip.onSelected, isNull);
+    expect(find.text('Пополнить баланс'), findsOneWidget);
   });
 
   /// ПК показывает код, но к платформе не привязан — сам игрок этого не исправит. Общее
@@ -317,7 +405,7 @@ void main() {
     await tester.pumpWidget(harness(http));
     await open(tester);
 
-    await tester.tap(find.textContaining('Начать за'));
+    await tester.tap(find.textContaining('Начать на PC-01 за'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('позовите администратора'), findsOneWidget);
@@ -332,7 +420,7 @@ void main() {
     await tester.pumpWidget(harness(http));
     await open(tester);
 
-    await tester.tap(find.textContaining('Начать за'));
+    await tester.tap(find.textContaining('Начать на PC-01 за'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('не хватает денег'), findsOneWidget);
@@ -347,7 +435,7 @@ void main() {
     await tester.pumpWidget(harness(http));
     await open(tester);
 
-    await tester.tap(find.textContaining('Начать за'));
+    await tester.tap(find.textContaining('Начать на PC-01 за'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('на обслуживании'), findsOneWidget);
@@ -363,7 +451,7 @@ void main() {
     await tester.pumpWidget(harness(http));
     await open(tester);
 
-    await tester.tap(find.textContaining('Начать за'));
+    await tester.tap(find.textContaining('Начать на PC-01 за'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('только что заняли'), findsOneWidget);
@@ -379,7 +467,7 @@ void main() {
     expect(find.text('Свободных мест нет'), findsOneWidget);
     expect(find.textContaining('стойке'), findsOneWidget);
     // Кнопки старта нет: нажимать её было бы не по чему.
-    expect(find.textContaining('Начать за'), findsNothing);
+    expect(find.textContaining('Начать на PC-01 за'), findsNothing);
   });
 
   // Выключенная кнопка без объяснения читается как поломка приложения.
@@ -415,33 +503,55 @@ void main() {
     expect(find.text('Свободных мест нет'), findsNothing);
   });
 
-  /// Про ПИН человек узнавал, только дойдя до ПК: экран лаунчера просит номер и код, которого
-  /// нет, — и обещание «начните игру без оператора» кончалось дорогой к стойке.
-  testWidgets('без ПИН-кода экран предупреждает и предлагает задать его здесь', (tester) async {
+  // Начавшему с телефона ПК войдёт сам: спрашивать ПИН-код на этом шаге не о чем.
+  testWidgets('чужая бронь впритык: вместо цен сказано, на какое время ПК занят', (tester) async {
+    final offers = jsonDecode(_offersJson()) as Map<String, dynamic>;
+    for (final tariff in offers['tariffs'] as List<dynamic>) {
+      (tariff as Map<String, dynamic>)['options'] = <dynamic>[];
+    }
+    offers['packages'] = <dynamic>[];
+    offers['reservedFromUtc'] = '2026-10-01T05:00:00Z';
+    offers['utcOffsetMinutes'] = 300;
     final http = _serve(
       seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
-    );
-    await tester.pumpWidget(harness(http, pinSet: false));
-    await open(tester);
-
-    expect(find.textContaining('ПИН-код'), findsWidgets);
-
-    // Задать ПИН — второе действие экрана, главное здесь — начать игру.
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Задать ПИН-код'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('ПИН-код для посадки за ПК'), findsOneWidget);
-  });
-
-  // Профиль ещё не прочитан: пугать предупреждением о том, чего мы не знаем, хуже молчания.
-  testWidgets('пока про ПИН неизвестно, экран о нём молчит', (tester) async {
-    final http = _serve(
-      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+      offers: jsonEncode(offers),
     );
     await tester.pumpWidget(harness(http));
     await open(tester);
 
-    expect(find.text('Задать ПИН-код'), findsNothing);
+    expect(find.text('Этот ПК забронирован на 10:00. Выберите другой.'), findsOneWidget);
+    expect(find.textContaining('ПИН'), findsNothing);
+    // Начинать нечего: выключенная кнопка под отказом звала бы нажимать ещё.
+    expect(find.text('Начать игру'), findsOneWidget, reason: 'только заголовок экрана');
+  });
+
+  // Свой пакет ещё помещается, а тарифы — нет: это не «не хватает денег».
+  testWidgets('бронь срезала все цены тарифа: выбранный тариф не жалуется на деньги', (
+    tester,
+  ) async {
+    final offers =
+        jsonDecode(
+              _offersJson(
+                tariffs: [_offerTariff('v1', 'Дневной', minutes: const [])],
+                packages: [_package('p1', 'Пакет 5 часов', usable: 30)],
+              ),
+            )
+            as Map<String, dynamic>;
+    offers['reservedFromUtc'] = '2026-10-01T05:00:00Z';
+    offers['utcOffsetMinutes'] = 300;
+    final http = _serve(
+      seats: jsonEncode([_seat(id: 's1', name: 'PC-01')]),
+      offers: jsonEncode(offers),
+    );
+    await tester.pumpWidget(harness(http));
+    await open(tester);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Дневной'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Не хватает'), findsNothing);
+    expect(find.text('Длительность'), findsNothing);
+    expect(find.textContaining('С 10:00 этот ПК забронирован'), findsNWidgets(2));
   });
 
   // Выбирать на телефоне не обязательно: тот же прайс есть на экране ПК, и кому-то удобнее

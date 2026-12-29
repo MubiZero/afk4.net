@@ -344,6 +344,28 @@ public sealed class PlatformRegistrationEndpointTests
         Assert.Empty(me.Clubs);
     }
 
+    // Игрок, заведённый клубом, имени у аккаунта сети не имеет — язык от имени не зависит.
+    [Fact]
+    public async Task Profile_ChangesTheLanguageAlone_AndKeepsTheName()
+    {
+        var recording = new RecordingSmsTransport();
+        await using var factory = FactoryWith(recording);
+        using var client = factory.CreateClient();
+
+        var session = await RegisterAsync(factory, client, recording, "+992900001085");
+        Authorize(client, session.AccessToken);
+
+        var nameless = await client.PatchAsJsonAsync("/api/me", new UpdateMyProfileRequest(null, "tg"));
+        Assert.Equal(HttpStatusCode.OK, nameless.StatusCode);
+        Assert.Equal("tg", (await nameless.Content.ReadFromJsonAsync<MePersonDto>())!.PreferredLocale);
+
+        (await client.PatchAsJsonAsync("/api/me", new UpdateMyProfileRequest("Фаррух", "tg"))).EnsureSuccessStatusCode();
+        var language = await client.PatchAsJsonAsync("/api/me", new UpdateMyProfileRequest(null, "ru"));
+        var person = await language.Content.ReadFromJsonAsync<MePersonDto>();
+        Assert.Equal("Фаррух", person!.DisplayName);
+        Assert.Equal("ru", person.PreferredLocale);
+    }
+
     [Fact]
     public async Task Profile_WithoutAToken_IsRefused()
     {

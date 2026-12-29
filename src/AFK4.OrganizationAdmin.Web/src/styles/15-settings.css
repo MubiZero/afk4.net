@@ -18,9 +18,8 @@
 
 .settings-device-detail-grid strong {
   color: var(--text-tertiary);
-  font-size: 10px;
+  font-size: var(--text-caption);
   font-weight: 500;
-  text-transform: uppercase;
 }
 
 .settings-device-detail-grid b {
@@ -66,28 +65,25 @@
   margin-top: 20px;
 }
 
-.ui-inline-error { color: var(--danger-text); font-size: 13px; margin: 0; }
+.ui-inline-error { color: var(--danger-text); font-size: var(--text-sm); margin: 0; }
+
+.management-save-foot {
+  flex-shrink: 0;
+  padding-right: 16px;
+  border-top: 1px solid var(--border-soft);
+}
 
 .management-save-bar {
-  flex-shrink: 0;
-  position: sticky;
-  bottom: 4px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
-  margin-top: 10px;
-  padding: 10px 14px;
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-card);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
 }
 
 .management-save-bar span {
   color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-caption);
 }
 
 /* Меню разделов «Управления» и «Сети»: левая колонка + экран выбранного раздела справа. Пункт —
@@ -164,7 +160,7 @@
 .management-nav button[aria-current='page'] {
   background: var(--surface-accent-soft);
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .management-nav button[aria-current='page'] svg {
@@ -208,7 +204,7 @@
   border-radius: 8px;
   background: var(--surface-elevated);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -244,8 +240,8 @@
 }
 
 .settings-device-commands b { color: var(--text-strong); font-size: var(--text-caption); font-weight: 500; }
-.settings-device-commands small { color: var(--text-tertiary); font-size: 11px; }
-.settings-device-commands em { grid-column: 1 / -1; color: var(--text-tertiary); font-size: 11px; font-style: normal; }
+.settings-device-commands small { color: var(--text-tertiary); font-size: var(--text-caption); }
+.settings-device-commands em { grid-column: 1 / -1; color: var(--text-tertiary); font-size: var(--text-caption); font-style: normal; }
 
 /* Защита ПК в карточке устройства: пункт и что с ним на самом деле. Не применилось — красным,
    «только в Проводнике» — предупреждением: это не запрет, и клуб должен это видеть. */
@@ -345,7 +341,7 @@
   object-fit: cover;
   background: var(--surface-sunken);
   color: var(--text-tertiary);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .games-cover--large {
@@ -422,8 +418,8 @@
 
 .reviews-average strong {
   color: var(--text-strong);
-  font-size: 34px;
-  font-weight: 700;
+  font-size: var(--text-xl);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -509,7 +505,7 @@
   align-items: center;
   gap: 8px;
   color: var(--text-strong);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .reviews-item time {
@@ -521,13 +517,13 @@
 .reviews-item p {
   margin: 8px 0 0;
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--text-base);
   white-space: pre-line;
 }
 
 .reviews-item .reviews-no-comment {
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .reviews-stars {
@@ -584,7 +580,7 @@
 
 .reviews-item .reviews-reply p {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .reviews-editor {
@@ -617,7 +613,7 @@
   background: var(--surface-sunken);
   color: var(--text-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.5;
   resize: vertical;
 }
@@ -666,7 +662,7 @@
 
 .reviews-confirm p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 /* Карточка ПК → Железо: что поменялось — зачёркнутое было и жирное стало. */
@@ -691,7 +687,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .device-hardware-changes li {

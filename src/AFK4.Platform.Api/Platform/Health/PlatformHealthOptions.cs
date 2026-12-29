@@ -18,4 +18,9 @@ public sealed class PlatformHealthOptions
 
     /// <summary>Прогоны старше этого срока удаляются — история outbox за год не нужна никому.</summary>
     public TimeSpan JobRunRetention { get; set; } = TimeSpan.FromDays(30);
+
+    /// <summary>Столько ответов 5xx за <see cref="ServerErrorWindow"/> — уже всплеск, о нём пишем операторам.</summary>
+    public int ServerErrorThreshold { get; set; } = 10;
+
+    public TimeSpan ServerErrorWindow { get; set; } = TimeSpan.FromMinutes(15);
 }

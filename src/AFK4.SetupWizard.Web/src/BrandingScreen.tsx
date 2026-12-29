@@ -128,10 +128,10 @@ export function BrandingScreen({
             выбранный остаётся выбранным, пока не выбрали другой. Здесь это кнопки-переключатели,
             и «без логотипа» — законное состояние: клуб откроется и без него. */}
         {presets === null && showPresetsSkeleton && (
-          <p className="ui-field-hint" role="status">{t('setup.wizard.branding.logoLoading')}</p>
+          <p className="wizard-step-note" role="status">{t('setup.wizard.branding.logoLoading')}</p>
         )}
         {presets !== null && presets.length === 0 && (
-          <p className="ui-field-hint">{t('setup.wizard.branding.logoUnavailable')}</p>
+          <p className="wizard-step-note">{t('setup.wizard.branding.logoUnavailable')}</p>
         )}
 
         <div className="wizard-preset-grid" role="group" aria-label={t('setup.wizard.branding.logo')}>

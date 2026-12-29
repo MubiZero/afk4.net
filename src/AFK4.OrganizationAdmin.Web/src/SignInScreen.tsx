@@ -9,7 +9,7 @@ import type { AuthStatus } from './operatorTypes';
 import { isGuid } from './operatorHelpers';
 import { AuthFrame } from './AuthFrame';
 import { PinBoxes } from './auth/PinBoxes';
-import { projectFirstSignInError, projectPinSignInError, projectNextStepError } from './auth/signInErrors';
+import { isSignInUnreachable, projectFirstSignInError, projectPinSignInError, projectNextStepError } from './auth/signInErrors';
 import { formatLocalWithPrefix, fullPhoneDigits, isCompleteLocalPhone, isEmail, isIncompleteLocalPhone } from '@afk4/formatting';
 
 /**
@@ -68,6 +68,8 @@ export function SignInScreen({
   const [touched, setTouched] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(hostError);
+  // Отказ был обрывом связи: набранное остаётся, рядом «Повторить», клетки не краснеют.
+  const [unreachable, setUnreachable] = useState(false);
   const isChecking = authStatus === 'checking';
 
   useEffect(() => {
@@ -90,6 +92,7 @@ export function SignInScreen({
     setStep(next);
     setDigits('');
     setError(null);
+    setUnreachable(false);
   };
 
   const backToIdentity = () => goTo(step.kind === 'pin' && step.via === 'login' ? { kind: 'login' } : { kind: 'phone' });
@@ -101,6 +104,7 @@ export function SignInScreen({
   const run = async (work: () => Promise<void>, onError: (cause: unknown) => void) => {
     setIsBusy(true);
     setError(null);
+    setUnreachable(false);
     try {
       await work();
     } catch (cause) {
@@ -150,6 +154,15 @@ export function SignInScreen({
     setError(message);
   };
 
+  const failStep = (cause: unknown, message: string) => {
+    if (isSignInUnreachable(cause)) {
+      setUnreachable(true);
+      setError(message);
+      return;
+    }
+    failPin(message);
+  };
+
   const submitPin = (pin: string) => {
     if (step.kind !== 'pin') return;
     const via = step.via;
@@ -163,7 +176,7 @@ export function SignInScreen({
           setDigits('');
         }
       },
-      (cause) => failPin(projectPinSignInError(cause, via, t))
+      (cause) => failStep(cause, projectPinSignInError(cause, via, t))
     );
   };
 
@@ -173,7 +186,7 @@ export function SignInScreen({
         await actions.checkInviteCode(phoneNumber, code);
         goTo({ kind: 'newPin', code });
       },
-      (cause) => failPin(projectFirstSignInError(cause, t))
+      (cause) => failStep(cause, projectFirstSignInError(cause, t))
     );
   };
 
@@ -192,7 +205,7 @@ export function SignInScreen({
     const code = step.code;
     void run(
       () => actions.acceptInvite(phoneNumber, code, pin),
-      (cause) => failPin(projectFirstSignInError(cause, t))
+      (cause) => failStep(cause, projectFirstSignInError(cause, t))
     );
   };
 
@@ -345,11 +358,12 @@ export function SignInScreen({
           onChange={(value) => {
             setDigits(value);
             setError(null);
+            setUnreachable(false);
           }}
           onComplete={screen.submit}
           secret={step.kind !== 'inviteCode'}
           autoComplete={screen.autoComplete}
-          invalid={error !== null}
+          invalid={error !== null && !unreachable}
           disabled={isBusy}
           describedBy={error !== null ? errorId : undefined}
         />
@@ -364,6 +378,10 @@ export function SignInScreen({
         </p>
 
         {error !== null && <Alert id={errorId} icon>{error}</Alert>}
+
+        {unreachable && digits.length === PIN_LENGTH && (
+          <Button type="submit" variant="primary" block busy={isBusy}>{t('common.retry')}</Button>
+        )}
 
         {step.kind === 'pin' && (
           <button

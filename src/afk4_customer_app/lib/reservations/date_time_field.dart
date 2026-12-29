@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'club_time.dart';
 import '../l10n/locale_context.dart';
 import '../format/date_time.dart';
 import '../l10n/app_localizations.dart';
@@ -19,6 +20,7 @@ class DateTimeField extends StatelessWidget {
     required this.value,
     required this.firstAllowed,
     required this.onChanged,
+    this.suggest,
   });
 
   final String label;
@@ -27,6 +29,9 @@ class DateTimeField extends StatelessWidget {
   /// Раньше этого момента выбирать нечего.
   final DateTime firstAllowed;
   final ValueChanged<DateTime> onChanged;
+
+  /// Поправить предлагаемое время: например, не предлагать час, когда клуб закрыт.
+  final DateTime Function(DateTime)? suggest;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +45,9 @@ class DateTimeField extends StatelessWidget {
       child: InputDecorator(
         decoration: InputDecoration(labelText: label),
         child: Text(
-          chosen == null ? l.customerReservationsNotChosen : formatDateTime(l, chosen, locale),
+          chosen == null
+              ? l.customerReservationsNotChosen
+              : formatDateTime(l, chosen, locale, now: firstAllowed),
           style: theme.textTheme.bodyLarge,
         ),
       ),
@@ -51,13 +58,8 @@ class DateTimeField extends StatelessWidget {
   /// минуту. Бронь «начиная прямо сейчас» сервер всё равно не примет — предлагать её значит
   /// готовить отказ.
   DateTime get _suggested {
-    final rounded = DateTime(
-      firstAllowed.year,
-      firstAllowed.month,
-      firstAllowed.day,
-      firstAllowed.hour,
-    );
-    return rounded.add(const Duration(hours: 1));
+    final next = nextWholeHour(firstAllowed);
+    return suggest?.call(next) ?? next;
   }
 
   Future<void> _pick(BuildContext context) async {

@@ -15,6 +15,7 @@ import { EmptyState, ErrorState } from '@/components/ui/states';
 import { DeferredSkeleton, SkeletonCard, SkeletonChart, SkeletonRows, SkeletonTiles } from '@/components/ui/skeletons';
 import { useI18n } from '@/i18n/I18nProvider';
 import { majorToMinor } from '@afk4/money';
+import { formatDateParts } from '@afk4/formatting';
 import type { BranchDynamicsApi } from '@/api/platformClients/branchDynamics';
 import type { BranchDynamics, OrganizationBranch } from '@/api/types';
 import { countAliveDays, toDynamicsSeries } from './dynamicsModel';
@@ -75,7 +76,10 @@ export function OrganizationDynamicsTab({ client, organizationId, branches }: {
 // Верхнеуровневая функция, а не компонент, вложенный в рендер OrganizationDynamicsTab: вложенное
 // определение пересоздавало бы тип компонента на каждый рендер и размонтировало бы поддерево.
 function DynamicsContent({ i18n, data }: { i18n: ReturnType<typeof useI18n>; data: BranchDynamics }) {
-  const { t, formatNumber } = i18n;
+  const { t, formatNumber, locale } = i18n;
+  // День приходит как «2026-12-28» без пояса: читаем и пишем его в UTC, чтобы число не съехало.
+  const shortDay = (day: string) => formatDateParts(day, locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const longDay = (day: string) => formatDateParts(day, locale, { dateStyle: 'medium', timeZone: 'UTC' });
 
   if (data.days.length === 0) return <EmptyState message={t('platform.dynamics.empty')} next="calm" />;
 
@@ -111,9 +115,13 @@ function DynamicsContent({ i18n, data }: { i18n: ReturnType<typeof useI18n>; dat
       {/* Явные три величины связи рядом: не выходил на связь (data.daysWithoutAgent) и нет данных
           (data.daysWithUnknownAgent) — разные факты, которые нельзя схлопывать в один «плохой»
           бакет. Оба берутся из ответа сервера, а не пересчитываются заново. */}
-      <div className="pc-kv"><span>{t('platform.dynamics.agent.alive')}</span><span className="ui-num">{formatNumber(aliveDays)}</span></div>
-      <div className="pc-kv"><span>{t('platform.dynamics.agent.dead')}</span><span className="ui-num">{formatNumber(data.daysWithoutAgent)}</span></div>
-      <div className="pc-kv"><span>{t('platform.dynamics.agent.unknown')}</span><span className="ui-num">{formatNumber(data.daysWithUnknownAgent)}</span></div>
+      <Card>
+        <CardContent>
+          <div className="pc-kv"><span>{t('platform.dynamics.agent.alive')}</span><span className="ui-num">{formatNumber(aliveDays)}</span></div>
+          <div className="pc-kv"><span>{t('platform.dynamics.agent.dead')}</span><span className="ui-num">{formatNumber(data.daysWithoutAgent)}</span></div>
+          <div className="pc-kv"><span>{t('platform.dynamics.agent.unknown')}</span><span className="ui-num">{formatNumber(data.daysWithUnknownAgent)}</span></div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -124,11 +132,12 @@ function DynamicsContent({ i18n, data }: { i18n: ReturnType<typeof useI18n>; dat
             <ResponsiveContainer width="100%" height={DYNAMICS_CHART_HEIGHT}>
               <LineChart data={series}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-soft)" />
-                <XAxis dataKey="date" stroke="var(--text-tertiary)" fontSize={12} />
+                <XAxis dataKey="date" stroke="var(--text-tertiary)" fontSize={12} tickFormatter={shortDay} />
                 <YAxis stroke="var(--text-tertiary)" fontSize={12} />
                 <Tooltip
                   formatter={value => formatMinorUnits(majorToMinor(Number(value)), data.totalRevenue.currencyCode)}
                   contentStyle={{ background: 'var(--surface-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)' }}
+                  labelFormatter={label => longDay(String(label))}
                 />
                 <Line type="monotone" dataKey="revenue" stroke="var(--accent)" name={t('platform.dynamics.series.revenue')} />
               </LineChart>
@@ -146,9 +155,9 @@ function DynamicsContent({ i18n, data }: { i18n: ReturnType<typeof useI18n>; dat
             <ResponsiveContainer width="100%" height={DYNAMICS_CHART_HEIGHT}>
               <LineChart data={series}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-soft)" />
-                <XAxis dataKey="date" stroke="var(--text-tertiary)" fontSize={12} />
+                <XAxis dataKey="date" stroke="var(--text-tertiary)" fontSize={12} tickFormatter={shortDay} />
                 <YAxis stroke="var(--text-tertiary)" fontSize={12} allowDecimals={false} />
-                <Tooltip contentStyle={{ background: 'var(--surface-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)' }} />
+                <Tooltip labelFormatter={label => longDay(String(label))} contentStyle={{ background: 'var(--surface-elevated)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)' }} />
                 <Line type="monotone" dataKey="sessions" stroke="var(--success)" name={t('platform.dynamics.series.sessions')} />
               </LineChart>
             </ResponsiveContainer>

@@ -49,10 +49,9 @@ public sealed class LegacyEndpointGuardTests
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         Assert.Empty(await db.LedgerEntries.ToListAsync());
-        // A blocked attempt leaves an audit trail.
-        var audit = await db.AuditRecords.SingleAsync();
-        Assert.Equal(AuditActionNames.MoneyActionRequested, audit.Action);
-        Assert.Equal(AuditOutcome.Denied, audit.Outcome);
+        // Это перенаправление на согласование, а не отказ: в журнале «Отказано» никому не приписывается.
+        // Саму заявку пишет /money-actions.
+        Assert.Empty(await db.AuditRecords.ToListAsync());
     }
 
     [Fact]
@@ -81,6 +80,10 @@ public sealed class LegacyEndpointGuardTests
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         // Only the seeded prior-spend entry remains; no new manual correction.
         Assert.False(await db.LedgerEntries.AnyAsync(e => e.EntryType == LedgerEntryTypeNames.ManualCorrection));
+        // Превышенный потолок остаётся настоящим отказом.
+        var audit = await db.AuditRecords.SingleAsync();
+        Assert.Equal(AuditActionNames.MoneyActionRequested, audit.Action);
+        Assert.Equal(AuditOutcome.Denied, audit.Outcome);
     }
 
     [Fact]
@@ -137,6 +140,7 @@ public sealed class LegacyEndpointGuardTests
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
         Assert.False(await db.LedgerEntries.AnyAsync(e => e.EntryType == LedgerEntryTypeNames.Refund));
+        Assert.Empty(await db.AuditRecords.ToListAsync());
     }
 
     [Fact]

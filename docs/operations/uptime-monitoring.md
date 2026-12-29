@@ -1,7 +1,7 @@
 # Uptime Monitoring Runbook
 
 Status: active Cloudflare Worker uptime monitor (`api.afk4.net` / `platform.afk4.net`, which became production after the 2026-12-09 environment split; see `docs/operations/production-release.md`)
-Last updated: 2026-12-12
+Last updated: 2026-12-29
 
 ## Purpose
 
@@ -41,19 +41,22 @@ upgrade to a SaaS that provides one.
 
 ## What Is Monitored
 
-Five probes in `worker.js` cover the public production surface that a real
-outage would break (these hostnames served staging before 2026-12-09).
-They run from Cloudflare's network on a 5-minute cron schedule.
+Probes in `worker.js` cover the public production surface that a real outage would break (these hostnames served
+staging before 2026-12-09). They run from Cloudflare's network on a 5-minute cron schedule.
 
-| # | Endpoint | Method | Expected status | Expected body keyword |
-|---|---|---|---|---|
-| 1 | `https://api.afk4.net/api/health` | GET | 200 | `"status":"ok"` |
-| 2 | `https://api.afk4.net/api/health/ready` | GET | 200 | `"status":"ok"` |
-| 3 | `https://api.afk4.net/api/platform/auth/sign-in` (POST body `{}`) | POST | **401** | - |
-| 4 | `https://platform.afk4.net/healthz` | GET | 200 | `ok` |
-| 5 | `https://platform.afk4.net/` | GET | 200 | `AFK4 Platform Platform Control` |
+| Monitor | Request | Expected |
+|---|---|---|
+| `platform-api-health` | `GET https://api.afk4.net/api/health` | 200, `"status":"ok"` |
+| `platform-api-ready` | `GET https://api.afk4.net/api/health/ready` | 200, `"status":"ok"` |
+| `platform-api-auth-401` | `POST https://api.afk4.net/api/platform/auth/sign-in`, body `{}` | **401** |
+| `control-plane-spa-healthz` | `GET https://platform.afk4.net/healthz` | 200, `ok` |
+| `control-plane-spa-shell` | `GET https://platform.afk4.net/` | 200, `id="root"` |
+| `panel-spa-healthz` | `GET https://panel.afk4.net/healthz` | 200, `ok` |
+| `panel-spa-shell` | `GET https://panel.afk4.net/` | 200, `id="root"` |
+| `updates-installer` | `HEAD https://updates.afk4.net/afk4-updates-staging/organization-admin/internal/latest/…msi` | 200 |
+| `postgres-backup` | R2 list of `afk4-db-backup` (binding `BACKUPS`) | newest `.dmp` younger than 3 h and at least half the size of the previous one |
 
-Monitor 3 deliberately submits an empty body to the platform-admin
+`platform-api-auth-401` deliberately submits an empty body to the platform-admin
 sign-in endpoint. The endpoint MUST answer 401. A 5xx means the auth
 pipeline or DB is broken even though `/api/health` may still look
 healthy. A 200/204 means the platform-admin guard regressed and must
@@ -65,7 +68,8 @@ be investigated immediately.
   keyed `fail-streak:<monitor-name>`.
 - A Telegram alert fires only when:
   - the failure streak crosses `FAIL_CONSEC_THRESHOLD = 2` (i.e. the
-    second consecutive failed probe), or
+    second consecutive failed probe),
+  - the monitor is still down 6 hours later (and every 6 hours after), or
   - a previously-down monitor returns to OK.
 - All other runs are silent. This avoids the noisy "alert every 5
   minutes while the outage drags on" pattern.
@@ -73,6 +77,14 @@ be investigated immediately.
   the Workers `tail` stream, and silently no-ops on alert sends. That
   means it is safe to deploy the worker before the Telegram bot is
   provisioned.
+
+## Morning Release Trigger
+
+The same worker starts `Coolify Production Deploy` at 06:00 Dushanbe (`0 1 * * *` UTC), because GitHub runs its own
+schedule hours late. It needs the `GITHUB_RELEASE_TOKEN` secret: a fine-grained GitHub token limited to this repository
+with `Actions: Read and write`. Pass it as an env var to the deploy script. If the start fails, the worker sends a
+Telegram alert. Once the worker has started a release on time, drop the `schedule` block from the workflow, otherwise the
+late GitHub run can release a daytime tag in the evening.
 
 ## First-Time Setup
 
@@ -84,6 +96,7 @@ with the following policies. Both scoped to the AFK4 Cloudflare
 account.
 
 - `Workers Scripts: Read + Edit`
+- `Workers R2 Storage: Read` (binding of the backup bucket)
 - `Account Settings: Read`
 
 Token expiration: 90 days is fine; rotate from the same screen.
@@ -152,15 +165,16 @@ When a Telegram alert fires:
      transient. Watch the next intervals; the worker will send a
      RECOVERED message automatically once the streak resets.
    - If reproduction fails the same way, the outage is real.
-2. For Platform API alerts (monitors 1–3), check the Coolify
+2. For Platform API alerts (`platform-api-*` monitors), check the Coolify
    application logs for `afk4-platform-api-prod` first (or `-staging` if
    probing staging). The API container most commonly crashes on a bad
    migration or an exhausted DB connection pool.
-3. For SPA alerts (monitors 4–5), check the Coolify application
+3. For SPA alerts (`*-spa-*` monitors), check the Coolify application
    logs for `afk4-platform-control-prod` and the Traefik ingress
    labels. The SPA most commonly fails on a broken build or a missing
    Let's Encrypt cert renewal.
-4. If the failure mode looks like a database problem, follow
+4. What to do next, including `postgres-backup`, rollback and restore: [`incident.md`](incident.md).
+   If the failure mode looks like a database problem, follow
    [`postgres-backup-restore.md`](postgres-backup-restore.md) before
    restoring from a backup. Most "DB is down" alerts are actually
    migration or connection-pool issues that do not need a restore.
@@ -174,7 +188,7 @@ When a Telegram alert fires:
 Since 2026-12-09, `api.afk4.net` and `platform.afk4.net` are production, while
 staging lives on `api.staging.afk4.net`, `platform.staging.afk4.net`, and
 `panel.staging.afk4.net` (`docs/operations/production-release.md`). Add probes
-for `*.staging.afk4.net` (and `panel.afk4.net`) to `worker.js` if staging
+for `*.staging.afk4.net` to `worker.js` if staging
 regressions should also alert.
 
 Add a second alert channel for production:
@@ -194,7 +208,7 @@ required.
 
 - Cloudflare cron is best-effort. A 4-minute outage that resolves
   itself can go undetected. This is acceptable for the pilot.
-- The auth-pipeline monitor (#3) is a deliberate failed sign-in and
+- The auth-pipeline monitor (`platform-api-auth-401`) is a deliberate failed sign-in and
   produces an `audit_records` row each interval. The audit table will
   accumulate ~288 such rows per day. When audit retention work lands,
   exclude these rows from the retention sweep either by actor IP

@@ -4,6 +4,7 @@ using AFK4.Platform.Api.Devices;
 using AFK4.Platform.Api.Diagnostics;
 using AFK4.Platform.Api.Platform.Entitlements;
 using AFK4.Platform.Api.Sessions;
+using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.FloorMap;
 using AFK4.Shared.Contracts.Install;
@@ -70,10 +71,15 @@ public sealed class EfFloorMapReadService(
             .Where(session => session.BranchId == branchId && SessionStateNames.Occupying.Contains(session.State))
             .ToListAsync(cancellationToken);
         var lastFailedCommands = await GetLastFailedCommandsAsync(assignedDeviceIds, cancellationToken);
+        foreach (var (deviceId, type) in await GetUnansweredCommandsAsync(devices.Values, now, cancellationToken))
+        {
+            lastFailedCommands.TryAdd(deviceId, type);
+        }
 
         var assignmentsBySeat = activeAssignments
             .GroupBy(assignment => assignment.SeatId)
             .ToDictionary(group => group.Key, group => group.OrderByDescending(assignment => assignment.AttachedAtUtc).First());
+        var nextReservationsBySeat = await LoadNextReservationsAsync(branchId, now, cancellationToken);
         var sessionsBySeat = sessions
             .GroupBy(session => session.SeatId)
             .ToDictionary(group => group.Key, group => group.OrderByDescending(session => session.UpdatedAtUtc).First());
@@ -112,9 +118,27 @@ public sealed class EfFloorMapReadService(
                 .Where(account => playerAccountIds.Contains(account.PlayerAccountId))
                 .ToDictionaryAsync(account => account.PlayerAccountId, cancellationToken);
 
+        // Гость по брони — не безымянный: имя на брони и есть то, по чему его ищет стойка, когда он
+        // подходит продлить.
+        var guestSessionIds = sessionsBySeat.Values
+            .Where(session => session.PlayerAccountId is null)
+            .Select(session => (Guid?)session.SessionId)
+            .ToList();
+        var bookedNames = guestSessionIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : (await dbContext.Reservations
+                    .AsNoTracking()
+                    .Where(reservation => reservation.BranchId == branchId && guestSessionIds.Contains(reservation.StartedSessionId))
+                    .Select(reservation => new { reservation.StartedSessionId, reservation.CustomerName })
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(reservation => reservation.StartedSessionId!.Value, reservation => reservation.CustomerName);
+
         var allowance = await PlanDevices.ForOrganizationAsync(dbContext, branch.OrganizationId, cancellationToken);
         var seatStatuses = seats
-            .Select(seat => CreateSeatStatus(seat, zonesById, assignmentsBySeat, devices, sessionsBySeat, tariffVersionsById, tariffsById, playerAccountsById, allowance, lastFailedCommands, now))
+            .Select(seat => CreateSeatStatus(seat, zonesById, assignmentsBySeat, devices, sessionsBySeat, tariffVersionsById, tariffsById, playerAccountsById, bookedNames, allowance, lastFailedCommands, now))
+            .Select(status => nextReservationsBySeat.TryGetValue(status.SeatId, out var next)
+                ? status with { NextReservationAtUtc = next.StartsAtUtc, NextReservationName = next.CustomerName }
+                : status)
             .OrderBy(seat => zonesById.TryGetValue(seat.ZoneId, out var zone) ? zone.SortOrder : int.MaxValue)
             .ThenBy(seat => seat.SortOrder)
             .ThenBy(seat => seat.SeatName, StringComparer.OrdinalIgnoreCase)
@@ -138,6 +162,29 @@ public sealed class EfFloorMapReadService(
         return new FloorMapReadResult(dto, FloorMapEtag.Compute(zones, seats));
     }
 
+    // Бронь дальше полусуток стойке сейчас не помеха: ни один вариант времени до неё не дотягивается.
+    private static readonly TimeSpan ReservationWarningHorizon = TimeSpan.FromHours(12);
+
+    private async Task<Dictionary<Guid, ReservationEntity>> LoadNextReservationsAsync(
+        Guid branchId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var until = now + ReservationWarningHorizon;
+        var upcoming = await dbContext.Reservations
+            .AsNoTracking()
+            .Where(reservation => reservation.BranchId == branchId &&
+                reservation.SeatId != null &&
+                (reservation.State == ReservationStateNames.Confirmed ||
+                 reservation.State == ReservationStateNames.Seated) &&
+                reservation.StartedSessionId == null &&
+                reservation.EndsAtUtc > now &&
+                reservation.StartsAtUtc < until)
+            .ToListAsync(cancellationToken);
+
+        return upcoming
+            .GroupBy(reservation => reservation.SeatId!.Value)
+            .ToDictionary(group => group.Key, group => group.OrderBy(reservation => reservation.StartsAtUtc).First());
+    }
+
     private SeatStatusDto CreateSeatStatus(
         SeatEntity seat,
         IReadOnlyDictionary<Guid, ZoneEntity> zones,
@@ -147,6 +194,7 @@ public sealed class EfFloorMapReadService(
         IReadOnlyDictionary<Guid, TariffVersionEntity> tariffVersionsById,
         IReadOnlyDictionary<Guid, TariffEntity> tariffsById,
         IReadOnlyDictionary<Guid, PlayerAccountEntity> playerAccountsById,
+        IReadOnlyDictionary<Guid, string> bookedNames,
         PlanDevices.Allowance allowance,
         IReadOnlyDictionary<Guid, string> lastFailedCommands,
         DateTimeOffset now)
@@ -184,7 +232,8 @@ public sealed class EfFloorMapReadService(
             AccruedCostMinorUnits: accruedCostMinorUnits,
             CurrencyCode: currencyCode,
             SessionVersion: activeSession?.Version,
-            PlayerDisplayName: GetPlayerDisplayName(activeSession, playerAccountsById),
+            PlayerDisplayName: GetPlayerDisplayName(activeSession, playerAccountsById)
+                ?? (activeSession is not null ? bookedNames.GetValueOrDefault(activeSession.SessionId) : null),
             TariffName: GetTariffName(activeSession, tariffVersionsById, tariffsById),
             SessionStartedAtUtc: activeSession?.StartedAtUtc,
             AssistanceRequestedAtUtc: device?.AssistanceRequestedAtUtc,
@@ -226,7 +275,7 @@ public sealed class EfFloorMapReadService(
     /// устройства, и если она — провал, это и есть сбой. Любой следующий успех (та же команда
     /// повтором или разблокировка при старте сессии) сбой снимает сам.
     /// </summary>
-    private async Task<IReadOnlyDictionary<Guid, string>> GetLastFailedCommandsAsync(
+    private async Task<Dictionary<Guid, string>> GetLastFailedCommandsAsync(
         IReadOnlyCollection<Guid> deviceIds,
         CancellationToken cancellationToken)
     {
@@ -256,6 +305,49 @@ public sealed class EfFloorMapReadService(
         return failures
             .Where(failure => latestAt.TryGetValue(failure.DeviceId, out var at) && failure.UpdatedAtUtc == at)
             .GroupBy(failure => failure.DeviceId)
+            .ToDictionary(group => group.Key, group => group.First().Type);
+    }
+
+    // Сколько ждём ответа ПК на блокировку или разблокировку, прежде чем сказать администратору.
+    private static readonly TimeSpan CommandAnswerTimeout = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// ПК на связи, а на последнюю блокировку или разблокировку не отвечает: карта называет это той же
+    /// «не прошедшей» командой — с тем же «Повторить». Без связи сказано уже самим «нет связи».
+    /// </summary>
+    private async Task<IReadOnlyDictionary<Guid, string>> GetUnansweredCommandsAsync(
+        IEnumerable<DeviceEntity> devices,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var onlineIds = devices
+            .Where(device => DeviceLiveness.IsOnline(device, now, diagnosticsOptions.StaleHeartbeatSeconds))
+            .Select(device => device.DeviceId)
+            .ToList();
+        if (onlineIds.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        var overdue = now - CommandAnswerTimeout;
+        var pending = await dbContext.DeviceCommands
+            .AsNoTracking()
+            .Where(command =>
+                onlineIds.Contains(command.DeviceId) &&
+                command.Status == DeviceCommandStatusNames.Pending &&
+                command.CreatedAtUtc <= overdue &&
+                (command.Type == DeviceCommandTypeNames.Lock || command.Type == DeviceCommandTypeNames.Unlock) &&
+                // Всё, что было после неё, отменяет вопрос: более новая команда или любой ответ ПК.
+                !dbContext.DeviceCommands.Any(later =>
+                    later.DeviceId == command.DeviceId &&
+                    RetryableCommandTypes.Contains(later.Type) &&
+                    (later.CreatedAtUtc > command.CreatedAtUtc ||
+                        (SettledCommandStatuses.Contains(later.Status) && later.UpdatedAtUtc > command.CreatedAtUtc))))
+            .Select(command => new { command.DeviceId, command.Type })
+            .ToListAsync(cancellationToken);
+
+        return pending
+            .GroupBy(command => command.DeviceId)
             .ToDictionary(group => group.Key, group => group.First().Type);
     }
 

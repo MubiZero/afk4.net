@@ -51,6 +51,10 @@ export interface SessionItem {
   startMs: number;
   endMs: number | null;
   open: boolean;
+  /** Сессию закрыли: ПК свободен с endMs. Незакрытая держит место и после планового конца. */
+  ended: boolean;
+  /** Время идёт: на паузе и в ожидании расчёта плановый конец просроченным не называют. */
+  running: boolean;
   playerName: string;
   tariffName: string | null;
 }
@@ -60,6 +64,8 @@ export interface SessionBlock {
   leftPct: number;
   widthPct: number;
   open: boolean;
+  /** Где внутри блока начинается хвост после планового конца, в процентах ширины блока. */
+  overdueFromPct: number | null;
 }
 
 export interface SeatRow {
@@ -191,7 +197,7 @@ export function mapReservationsToItems(
       durationMinutes,
       customerName: reservation.customerName || guestName,
       phoneNumber,
-      note: reservation.note || phoneNumber,
+      note: reservation.note ?? '',
       playerAccountId: reservation.playerAccountId ?? '',
       platformPersonId: reservation.platformPersonId ?? '',
       seatId: reservation.seatId ?? '',
@@ -231,22 +237,37 @@ export function computeAxis(_items: BookingItem[], dayStartMs: number, _nowMs: n
   return { startMs, endMs, spanMs: endMs - startMs, ticks: buildTicks(startMs, endMs - 1) };
 }
 
-function toBlock(item: BookingItem, axis: TimelineAxis): BookingBlock {
-  const rawLeft = ((item.startMs - axis.startMs) / axis.spanMs) * 100;
-  const rawWidth = ((item.endMs - item.startMs) / axis.spanMs) * 100;
-  const leftPct = Math.min(100, Math.max(0, rawLeft));
-  const widthPct = Math.min(100 - leftPct, Math.max(1, rawWidth));
-  return { item, leftPct, widthPct };
+// Отрезок на оси суток: обрезается с обоих краёв, а не только сдвигается к 00:00 — иначе вчерашняя
+// бронь 23:00–00:30 занимала бы дорожку до 01:30. Целиком вне суток — не рисуется (null).
+function clipToAxis(startMs: number, endMs: number, axis: TimelineAxis, minPct: number) {
+  const from = Math.max(startMs, axis.startMs);
+  const to = Math.min(endMs, axis.endMs);
+  if (to <= from) return null;
+  const leftPct = ((from - axis.startMs) / axis.spanMs) * 100;
+  return { leftPct, widthPct: Math.min(100 - leftPct, Math.max(minPct, ((to - from) / axis.spanMs) * 100)) };
+}
+
+function toBlock(item: BookingItem, axis: TimelineAxis): BookingBlock | null {
+  const clip = clipToAxis(item.startMs, item.endMs, axis, 1);
+  return clip && { item, ...clip };
 }
 
 // Открытая сессия тянется до правого края оси (конца нет); ограниченная — до дедлайна.
-function toSessionBlock(item: SessionItem, axis: TimelineAxis): SessionBlock {
-  const endMs = item.open ? axis.endMs : (item.endMs ?? axis.endMs);
-  const rawLeft = ((item.startMs - axis.startMs) / axis.spanMs) * 100;
-  const rawWidth = ((endMs - item.startMs) / axis.spanMs) * 100;
-  const leftPct = Math.min(100, Math.max(0, rawLeft));
-  const widthPct = Math.min(100 - leftPct, Math.max(0.6, rawWidth));
-  return { item, leftPct, widthPct, open: item.open };
+function toSessionBlock(item: SessionItem, axis: TimelineAxis, nowMs: number): SessionBlock | null {
+  const endMs = item.open ? axis.endMs : (occupiedUntilMs(item, nowMs) ?? axis.endMs);
+  const clip = clipToAxis(item.startMs, endMs, axis, 0.6);
+  if (!clip) return null;
+  const from = Math.max(item.startMs, axis.startMs);
+  const to = Math.min(endMs, axis.endMs);
+  const overdue = item.running && !item.ended && item.endMs !== null && item.endMs < to;
+  const overdueFromPct = overdue ? Math.max(0, ((item.endMs! - from) / (to - from)) * 100) : null;
+  return { item, ...clip, open: item.open, overdueFromPct };
+}
+
+// Незакрытая сессия занимает ПК хотя бы до сейчас: плановый конец прошёл, а гость ещё не рассчитан.
+function occupiedUntilMs(session: SessionItem, nowMs: number): number | null {
+  if (session.endMs === null || session.ended) return session.endMs;
+  return Math.max(session.endMs, nowMs);
 }
 
 // Структурная форма DTO сессии с бэкенда (см. SessionTimelineItemDto) — модель не зависит от клиента.
@@ -277,6 +298,8 @@ export function mapSessionDtosToItems(dtos: SessionDtoLike[]): SessionItem[] {
       startMs,
       endMs: open ? null : endMs,
       open,
+      ended: dto.endedAtUtc !== null,
+      running: dto.state === 'active',
       playerName: dto.playerDisplayName ?? '',
       tariffName: dto.tariffName ?? null
     });
@@ -288,20 +311,26 @@ export function buildSeatRows(
   seats: SeatSummary[],
   items: BookingItem[],
   axis: TimelineAxis,
-  sessions: SessionItem[] = []
+  sessions: SessionItem[] = [],
+  nowMs: number = Date.now()
 ): { groups: ZoneRowGroup[]; unplaced: BookingItem[] } {
-  const placeable = items.filter((i) => i.state !== 'cancelled' && i.seatId.length > 0);
+  const placeable = items.filter((i) => i.state !== 'cancelled');
   const bySeat = new Map<string, BookingBlock[]>();
   const seatIds = new Set(seats.map((s) => s.id));
   const unplaced: BookingItem[] = [];
 
   for (const item of placeable) {
     if (!seatIds.has(item.seatId)) {
-      unplaced.push(item);
+      // Строка «Без места»: закрытые там не нужны, а неотвеченную заявку из приложения уже держит полоса заявок.
+      const inRequestsLane = item.seatId === '' && item.source === 'online' && item.state === 'pending';
+      // Карта зала ещё не приехала: бронь с местом нельзя называть бронью без места.
+      const mapMissing = item.seatId !== '' && seats.length === 0;
+      if (item.tone !== 'cancelled' && !inRequestsLane && !mapMissing) unplaced.push(item);
       continue;
     }
     const list = bySeat.get(item.seatId) ?? [];
-    list.push(toBlock(item, axis));
+    const block = toBlock(item, axis);
+    if (block) list.push(block);
     bySeat.set(item.seatId, list);
   }
 
@@ -309,7 +338,8 @@ export function buildSeatRows(
   for (const session of sessions) {
     if (!seatIds.has(session.seatId)) continue;
     const list = sessionsBySeat.get(session.seatId) ?? [];
-    list.push(toSessionBlock(session, axis));
+    const block = toSessionBlock(session, axis, nowMs);
+    if (block) list.push(block);
     sessionsBySeat.set(session.seatId, list);
   }
 
@@ -359,5 +389,6 @@ export function moveTargetSeats(
 // сегодняшний гость без конца сессии закрывал бы место для брони на завтра.
 export function sessionClashesWithWindow(session: SessionItem, startMs: number, endMs: number, nowMs: number): boolean {
   if (session.startMs >= endMs) return false;
-  return session.endMs !== null ? startMs < session.endMs : nowMs > startMs;
+  const busyUntilMs = occupiedUntilMs(session, nowMs);
+  return busyUntilMs !== null ? startMs < busyUntilMs : nowMs > startMs;
 }

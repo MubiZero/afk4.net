@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:afk4_customer_app/api/contracts.dart';
 import 'package:afk4_customer_app/api/player_api_client.dart';
+import 'package:afk4_customer_app/l10n/app_localizations.dart';
 import 'package:afk4_customer_app/l10n/localization_setup.dart';
 import 'package:afk4_customer_app/profile/profile_screen.dart';
 
@@ -53,6 +55,118 @@ void main() {
     expect(find.text('+992 90 000 00 00'), findsOneWidget);
   });
 
+  testWidgets('имя меняется из профиля', (tester) async {
+    final http = FakeHttpClient((_) => (_profileJson(), 200));
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: ProfileScreen(
+          api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+          person: const MePersonDto(
+            platformPersonId: 'pp1',
+            phoneNumber: '+992900000000',
+            displayName: 'Иван',
+            preferredLocale: 'ru',
+            phoneVerified: true,
+            pinSet: false,
+            networkBanned: false,
+          ),
+          onSignOut: () {},
+          onChangeClub: () {},
+          onLocaleChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Изменить имя'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Фарход');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+
+    final patch = http.paths.indexOf('/api/me');
+    expect(patch, isNonNegative);
+    expect(http.bodies.last['displayName'], 'Фарход');
+  });
+
+  // Игрока завёл клуб: имя есть в клубной карточке, у аккаунта сети пустое. Язык от него не зависит.
+  testWidgets('язык без имени в сети уходит на сервер без имени', (tester) async {
+    const person = MePersonDto(
+      platformPersonId: 'pp1',
+      phoneNumber: '+992900000000',
+      displayName: '',
+      preferredLocale: null,
+      phoneVerified: true,
+      pinSet: false,
+      networkBanned: false,
+    );
+    final http = FakeHttpClient(
+      (request) =>
+          request.method == 'PATCH' ? (jsonEncode(person.toJson()), 200) : (_profileJson(), 200),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appSupportedLocales,
+        home: ProfileScreen(
+          api: PlayerApiClient(baseUrl: 'https://api', httpClient: http),
+          person: person,
+          onSignOut: () {},
+          onChangeClub: () {},
+          onLocaleChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Вместо пустого заголовка — имя из клубной карточки.
+    expect(find.text('Иван'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Тоҷикӣ'), 200);
+    await Scrollable.ensureVisible(tester.element(find.text('Тоҷикӣ')), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Тоҷикӣ'));
+    await tester.pumpAndSettle();
+
+    expect(http.bodies.single, {'preferredLocale': 'tg'});
+    expect(find.text(lookupL(const Locale('tg')).customerProfileSaved), findsOneWidget);
+  });
+
+  // Без аккаунта сети (старый профиль клуба) ответ тоже обязан звучать на выбранном языке.
+  testWidgets('смена языка отвечает уже на новом языке', (tester) async {
+    var locale = const Locale('ru');
+    final http = FakeHttpClient((_) => (_profileJson(), 200));
+    final api = PlayerApiClient(baseUrl: 'https://api', httpClient: http);
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => MaterialApp(
+          locale: locale,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: appSupportedLocales,
+          home: ProfileScreen(
+            api: api,
+            onSignOut: () {},
+            onChangeClub: () {},
+            onLocaleChanged: (next) => setState(() => locale = next),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Тоҷикӣ'), 200);
+    await Scrollable.ensureVisible(tester.element(find.text('Тоҷикӣ')), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Тоҷикӣ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Сохранено'), findsNothing);
+    expect(find.text('Нигоҳ дошта шуд'), findsOneWidget);
+  });
+
   // Веб оставлял вечный скелет: непонятно, грузится или сломалось.
   testWidgets('сбой загрузки виден и лечится повтором', (tester) async {
     var attempt = 0;
@@ -74,7 +188,7 @@ void main() {
     await tester.pumpWidget(harness(FakeHttpClient((_) => (_profileJson(), 200))));
     await tester.pumpAndSettle();
 
-    expect(find.text('Таджикский'), findsOneWidget);
+    expect(find.text('Тоҷикӣ'), findsOneWidget);
     expect(find.text('Русский'), findsOneWidget);
     expect(find.text('English'), findsOneWidget);
   });
@@ -85,12 +199,12 @@ void main() {
     await tester.pumpWidget(harness(http, onLocaleChanged: (locale) => applied = locale));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Таджикский'));
+    await tester.tap(find.text('Тоҷикӣ'));
     await tester.pumpAndSettle();
 
     expect(applied, const Locale('tg'));
     expect(http.bodies.single, {'preferredLocale': 'tg'});
-    expect(find.text('Сохранено'), findsOneWidget);
+    expect(find.text(lookupL(const Locale('tg')).customerProfileSaved), findsOneWidget);
   });
 
   // Язык — настройка интерфейса: заминка в сети не повод показывать игроку чужой язык.
@@ -106,7 +220,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(applied, const Locale('en'));
-    expect(find.text('Не удалось сохранить'), findsOneWidget);
+    expect(find.text(lookupL(const Locale('en')).customerProfileSaveError), findsOneWidget);
   });
 
   testWidgets('согласие на рассылку шлёт только изменённое поле', (tester) async {

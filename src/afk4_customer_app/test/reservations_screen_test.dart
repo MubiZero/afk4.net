@@ -60,6 +60,48 @@ Widget harness(FakeHttpClient http, {bool phoneVerified = true, bool active = tr
 FakeHttpClient _serve(String list, {(String, int)? onWrite}) =>
     FakeHttpClient((request) => request.method == 'GET' ? (list, 200) : (onWrite ?? (list, 200)));
 
+/// Клуб с заполненными часами и своим поясом: профиль называет зал, правила — часы и смещение.
+FakeHttpClient _club({required int offset, String list = '[]', (String, int)? onWrite}) =>
+    FakeHttpClient((request) {
+      final path = request.url.path;
+      if (request.method != 'GET') return onWrite ?? (list, 200);
+      if (path.endsWith('/profile')) {
+        return (
+          jsonEncode({
+            'playerAccountId': 'p1',
+            'displayName': 'Иван',
+            'phoneNumber': '+992900000000',
+            'phoneVerified': true,
+            'preferredLocale': 'ru',
+            'marketingOptIn': false,
+            'homeBranchId': 'b1',
+          }),
+          200,
+        );
+      }
+      if (path.endsWith('/booking-rules')) {
+        return (
+          jsonEncode({
+            'branchId': 'b1',
+            'acceptanceMode': 'auto',
+            'respondWithinMinutes': 15,
+            'prepaymentRequired': false,
+            'activeReservations': 0,
+            'maxActiveReservations': null,
+            'holdSeatAfterStartMinutes': 20,
+            'workingHours': [
+              for (var day = 1; day <= 7; day++)
+                {'dayOfWeek': day, 'isClosed': false, 'openTime': '10:00', 'closeTime': '22:00'},
+            ],
+            'utcOffsetMinutes': offset,
+          }),
+          200,
+        );
+      }
+      if (path.endsWith('/tariffs')) return ('[]', 200);
+      return (list, 200);
+    });
+
 /// Кнопка подтверждения системного диалога. Пишется по-разному в зависимости от языка
 /// («ОК» кириллицей на русском), поэтому ищется по обоим написаниям.
 final confirmButton = find.byWidgetPredicate(
@@ -181,20 +223,67 @@ void main() {
     expect(find.textContaining('Место назначит администратор клуба'), findsOneWidget);
   });
 
-  // Ошибка относится к полям времени и должна жить рядом с ними: снекбар внизу экрана
-  // исчезал вместе с объяснением, что именно чинить.
-  testWidgets('без выбранного времени бронь не уходит на сервер', (tester) async {
-    final http = _serve('[]');
+  // Пустое «Начало» только готовило отказ: ближайший час стоит сразу, и бронь уходит без диалогов.
+  testWidgets('начало стоит сразу: ближайший целый час', (tester) async {
+    final http = _serve('[]', onWrite: (jsonEncode(_reservation()), 200));
     await tester.pumpWidget(harness(http));
     await tester.pumpAndSettle();
 
     await openForm(tester);
+    expect(find.text('Не выбрано'), findsNothing);
     await tester.tap(submitButton);
     await tester.pumpAndSettle();
 
-    expect(http.bodies, isEmpty);
-    expect(find.text('Укажите начало и конец'), findsOneWidget);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(
+      DateTime.parse(http.bodies.single['startsAtUtc'] as String),
+      DateTime(2026, 8, 12, 13).toUtc(),
+    );
+  });
+
+  // Часы работы и предложенное начало — по часам клуба, какой бы пояс ни стоял на телефоне.
+  testWidgets('начало и часы считаются по поясу филиала', (tester) async {
+    final http = _club(offset: 300, onWrite: (jsonEncode(_reservation()), 200));
+    await tester.pumpWidget(harness(http));
+    await tester.pumpAndSettle();
+
+    await openForm(tester);
+    expect(find.text('Часы клуба в этот день: 10:00–22:00'), findsOneWidget);
+    await tester.tap(submitButton);
+    await tester.pumpAndSettle();
+
+    // Ближайший целый час по клубу (UTC+5), когда он открыт.
+    final sent = DateTime.parse(http.bodies.single['startsAtUtc'] as String);
+    final wall = sent.add(const Duration(hours: 5));
+    expect(wall.minute, 0);
+    expect(wall.hour, inInclusiveRange(10, 21));
+    expect(sent.isAfter(_now.toUtc()), isTrue);
+    expect(sent.difference(_now.toUtc()), lessThan(const Duration(hours: 24)));
+  });
+
+  // Лист переноса называет часы и не отдаёт закрытое время.
+  testWidgets('перенос показывает часы работы клуба', (tester) async {
+    await tester.pumpWidget(harness(_club(offset: 300, list: jsonEncode([_reservation()]))));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Перенести'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Часы клуба в этот день: 10:00–22:00'), findsOneWidget);
+  });
+
+  // Залы сети работают по разным часам: перенос сверяется с залом брони, а не с домашним.
+  testWidgets('перенос брони в другом зале берёт часы этого зала', (tester) async {
+    final club = _club(
+      offset: 300,
+      list: jsonEncode([
+        {..._reservation(), 'branchId': 'b2'},
+      ]),
+    );
+    await tester.pumpWidget(harness(club));
+    await tester.pumpAndSettle();
+
+    final asked = club.requests.map((r) => r.url.path).where((p) => p.endsWith('/booking-rules'));
+    expect(asked, ['/api/me/branches/b2/booking-rules']);
   });
 
   testWidgets('выбранное время уходит на сервер в UTC', (tester) async {
@@ -807,5 +896,15 @@ void main() {
     final starts = DateTime.parse(body['startsAtUtc'] as String);
     final ends = DateTime.parse(body['endsAtUtc'] as String);
     expect(ends.difference(starts), const Duration(hours: 3));
+  });
+
+  // Отыграл и ушёл: сервер помечает бронь сыгранной, и «Вы за местом» ей больше не идёт.
+  testWidgets('сыгранная бронь не говорит, что игрок за местом', (tester) async {
+    final played = {..._reservation(state: 'seated'), 'played': true};
+    await tester.pumpWidget(harness(_serve(jsonEncode([played]))));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Сыграна'), findsOneWidget);
+    expect(find.text('Вы за местом'), findsNothing);
   });
 }

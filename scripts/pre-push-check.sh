@@ -8,6 +8,9 @@
 #   Веб (packages/, src/*.Web, locales/): линтер.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# git push передаёт хуку GIT_DIR: с ним тест, который заводит свой репозиторий, писал бы в этот.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
 
 [ -d "$HOME/.dotnet" ] && PATH="$HOME/.dotnet:$PATH"
 export PATH TMPDIR=/tmp

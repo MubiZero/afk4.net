@@ -1,10 +1,12 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, describe, expect, it, mock } from 'bun:test';
 import { I18nProvider } from '@afk4/i18n';
 import { permissionNames } from '../operatorPermissions';
 import { supportPermissions } from '../support/supportWorkspaces';
 import { PlatformApiError } from '../platformApi';
 import { ToastProvider } from '@afk4/ui/react';
+import { lazy, Suspense } from 'react';
+import { requestNavigation } from '../navigationIntent';
 
 // Task 2.1: ManagementWorkspace now loads the settings-domain data (zones/staff/catalog/
 // tariffs/packages/device lists) that the halls/tariffs/staff/goods destinations need, via
@@ -194,5 +196,23 @@ describe('ManagementWorkspace', () => {
 
     await waitFor(() => expect(listDevices).toHaveBeenCalledTimes(2));
     expect(getLayoutZones).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Раздел Управления грузится лениво, и первый рендер может быть выброшен и начат заново: просьба
+// «открой тарифы» забиралась инициализатором состояния, пропадала, и человек попадал на «Филиал».
+describe('переход сразу в раздел', () => {
+  it('доезжает и тогда, когда первый рендер не дошёл до экрана', async () => {
+    let release = () => {};
+    const Late = lazy(() => new Promise<{ default: () => null }>((resolve) => { release = () => resolve({ default: () => null }); }));
+    requestNavigation({ workspace: 'management', destination: 'tariffs' });
+    wrap(
+      <Suspense fallback={null}>
+        <ManagementWorkspace backend={null} session={session([permissionNames.manageBranchSettings, permissionNames.manageTariffs])} currencyCode="TJS" />
+        <Late />
+      </Suspense>
+    );
+    await act(async () => { release(); });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Тарифы и пакеты' })).toHaveAttribute('aria-current', 'page'));
   });
 });

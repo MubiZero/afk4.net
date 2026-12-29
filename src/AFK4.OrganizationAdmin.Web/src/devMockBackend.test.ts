@@ -493,3 +493,154 @@ describe('devMockFetch club life on the map', () => {
     expect(published.state).toBe('published');
   });
 });
+
+// Демо открывают, чтобы проверить учёт денег: одна и та же выручка и касса на всех экранах, продажа и
+// посадка их меняют, у каждого клиента свои баланс, долг и история.
+describe('devMockFetch demo money', () => {
+  const org = 'https://x/api/organizations/0c04d6c0-bfa8-4e26-9263-fc0d307d0f08';
+  const read = async (path: string) => (await devMockFetch(`${org}${path}`)).json();
+  const post = async (path: string, body: unknown) =>
+    (await devMockFetch(`${org}${path}`, { method: 'POST', body: JSON.stringify(body) }));
+  const day = (daysAgo: number) => {
+    const d = new Date(Date.now() - daysAgo * 24 * 3600 * 1000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  async function screens() {
+    const revenue = await read('/branches/b/shifts/revenue/current');
+    const shift = await read('/branches/b/shifts/current');
+    const dashboard = await read('/branches/b/dashboard/summary');
+    const today = await read(`/branches/b/reports/workspace/summary?fromDate=${day(0)}&toDate=${day(0)}`);
+    const week = await read(`/branches/b/reports/workspace/summary?fromDate=${day(6)}&toDate=${day(0)}`);
+    const cash = await read(`/branches/b/reports/workspace/shifts-cash?fromDate=${day(0)}&toDate=${day(0)}`);
+    const sales = await read('/branches/b/reports/sales');
+    return { revenue, shift, dashboard, today, week, cash, sales };
+  }
+
+  function expectSameMoney(s: Awaited<ReturnType<typeof screens>>) {
+    const earned = s.revenue.earned.total.minorUnits;
+    const inDrawer = s.revenue.cash.expected.minorUnits;
+    expect(s.dashboard.revenue.totalRevenue.minorUnits).toBe(earned);
+    expect(s.today.figures.netRevenue.minorUnits).toBe(earned);
+    expect(s.week.trend.at(-1).netRevenue.minorUnits).toBe(earned);
+    expect(s.shift.expectedCash.minorUnits).toBe(inDrawer);
+    expect(s.dashboard.shift.expectedCash.minorUnits).toBe(inDrawer);
+    expect(s.today.activeShift.expectedCash.minorUnits).toBe(inDrawer);
+    const row = s.cash.shifts.find((item: { shiftId: string }) => item.shiftId === 'sh1');
+    expect(row.expectedCash.minorUnits).toBe(inDrawer);
+    expect(row.startingCash.minorUnits + row.cashMovementsTotal.minorUnits + row.posCashPaymentsTotal.minorUnits + row.billingCashImpactTotal.minorUnits).toBe(inDrawer);
+    expect(s.sales.grossSalesTotal.minorUnits).toBe(s.revenue.earned.goods.minorUnits);
+  }
+
+  it('shows one revenue and one drawer everywhere, and a sale and a seating move them', async () => {
+    const before = await screens();
+    expectSameMoney(before);
+    const colaBefore = (await read('/branches/b/pos/catalog'))[0].stockOnHand;
+
+    const sale = await (await post('/branches/b/pos/sales', { lines: [{ productId: 'prod-cola', quantity: 1 }] })).json();
+    await post(`/pos/sales/${sale.posSaleId}/settlements`, { payments: [{ paymentMethod: 'cash', amount: { currencyCode: 'TJS', minorUnits: 1200 } }] });
+    const seated = await post('/branches/b/sessions/start', { seatId: 'c1', durationMode: 'fixed', durationMinutes: 60, billingMode: 'prepaid_cash', tariffVersionId: 'tv-hourly' });
+    expect(seated.status).toBe(200);
+
+    const after = await screens();
+    expectSameMoney(after);
+    expect(after.revenue.cash.expected.minorUnits - before.revenue.cash.expected.minorUnits).toBe(1200 + 4800);
+    expect(after.revenue.earned.total.minorUnits - before.revenue.earned.total.minorUnits).toBe(1200 + 4800);
+    expect(after.sales.rows.length).toBe(before.sales.rows.length + 1);
+    expect((await read('/branches/b/pos/catalog'))[0].stockOnHand).toBe(colaBefore - 1);
+  });
+
+  it('gives every client their own balance, debt and history', async () => {
+    const rows = await read('/branches/b/players?limit=100&includeInactive=true');
+    for (const row of rows) {
+      const wallet = await read(`/players/${row.playerAccountId}/wallet-summary`);
+      expect(wallet.playerAccountId).toBe(row.playerAccountId);
+      expect(wallet.walletBalance.minorUnits).toBe(row.walletBalanceMinorUnits);
+      expect(wallet.debtBalance.minorUnits).toBe(row.debtBalanceMinorUnits);
+      const page = await read(`/players/${row.playerAccountId}/ledger?limit=100`);
+      expect(page.items.every((entry: { playerAccountId: string }) => entry.playerAccountId === row.playerAccountId)).toBe(true);
+    }
+  });
+
+  it('dates past shifts relative to today, the same in the till and in reports', async () => {
+    const history = await read('/branches/b/shifts/revenue');
+    const report = await read(`/branches/b/reports/workspace/shifts-cash?fromDate=${day(6)}&toDate=${day(0)}`);
+    for (const [index, past] of history.shifts.entries()) {
+      expect(past.openedAtUtc.slice(0, 10)).toBe(day(index + 1));
+      const row = report.shifts.find((item: { shiftId: string }) => item.shiftId === past.shiftId);
+      expect(row.openedAtUtc).toBe(past.openedAtUtc);
+      expect(row.expectedCash).toEqual(past.cash.expected);
+    }
+  });
+
+  const settle = async (lines: unknown[], payments: Array<[string, number]>, playerAccountId: string | null = null) => {
+    const sale = await (await post('/branches/b/pos/sales', { lines, playerAccountId })).json();
+    await post(`/pos/sales/${sale.posSaleId}/settlements`, {
+      payments: payments.map(([paymentMethod, minorUnits]) => ({ paymentMethod, amount: { currencyCode: 'TJS', minorUnits } }))
+    });
+    return sale.posSaleId as string;
+  };
+  const balance = async (playerAccountId: string) => {
+    const wallet = await read(`/players/${playerAccountId}/wallet-summary`);
+    return { wallet: wallet.walletBalance.minorUnits as number, debt: wallet.debtBalance.minorUnits as number };
+  };
+  const cola = [{ productId: 'prod-cola', quantity: 1 }];
+
+  it('takes a sale paid from the balance off that client, and gives it back on refund', async () => {
+    const before = await balance('pl-2');
+    const saleId = await settle(cola, [['wallet', 1200]], 'pl-2');
+    expect((await balance('pl-2')).wallet).toBe(before.wallet - 1200);
+    await post(`/pos/sales/${saleId}/refunds`, { reason: 'ошибка' });
+    expect((await balance('pl-2')).wallet).toBe(before.wallet);
+  });
+
+  it('charges a client seated from the balance or on debt, and counts it as revenue', async () => {
+    const before = { ...(await screens()), wallet: await balance('pl-5'), debt: await balance('pl-4') };
+    const free = (await read('/branches/b/floor-map')).seats.filter((seat: { state: string }) => seat.state === 'Free');
+    const short = await post('/branches/b/sessions/start', { seatId: free[0].seatId, durationMode: 'fixed', durationMinutes: 600, billingMode: 'prepaid_wallet', tariffVersionId: 'tv-hourly', playerAccountId: 'pl-4' });
+    expect(short.status).toBe(409);
+    expect((await short.json()).code).toBe('insufficient_funds');
+    const fromBalance = await post('/branches/b/sessions/start', { seatId: free[0].seatId, durationMode: 'fixed', durationMinutes: 60, billingMode: 'prepaid_wallet', tariffVersionId: 'tv-hourly', playerAccountId: 'pl-5' });
+    expect(fromBalance.status).toBe(200);
+    const onDebt = await post('/branches/b/sessions/start', { seatId: free[1].seatId, durationMode: 'fixed', durationMinutes: 60, billingMode: 'postpaid_debt', tariffVersionId: 'tv-hourly', playerAccountId: 'pl-4' });
+    expect(onDebt.status).toBe(200);
+    const after = await screens();
+    expect((await balance('pl-5')).wallet).toBe(before.wallet.wallet - 4800);
+    expect((await balance('pl-4')).debt).toBe(before.debt.debt + 4800);
+    expect(after.revenue.earned.time.minorUnits - before.revenue.earned.time.minorUnits).toBe(9600);
+    expect(after.revenue.cash.expected).toEqual(before.revenue.cash.expected);
+  });
+
+  it('takes a package bought from the balance off the client', async () => {
+    const before = await balance('pl-5');
+    const bought = await post('/players/pl-5/packages/purchases', { packageDefinitionId: '8b0e5d7a-1111-4c3e-9d2a-000000000002' });
+    expect(bought.status).toBe(200);
+    expect((await balance('pl-5')).wallet).toBe(before.wallet - 12000);
+  });
+
+  it('splits revenue into sources that add up to the total', async () => {
+    const report = await read(`/branches/b/reports/workspace/revenue?fromDate=${day(0)}&toDate=${day(0)}`);
+    expect(report.gameplayRevenue.minorUnits + report.posNetSales.minorUnits).toBe(report.netRevenue.minorUnits);
+  });
+
+  it('keeps a card sale out of the cash column of the shift report', async () => {
+    const row = async () => (await screens()).cash.shifts.find((item: { shiftId: string }) => item.shiftId === 'sh1');
+    const before = await row();
+    await settle(cola, [['card_manual', 1200]]);
+    const after = await row();
+    expect(after.posCashPaymentsTotal).toEqual(before.posCashPaymentsTotal);
+    expect(after.expectedCash).toEqual(before.expectedCash);
+  });
+
+  it('records how a settled session was paid, so its refund returns the money', async () => {
+    const before = await screens();
+    await post('/sessions/from-history/checkout', { payments: [{ paymentMethod: 'cash', amount: { currencyCode: 'TJS', minorUnits: 5500 } }] });
+    const receipt = (await read('/branches/b/reports/sales')).rows[0];
+    const detail = await read(`/pos/sales/${receipt.posSaleId}`);
+    expect(detail.payments).toEqual([{ paymentMethod: 'cash', amount: { currencyCode: 'TJS', minorUnits: 500 } }]);
+    await post(`/pos/sales/${receipt.posSaleId}/refunds`, { reason: 'ошибка' });
+    const after = await screens();
+    expect(after.revenue.cash.expected.minorUnits - before.revenue.cash.expected.minorUnits).toBe(5000);
+    expectSameMoney(after);
+  });
+});

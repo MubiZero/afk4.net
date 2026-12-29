@@ -33,7 +33,7 @@ const seatLabel = (order: ShopOrderDto): string => order.seatName ?? order.playe
 // Чип компактен (место + «N поз · сумма»), клик по нему раскрывает поповер со ВСЕМ составом.
 // На пике лента — FIFO-очередь: старые слева (sortByPlacedAt), счётчик в лейбле, горизонтальный
 // скролл с видимым скроллбаром и правой тенью-подсказкой «есть ещё».
-export function PosOrdersTicker({ backend, canCancel, openOrder }: {
+export function PosOrdersTicker({ backend, canCancel, openOrder, onMoneyChanged }: {
   backend: OperatorBackendContext | null;
   /// Отмена возвращает деньги, поэтому спрашивает право сильнее, чем вся остальная лента.
   /// Принять и выдать заказ может кассир, вернуть за него деньги — нет.
@@ -41,6 +41,7 @@ export function PosOrdersTicker({ backend, canCancel, openOrder }: {
   /// Заказ из командной палитры: поповер открывается сразу на нём. Грузится по идентификатору —
   /// лента держит только заказы в работе, а приходят и с выданным.
   openOrder?: { orderId: string } | null;
+  onMoneyChanged?: () => void;
 }) {
   const { t } = useI18n();
   const toast = useToast();
@@ -53,6 +54,10 @@ export function PosOrdersTicker({ backend, canCancel, openOrder }: {
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const tickerRef = useRef<HTMLElement | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Подписка живёт дольше одного рендера: свежий обработчик берётся в момент события.
+  const moneyChanged = useRef(onMoneyChanged);
+  moneyChanged.current = onMoneyChanged;
 
   const clients = useMemo(
     () => (backend ? createAuthenticatedOperatorClients(backend.config, backend.session) : null),
@@ -79,8 +84,13 @@ export function PosOrdersTicker({ backend, canCancel, openOrder }: {
       baseUrl: backend.config.platformBaseUrl,
       getAccessToken: () => operatorAccessToken(backend.session),
       onDeviceStatusChanged: () => {},
-      onShopOrderCreated: (order) => setOrders((current) => reconcile(current, order, branchId)),
+      // Заказ с ПК гость оплачивает сам, отмена возвращает деньги: шапка кассы перечитывает смену.
+      onShopOrderCreated: (order) => {
+        setOrders((current) => reconcile(current, order, branchId));
+        moneyChanged.current?.();
+      },
       onShopOrderUpdated: (order) => {
+        moneyChanged.current?.();
         setOrders((current) => reconcile(current, order, branchId));
         setPinned((current) => (current?.id === order.id ? order : current));
       }
@@ -139,6 +149,7 @@ export function PosOrdersTicker({ backend, canCancel, openOrder }: {
       setOrders((current) => reconcile(current, { ...order, ...updated }, backend.branchId));
       setPinned((current) => (current?.id === order.id ? { ...order, ...updated } : current));
       toast.success(t(`op.shopOrders.toast.${verb}`));
+      if (verb === 'cancel') onMoneyChanged?.();
     } catch (error) {
       // 409 = другой оператор уже обработал; realtime сверит очередь, тост лишь объясняет почему.
       toast.error(projectOperatorError(error, t).detail);
@@ -200,8 +211,11 @@ export function PosOrdersTicker({ backend, canCancel, openOrder }: {
     }
   };
 
+  // Заказов нет — ленте нечего занимать строку над продажей: она вернётся с первым заказом.
+  const idle = !loadError && orders.length === 0 && popoverOrder === null;
+
   return (
-    <section ref={tickerRef} className="pos-orders-ticker" aria-label={t('op.cash.sales.segOrders')}>
+    <section ref={tickerRef} hidden={idle} className="pos-orders-ticker" aria-label={t('op.cash.sales.segOrders')}>
       <span className="pos-orders-ticker-label">
         {t('op.cash.sales.segOrders')}{orders.length > 0 ? ` · ${orders.length}` : ''}
       </span>

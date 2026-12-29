@@ -49,7 +49,7 @@ const backend = { config: { platformBaseUrl: 'http://x' }, session: { accessToke
 
 afterEach(() => { getBranchProfile.mockClear(); getBranding.mockClear(); updateBranding.mockClear(); cleanup(); });
 
-afterAll(() => mock.module('../../operatorHelpers', () => actual));
+afterAll(() => { mock.module('../../operatorHelpers', () => actual); });
 
 describe('ClubDestination', () => {
   // Пока профиль грузится, на экране его форма: те же три области (профиль, превью, часы) и семь
@@ -123,6 +123,7 @@ describe('ClubDestination', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
     await waitFor(() => expect(screen.getByDisplayValue('AFK4 Сомони')).toBeInTheDocument());
+    expect(await screen.findByText('Сохранено')).toBeInTheDocument();
     expect(updateBranding).not.toHaveBeenCalled();
   });
 

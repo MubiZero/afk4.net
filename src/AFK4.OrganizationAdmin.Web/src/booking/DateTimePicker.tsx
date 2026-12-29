@@ -13,9 +13,6 @@ function parse(value: string): Date {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? new Date() : d;
 }
-function closestStep(minute: number): number {
-  return MINUTE_STEPS.reduce((best, step) => (Math.abs(step - minute) < Math.abs(best - minute) ? step : best), MINUTE_STEPS[0]);
-}
 
 /**
  * Компактный выбор даты+времени вместо нативного datetime-local: дата стрелками ‹ › (как навигатор
@@ -39,7 +36,11 @@ export function DateTimePicker({
   const formatDay = (date: Date) => formatDateParts(date, tag, { day: 'numeric', month: 'long' });
 
   const hourOptions = useMemo(() => Array.from({ length: 24 }, (_, hour) => ({ value: String(hour), label: pad(hour) })), []);
-  const minuteOptions = useMemo(() => MINUTE_STEPS.map((minute) => ({ value: String(minute), label: pad(minute) })), []);
+  // Минуты вне шага (бронь из приложения на 23:35) остаются в списке: подмена на соседний шаг
+  // показывала бы не то время, что у брони.
+  const minuteOptions = [...new Set([...MINUTE_STEPS, selected.getMinutes()])]
+    .sort((a, b) => a - b)
+    .map((minute) => ({ value: String(minute), label: pad(minute) }));
 
   function emit(next: Date) {
     onChange(toDateTimeLocalValue(next));
@@ -74,7 +75,7 @@ export function DateTimePicker({
         <Select
           className="booking-dtp-select"
           aria-label={t('op.booking.dtp.minutes')}
-          value={String(closestStep(selected.getMinutes()))}
+          value={String(selected.getMinutes())}
           options={minuteOptions}
           disabled={disabled}
           onChange={(minute) => setMinute(Number(minute))}

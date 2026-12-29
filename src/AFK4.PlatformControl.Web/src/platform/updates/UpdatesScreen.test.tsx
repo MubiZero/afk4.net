@@ -239,3 +239,12 @@ describe('UpdatesScreen', () => {
     expect(screen.queryByRole('button', { name: 'Проверить пакет' })).toBeNull();
   });
 });
+
+// Помеченная к откату раздача оставляла тревогу у клубов навсегда: в интерфейсе выхода не было.
+it('closes a rollback-requested rollout', async () => {
+  const { updates } = setup('validated', [rolloutRow('rollback-requested')]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Откат выполнен' }));
+  fireEvent.change(screen.getByLabelText('Причина'), { target: { value: 'ПК вернули на прежнюю версию' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Откат выполнен' }).at(-1)!);
+  await waitFor(() => expect(updates.changeRolloutState).toHaveBeenCalledWith('r1', 'rolled-back', 'ПК вернули на прежнюю версию'));
+});

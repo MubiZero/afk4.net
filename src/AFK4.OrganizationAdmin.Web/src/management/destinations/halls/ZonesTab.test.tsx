@@ -119,6 +119,7 @@ describe('ZonesTab', () => {
   it('submits the create-zone form and calls settings.createZone with the org/branch payload', async () => {
     wrap(<ZonesTab zones={zones} backend={backend as never} canManageLayout onReload={onReload} onFeedback={onFeedback} />);
     fireEvent.click(screen.getByRole('button', { name: '+ Зал' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /^Название зала/ }), { target: { value: 'VIP 2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Создать зал' }));
 
     await waitFor(() => expect(createZone).toHaveBeenCalledTimes(1));
@@ -133,6 +134,7 @@ describe('ZonesTab', () => {
     fireEvent.change(screen.getByPlaceholderText('RTX 4060 · 27" 165 Гц · кресла DXRacer'), {
       target: { value: '  RTX 4060 · 27" 165 Гц  ' }
     });
+    fireEvent.change(screen.getByRole('textbox', { name: /^Название зала/ }), { target: { value: 'VIP 2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Создать зал' }));
 
     await waitFor(() => expect(createZone).toHaveBeenCalledTimes(1));
@@ -144,6 +146,7 @@ describe('ZonesTab', () => {
     createZone.mockClear();
     wrap(<ZonesTab zones={zones} backend={backend as never} canManageLayout onReload={onReload} onFeedback={onFeedback} />);
     fireEvent.click(screen.getByRole('button', { name: '+ Зал' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /^Название зала/ }), { target: { value: 'VIP 2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Создать зал' }));
 
     await waitFor(() => expect(createZone).toHaveBeenCalledTimes(1));

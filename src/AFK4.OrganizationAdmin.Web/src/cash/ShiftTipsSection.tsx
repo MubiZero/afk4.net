@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { useLoadable } from '@afk4/ui/react';
 import type { ShiftTipsDto } from '@afk4/contracts';
+import { useClubSuspended } from '../billing/clubStatus';
 import { hasPermission, permissionNames } from '../operatorPermissions';
 import { formatMoney, formatTime } from '../operatorHelpers';
 import { projectOperatorError } from '../apiErrors';
@@ -45,6 +46,8 @@ export function ShiftTipsSection({
   const { t } = useI18n();
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
+  // Приостановленному клубу сервер не проведёт ни выдачу, ни отмену.
+  const clubSuspended = useClubSuspended();
   const [error, setError] = useState<string | null>(null);
 
   // Отказ списка чаевых — не повод трогать остальную смену, но и молчать нельзя: пропавший блок
@@ -115,7 +118,7 @@ export function ShiftTipsSection({
               {canReverse && !tip.reversed ? (
                 <Button
                   size="sm"
-                  disabled={busy}
+                  disabled={busy || clubSuspended}
                   onClick={() => setPending({ kind: 'reverse', ledgerEntryId: tip.ledgerEntryId, amount: tip.amount.minorUnits })}
                 >
                   {t('op.cash.tips.reverse')}
@@ -129,11 +132,12 @@ export function ShiftTipsSection({
       <footer>
         <span>{paidOut > 0 ? t('op.cash.tips.paidOut', { amount: money(paidOut) }) : t('op.cash.tips.notPaidOut')}</span>
         {canPayOut && unpaid > 0 ? (
-          <Button variant="primary" size="sm" disabled={busy} onClick={() => setPending({ kind: 'payout', amount: unpaid })}>
+          <Button variant="primary" size="sm" disabled={busy || clubSuspended} onClick={() => setPending({ kind: 'payout', amount: unpaid })}>
             {t('op.cash.tips.payOut')} <Money minorUnits={unpaid} currencyCode={currencyCode} />
           </Button>
         ) : null}
       </footer>
+      {clubSuspended && <p className="ui-blocked-reason">{t('op.shell.club.blocked')}</p>}
       {error && <p className="ui-inline-error" role="alert">{error}</p>}
 
       {pending?.kind === 'reverse' && (

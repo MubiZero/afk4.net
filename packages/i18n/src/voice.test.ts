@@ -86,6 +86,16 @@ it.each(GLOSSARY)('keeps «$name» out of the catalog (use «$instead»)', ({ fo
   expect(offenders(forbidden)).toEqual([]);
 });
 
+// Сумма кончается на «с.», и точка фразы сразу за ней давала «200 с..».
+it('не ставит точку сразу после суммы', () => {
+  const sum = /\{(amount|balance|price|cashIn|nonCashIn|difference|earnedTotal|earnedTournaments)\}\./;
+  const hits = LOCALES.flatMap((loc) => Object.entries(messages[loc])
+    .filter(([key, value]) => (key.startsWith('customer.') || key.startsWith('playerShell.') || key.startsWith('common.player.')
+      || (key.startsWith('notify.') && !key.endsWith('.html'))) && sum.test(value))
+    .map(([key, value]) => `${loc}:${key} = "${value}"`));
+  expect(hits).toEqual([]);
+});
+
 // Пульт платформы говорит о клиенте платформы «клуб», а о точке — «филиал» (решение владельца
 // 2026-09-29). До того на одном экране жили «организация», «клиент», «сеть» и «клуб», и «клубом»
 // звали то весь бизнес, то его точку: «1 из 2 клубов молчит» в строке клуба Orion Gaming.
@@ -167,7 +177,10 @@ const TG_ONE_WORD: { name: string; forbidden: RegExp; instead: string }[] = [
   { name: 'списание', forbidden: /списани/i, instead: 'аз ҳисоб баровардан' },
   // «Сармуҳосиб» — главный бухгалтер, а рядом в том же списке ролей стоит «Муҳосиб» — бухгалтер.
   // Старший смены читался как начальник бухгалтера. Старший смены — «сардори навбат».
-  { name: 'сармуҳосиб', forbidden: /сармуҳосиб/i, instead: 'сардори навбат' }
+  { name: 'сармуҳосиб', forbidden: /сармуҳосиб/i, instead: 'сардори навбат' },
+  // Пункт меню и заголовок раздела говорили разными словами: «Хазина»/«Касса», «Брониҳо»/«Бронҳо».
+  { name: 'хазина', forbidden: /хазина/i, instead: 'касса' },
+  { name: 'брониҳо', forbidden: /брониҳо/i, instead: 'бронҳо' }
 ];
 
 it.each(TG_ONE_WORD)('таджикский: вместо $name — $instead', ({ forbidden }) => {
@@ -175,6 +188,14 @@ it.each(TG_ONE_WORD)('таджикский: вместо $name — $instead', ({
     .filter(([, value]) => forbidden.test(value))
     .map(([key, value]) => `tg:${key} = "${value}"`);
   expect(hits).toEqual([]);
+});
+
+// Имя раздела равно подписи в меню Панели.
+it.each([
+  ['op.shell.navGroup.cashier', 'op.cash.title'],
+  ['op.shell.nav.booking', 'op.booking.title']
+] as const)('меню %s и заголовок %s называются одинаково', (nav, title) => {
+  for (const loc of ['ru', 'en', 'tg'] as const) expect(messages[loc][nav]).toBe(messages[loc][title]);
 });
 
 it('мастер установки зовётся одним именем во всех поверхностях', () => {

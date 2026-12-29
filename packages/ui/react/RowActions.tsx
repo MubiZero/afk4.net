@@ -29,12 +29,47 @@ export function RowActions({ actions, label, size = 'md' }: { actions: RowAction
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const firstDangerIndex = actions.findIndex((action) => action.danger);
   const separatorBeforeIndex = firstDangerIndex > 0 ? firstDangerIndex : -1;
 
+  // Меню встаёт поверх окна, а не внутри таблицы: у таблицы в одну строку или карточки с прокруткой
+  // край обрезал его вместе с пунктами. Именно верхний слой (popover), а не position: fixed: строка
+  // таблицы под курсором сдвинута transform, и fixed считался бы от неё. Старый движок без popover
+  // оставляет меню под кнопкой, как было. Не помещается вниз — открывается вверх.
   useLayoutEffect(() => {
-    if (open) itemRefs.current[0]?.focus();
+    if (!open) return undefined;
+    const list = listRef.current;
+    const trigger = triggerRef.current;
+    if (list && trigger && typeof list.showPopover === 'function') {
+      list.setAttribute('popover', 'manual');
+      list.showPopover();
+      const anchor = trigger.getBoundingClientRect();
+      const height = list.offsetHeight;
+      const up = anchor.bottom + 4 + height > window.innerHeight && anchor.top - 4 - height >= 0;
+      Object.assign(list.style, {
+        position: 'fixed',
+        margin: '0',
+        right: 'auto',
+        bottom: 'auto',
+        left: `${Math.max(8, anchor.right - list.offsetWidth)}px`,
+        top: `${up ? anchor.top - 4 - height : anchor.bottom + 4}px`
+      });
+    }
+    itemRefs.current[0]?.focus({ preventScroll: true });
+    // Прокрутили или изменили окно — кнопка уехала из-под меню: закрываем.
+    // У resize цель — само окно, не узел: contains на нём бросает TypeError.
+    const dismiss = (event: Event) => {
+      if (event.target instanceof Node && listRef.current?.contains(event.target)) return;
+      setOpen(false);
+    };
+    window.addEventListener('scroll', dismiss, true);
+    window.addEventListener('resize', dismiss);
+    return () => {
+      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('resize', dismiss);
+    };
   }, [open]);
 
   const close = () => {
@@ -79,7 +114,7 @@ export function RowActions({ actions, label, size = 'md' }: { actions: RowAction
         }}
       />
       {open && (
-        <div className="ui-menu-list" role="menu" aria-label={label}>
+        <div ref={listRef} className="ui-menu-list" role="menu" aria-label={label}>
           {actions.map((action, index) => (
             <Fragment key={action.id}>
               {index === separatorBeforeIndex && <div className="ui-menu-sep" role="separator" />}

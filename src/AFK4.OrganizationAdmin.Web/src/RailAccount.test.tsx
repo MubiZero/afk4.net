@@ -56,4 +56,22 @@ describe('RailAccount', () => {
     expect(queryByRole('menuitem', { name: /Мой аккаунт/ })).toBeNull();
     getByRole('menuitem', { name: /Выйти/ });
   });
+
+  it('moves focus into the menu, walks it with arrows and gives it back on Escape and Tab', () => {
+    const { getByRole, queryByRole } = renderWidget();
+    const trigger = getByRole('button', { name: 'Мой аккаунт' });
+    fireEvent.click(trigger);
+    const profile = getByRole('menuitem', { name: /Мой аккаунт/ });
+    const signOut = getByRole('menuitem', { name: /Выйти/ });
+    expect(document.activeElement).toBe(profile);
+    fireEvent.keyDown(profile, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(signOut);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(trigger);
+    fireEvent.keyDown(getByRole('menuitem', { name: /Выйти/ }), { key: 'Tab' });
+    expect(queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
 });

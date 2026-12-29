@@ -211,6 +211,7 @@ export function DebtSection({ client, access }: { client: DebtSectionClients; ac
       <ConfirmDialog
         open={action !== null && action.kind === 'toggleStatus'}
         title={nextStatus === 'suspended' ? t('platform.organization.passport.suspendTitle') : t('platform.organization.passport.activateTitle')}
+        description={nextStatus === 'suspended' ? t('platform.organization.passport.suspendBody') : undefined}
         confirmLabel={t('platform.organization.statusForm.confirm')}
         cancelLabel={t('common.cancel')}
         reasonLabel={nextStatus === 'suspended' ? t('common.reason') : undefined}

@@ -1,3 +1,4 @@
+import { useUnsavedFlag } from '../../unsavedChanges';
 import { useMemo, useState } from 'react';
 import type { JSX } from 'react';
 import { useI18n } from '@afk4/i18n';
@@ -16,6 +17,7 @@ import { Button } from '@afk4/ui/react';
 import {
   canRestartNow,
   findAdminRollout,
+  isUpdateFailure,
   isWindowValid,
   latestDeviceStatus,
   safeUpdateMessage,
@@ -127,6 +129,8 @@ export function UpdatesDestination({
   const windowDirty = preference !== null
     && (start !== toTimeInput(preference.maintenanceWindowStart) || end !== toTimeInput(preference.maintenanceWindowEnd));
 
+  useUnsavedFlag(windowDirty);
+
   const rolloutsSkeleton = <SkeletonTiles count={3} className="network-updates-facts" />;
   // Фрагмент, а не обёртка: части встают прямо в сетку .mgmt-form, с её же зазорами. Пояснение —
   // настоящим текстом: оно известно до ответа, а от его длины зависит высота панели.
@@ -200,8 +204,13 @@ export function UpdatesDestination({
                     </dd>
                   </div>
                 </dl>
-                {detail !== null && (
-                  <p className="network-updates-detail" role={deviceStatus?.status === 'failed' ? 'alert' : undefined}>{detail}</p>
+                {isUpdateFailure(deviceStatus) && (
+                  <>
+                    <p className="network-updates-detail" role="alert">{t('op.network.updates.failedHint')}</p>
+                    {detail !== null && (
+                      <details className="network-updates-hint"><summary>{t('op.network.updates.supportDetails')}</summary>{detail}</details>
+                    )}
+                  </>
                 )}
                 {canRestartNow(deviceStatus) && (
                   isHostBridgeAvailable() ? (
@@ -242,7 +251,7 @@ export function UpdatesDestination({
                     {pcSummary.failed > 0 && (
                       <div>
                         <dt>{t('op.network.updates.pcs.failed')}</dt>
-                        <dd><span className="ui-chip ui-chip--status ui-chip--danger">{pcSummary.failed}</span></dd>
+                        <dd><span className="ui-chip ui-chip--status is-danger">{pcSummary.failed}</span></dd>
                       </div>
                     )}
                   </dl>

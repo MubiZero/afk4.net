@@ -7,4 +7,5 @@ public sealed record CashOperationReportResultDto(
     int Limit,
     MoneyDto CashInTotal,
     MoneyDto CashOutTotal,
-    MoneyDto NetCashTotal);
+    MoneyDto NetCashTotal,
+    int TotalRows = 0);

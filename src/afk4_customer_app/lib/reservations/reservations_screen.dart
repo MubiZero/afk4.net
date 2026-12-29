@@ -12,7 +12,9 @@ import '../money/money.dart';
 import '../l10n/app_localizations.dart';
 import '../shell/app_scaffold.dart';
 import '../shell/load_failure.dart';
+import 'club_time.dart';
 import 'date_time_field.dart';
+import '../organization/opening_hours.dart';
 import 'new_reservation_sheet.dart';
 import '../shell/app_sheet.dart';
 import '../shell/actions.dart';
@@ -45,6 +47,7 @@ class ReservationsScreen extends StatefulWidget {
     this.onAccountOpened,
     this.active = true,
     this.bookingEnabled = true,
+    this.clubSuspended = false,
     this.place,
     this.placeLogoUrl,
     this.clock = DateTime.now,
@@ -53,6 +56,9 @@ class ReservationsScreen extends StatefulWidget {
   /// Принимает ли клуб брони из приложения. Нет — раздел остаётся (в нём уже сделанные брони),
   /// но без кнопки «Забронировать» и со строкой о том, где бронируют.
   final bool bookingEnabled;
+
+  /// Приостановленный клуб: свои брони видны и отменяются, новых не делают.
+  final bool clubSuspended;
 
   /// Клуб, в котором игрок сейчас, — над заголовком раздела.
   final String? place;
@@ -89,6 +95,13 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   _Load _state = _Load.loading;
   Object? _failure;
   List<PlayerReservationDto> _reservations = const [];
+
+  /// Пояс и часы работы по залам: времена броней пишутся и переносятся по часам того зала, где
+  /// бронь. Зала нет в ответе (старый сервер) — берётся домашний, ключ ''. Нет записи — не
+  /// спросились, тогда по часам телефона.
+  final Map<String, PlayerBookingRulesDto> _rules = {};
+
+  PlayerBookingRulesDto? _rulesFor(PlayerReservationDto r) => _rules[r.branchId ?? ''];
 
   /// Как часто перерисовывается обратный отсчёт у заявки, ждущей ответа. Минута — шаг, в
   /// котором он и показан; чаще незачем, реже — цифра застынет на глазах.
@@ -143,6 +156,17 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     }
   }
 
+  Future<void> _loadRules(String key) async {
+    try {
+      final branchId = key.isNotEmpty ? key : (await widget.api.getProfile()).homeBranchId;
+      if (branchId == null) return;
+      final rules = await widget.api.getBookingRules(branchId);
+      if (mounted) setState(() => _rules[key] = rules);
+    } catch (_) {
+      // Без правил список и перенос работают по часам телефона.
+    }
+  }
+
   Future<void> _refresh() async {
     setState(() => _state = _state == _Load.ready ? _Load.ready : _Load.loading);
     try {
@@ -153,6 +177,9 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         _state = _Load.ready;
       });
       _syncCountdown();
+      for (final key in {for (final r in reservations) r.branchId ?? ''}) {
+        if (!_rules.containsKey(key)) unawaited(_loadRules(key));
+      }
     } on PlayerApiException catch (error) {
       // Счёта в клубе ещё нет — значит и броней нет. Это пустой раздел, а не сбой.
       if (error.isNoAccountInClub) {
@@ -206,7 +233,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       // Какую именно бронь отменяем: при двух бронях безымянный вопрос ничего не значит.
       body:
           '${entry.isCompany ? l.customerReservationsCompanySeats(entry.seatCount) : reservation.seatName ?? l.customerReservationsNoSeat}\n'
-          '${formatTimeRange(l, reservation.startsAtUtc, reservation.endsAtUtc, locale, now: widget.clock())}',
+          '${_clubRange(l, reservation, locale, widget.clock(), _rulesFor(reservation)?.utcOffsetMinutes)}',
       cancelLabel: l.customerReservationsCancelKeep,
       confirmLabel: l.customerReservationsCancelAction,
       irreversible: true,
@@ -252,9 +279,16 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   Future<void> _move(ReservationEntry entry) async {
     final l = L.of(context);
     final reservation = entry.first;
+    final rules = _rulesFor(reservation);
+    final offset = rules?.utcOffsetMinutes;
     final chosen = await showAppSheet<DateTime>(
       context,
-      (_) => _MoveSheet(initial: reservation.startsAtUtc.toLocal()),
+      (_) => _MoveSheet(
+        initial: clubWall(reservation.startsAtUtc, offset),
+        minutes: reservation.endsAtUtc.difference(reservation.startsAtUtc).inMinutes,
+        now: clubWall(widget.clock(), offset),
+        workingHours: rules?.workingHours ?? const [],
+      ),
     );
     if (chosen == null || !mounted || _busyId != null) return;
     setState(() => _busyId = reservation.reservationId);
@@ -263,7 +297,10 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       // Версия не передаётся: приложение её не знает, а сервер без неё просто берёт бронь как
       // есть. Гонка здесь — это перенос и отмена в двух местах одновременно; отменённую бронь
       // перенос не тронет, потому что переносить можно только живую.
-      await widget.api.moveReservation(reservation.reservationId, startsAtUtc: chosen);
+      await widget.api.moveReservation(
+        reservation.reservationId,
+        startsAtUtc: fromClubWall(chosen, offset),
+      );
       if (!mounted) return;
       showToast(context, l.customerReservationsMoved);
       await _refresh();
@@ -304,7 +341,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       placeLogoUrl: widget.placeLogoUrl,
       // Бронировать можно только с подтверждённым телефоном; без него кнопка не появляется,
       // а объяснение стоит на месте списка.
-      floatingActionButton: widget.phoneVerified && widget.bookingEnabled
+      floatingActionButton: widget.phoneVerified && widget.bookingEnabled && !widget.clubSuspended
           ? FloatingActionButton.extended(
               onPressed: _openForm,
               icon: const Icon(Icons.add),
@@ -318,7 +355,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           padding: sectionPadding,
           sliver: SliverList.list(
             children: [
-              if (!widget.bookingEnabled) ...[
+              // Про приостановку уже сказано плашкой сверху: «бронируйте на стойке» тут соврало бы.
+              if (!widget.bookingEnabled && !widget.clubSuspended) ...[
                 Text(
                   l.customerReservationsRuleOff,
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -367,9 +405,10 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                       child: _ReservationCard(
                         entry: entry,
                         now: widget.clock(),
+                        utcOffsetMinutes: _rulesFor(entry.first)?.utcOffsetMinutes,
                         busy: _busyId == entry.first.reservationId,
                         onCancel: () => _cancel(entry),
-                        onMove: entry.isCompany ? null : () => _move(entry),
+                        onMove: entry.isCompany || widget.clubSuspended ? null : () => _move(entry),
                       ),
                     );
                   },
@@ -384,6 +423,16 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     );
   }
 }
+
+/// Промежуток брони по часам клуба.
+String _clubRange(L l, PlayerReservationDto r, String locale, DateTime now, int? offset) =>
+    formatTimeRange(
+      l,
+      clubWall(r.startsAtUtc, offset),
+      clubWall(r.endsAtUtc, offset),
+      locale,
+      now: clubWall(now, offset),
+    );
 
 /// Строка списка: обычная бронь или целая компания.
 ///
@@ -418,6 +467,9 @@ class ReservationEntry {
   /// тем же, чем кончились её места: подставлять сюда «отменена» значит называть отменой и
   /// неявку, за которую человек мог заплатить.
   String get state => live.isNotEmpty ? live.first.state : first.state;
+
+  /// Отыграно: по всем живым местам сервер сказал, что сессия кончилась.
+  bool get isPlayed => live.isNotEmpty && live.every((r) => r.played == true);
 
   bool get isCancellable => live.any((r) => r.isCancellable);
 
@@ -473,7 +525,10 @@ class _ReservationCard extends StatelessWidget {
     required this.onCancel,
     required this.onMove,
     this.busy = false,
+    this.utcOffsetMinutes,
   });
+
+  final int? utcOffsetMinutes;
 
   final ReservationEntry entry;
   final DateTime now;
@@ -489,22 +544,26 @@ class _ReservationCard extends StatelessWidget {
 
   /// Состояние словами. Незнакомое приходит с сервера как есть — лучше сырой код, чем
   /// уверенное враньё про «подтверждена».
-  String _stateLabel(L l) => switch (entry.state) {
-    ReservationStateNames.pending => l.customerReservationsStatePending,
-    ReservationStateNames.confirmed => l.customerReservationsStateConfirmed,
-    ReservationStateNames.seated => l.customerReservationsStateSeated,
-    ReservationStateNames.cancelled => l.customerReservationsStateCancelled,
-    ReservationStateNames.noShow => l.customerReservationsStateNoShow,
-    ReservationStateNames.rejected => l.customerReservationsStateRejected,
-    _ => reservation.state,
-  };
+  String _stateLabel(L l) => entry.isPlayed
+      ? l.customerReservationsStatePlayed
+      : switch (entry.state) {
+          ReservationStateNames.pending => l.customerReservationsStatePending,
+          ReservationStateNames.confirmed => l.customerReservationsStateConfirmed,
+          ReservationStateNames.seated => l.customerReservationsStateSeated,
+          ReservationStateNames.cancelled => l.customerReservationsStateCancelled,
+          ReservationStateNames.noShow => l.customerReservationsStateNoShow,
+          ReservationStateNames.rejected => l.customerReservationsStateRejected,
+          _ => reservation.state,
+        };
 
-  StatusTone get _stateTone => switch (entry.state) {
-    ReservationStateNames.pending => StatusTone.waiting,
-    ReservationStateNames.confirmed || ReservationStateNames.seated => StatusTone.positive,
-    ReservationStateNames.rejected || ReservationStateNames.noShow => StatusTone.negative,
-    _ => StatusTone.neutral,
-  };
+  StatusTone get _stateTone => entry.isPlayed
+      ? StatusTone.neutral
+      : switch (entry.state) {
+          ReservationStateNames.pending => StatusTone.waiting,
+          ReservationStateNames.confirmed || ReservationStateNames.seated => StatusTone.positive,
+          ReservationStateNames.rejected || ReservationStateNames.noShow => StatusTone.negative,
+          _ => StatusTone.neutral,
+        };
 
   /// Почему клуб отказал — словами, а не кодом состояния. Причина приходит кодом из общего
   /// справочника: текст на языке стойки игроку не помог бы, а перевод у кода свой на каждый язык.
@@ -562,7 +621,7 @@ class _ReservationCard extends StatelessWidget {
     final remaining = minutes < 1
         ? l.customerReservationsRespondSoon
         : l.customerReservationsRespondLeft(formatDurationMinutes(l, minutes));
-    final at = formatTimeOfDay(respondBy, locale);
+    final at = formatTimeOfDay(clubWall(respondBy, utcOffsetMinutes), locale);
 
     return [
       const SizedBox(height: Space.s1),
@@ -603,7 +662,7 @@ class _ReservationCard extends StatelessWidget {
             ),
             const SizedBox(height: Space.s1),
             Text(
-              formatTimeRange(l, reservation.startsAtUtc, reservation.endsAtUtc, locale, now: now),
+              _clubRange(l, reservation, locale, now, utcOffsetMinutes),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -650,44 +709,54 @@ class _ReservationCard extends StatelessWidget {
 }
 
 /// Лист переноса: один выбор времени и одна кнопка. Места и длительности здесь нет намеренно —
-/// «перенести» отвечает на вопрос «когда», а не «как теперь».
+/// «перенести» отвечает на вопрос «когда», а не «как теперь». Всё время — по часам клуба.
 class _MoveSheet extends StatefulWidget {
-  const _MoveSheet({required this.initial});
+  const _MoveSheet({
+    required this.initial,
+    required this.minutes,
+    required this.now,
+    required this.workingHours,
+  });
 
   final DateTime initial;
+
+  /// Длительность брони: перенесённая обязана целиком лечь в часы работы.
+  final int minutes;
+  final DateTime now;
+  final List<BranchWorkingHoursDayDto> workingHours;
 
   @override
   State<_MoveSheet> createState() => _MoveSheetState();
 }
 
 class _MoveSheetState extends State<_MoveSheet> {
-  DateTime? _value;
-
-  @override
-  void initState() {
-    super.initState();
-    _value = widget.initial;
-  }
+  late DateTime _value = widget.initial;
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final chosen = _value;
+    // Прежнее время не проверяется: его клуб уже принял.
+    final closed =
+        _value != widget.initial &&
+        !coversHours(widget.workingHours, _value, _value.add(Duration(minutes: widget.minutes)));
 
     return AppSheet(
       title: l.customerReservationsMoveTitle,
       content: [
         DateTimeField(
           label: l.customerReservationsMoveWhen,
-          value: chosen,
-          firstAllowed: DateTime.now(),
+          value: _value,
+          firstAllowed: widget.now,
+          suggest: (next) => firstOpenHour(widget.workingHours, next, minutes: widget.minutes),
           onChanged: (value) => setState(() => _value = value),
         ),
+        ClubHoursNote(schedule: widget.workingHours, day: _value),
       ],
       actions: ActionStack(
+        error: closed ? l.customerErrorClubClosed : null,
         primary: AppAction(
           l.customerReservationsMoveConfirm,
-          chosen == null ? null : () => Navigator.of(context).pop(chosen),
+          closed ? null : () => Navigator.of(context).pop(_value),
         ),
       ),
     );

@@ -4,6 +4,8 @@ import { createIdempotencyKey } from './operatorHelpers';
 /** Дольше этого повтор — уже новое намерение: ПК снова завис, и перезагрузить его надо заново. */
 const RETRY_WINDOW_MS = 2 * 60_000;
 
+type Attempt = { key: string; issuedAtMs: number; body?: unknown };
+
 /**
  * Ключи нажатий, исход которых неизвестен.
  *
@@ -21,7 +23,7 @@ const RETRY_WINDOW_MS = 2 * 60_000;
  * сверяется с ним: это второй слой, а не второй способ держать ключ.
  */
 export class UnsettledKeys {
-  private readonly keys = new Map<string, { key: string; issuedAtMs: number }>();
+  private readonly keys = new Map<string, Attempt>();
 
   constructor(private readonly now: () => number = Date.now) {}
 
@@ -29,15 +31,17 @@ export class UnsettledKeys {
    * `firstAttemptAt` — момент первого нажатия. Просьбе, в которой есть «с этого момента» (цена
    * тарифа), повтор обязан прислать ту же дату, иначе сервер сочтёт её другой просьбой.
    */
-  async send<T>(
+  async send<T, B = undefined>(
     operationName: string,
     intent: unknown,
-    request: (idempotencyKey: string, firstAttemptAt: Date) => Promise<T>
+    request: (idempotencyKey: string, firstAttemptAt: Date, firstBody: B) => Promise<T>,
+    body?: B
   ): Promise<T> {
     const slot = slotOf(operationName, intent);
     const attempt = this.attemptFor(slot, operationName);
+    attempt.body ??= body;
     try {
-      const result = await request(attempt.key, new Date(attempt.issuedAtMs));
+      const result = await request(attempt.key, new Date(attempt.issuedAtMs), attempt.body as B);
       this.keys.delete(slot);
       return result;
     } catch (failure) {
@@ -48,17 +52,54 @@ export class UnsettledKeys {
     }
   }
 
+  /**
+   * `send` с одним немедленным повтором после обрыва: чаще всего пропал только ответ, и тем же
+   * ключом сервер вернёт уже записанный — экран скажет, что случилось, а не «повторите».
+   *
+   * `body` — запрос целиком, `intent` — только то, что человек просил. Повтор уходит с телом первой
+   * попытки: версия сессии и названная цена к этому времени уже другие, а сервер сверяет ключ с телом.
+   */
+  async settle<T, B>(
+    operationName: string,
+    intent: unknown,
+    body: B,
+    request: (idempotencyKey: string, firstBody: B) => Promise<T>
+  ): Promise<T> {
+    const attempt = () => this.send<T, B>(operationName, intent, (key, _at, first) => request(key, first), body);
+    try {
+      return await attempt();
+    } catch (failure) {
+      if (!isOutcomeUnknown(failure)) {
+        throw failure;
+      }
+      return attempt();
+    }
+  }
+
+  /**
+   * Действие над предметом прошло — прежние неясные попытки над ним (пауза перед снятием паузы) уже не
+   * повторяются: иначе следующее такое же нажатие получило бы старый ответ и ничего не сделало.
+   */
+  forgetAbout(subject: string): void {
+    const marker = JSON.stringify(subject);
+    for (const slot of [...this.keys.keys()]) {
+      if (slot.includes(marker)) {
+        this.keys.delete(slot);
+      }
+    }
+  }
+
   /** Оператор сам решил: прошлой попытки не было, начинаем заново («Новая попытка»). */
   forget(operationName: string, intent: unknown): void {
     this.keys.delete(slotOf(operationName, intent));
   }
 
-  private attemptFor(slot: string, operationName: string): { key: string; issuedAtMs: number } {
+  private attemptFor(slot: string, operationName: string): Attempt {
     const unsettled = this.keys.get(slot);
     if (unsettled !== undefined && this.now() - unsettled.issuedAtMs < RETRY_WINDOW_MS) {
       return unsettled;
     }
-    const attempt = { key: createIdempotencyKey(operationName), issuedAtMs: this.now() };
+    const attempt: Attempt = { key: createIdempotencyKey(operationName), issuedAtMs: this.now() };
     this.keys.set(slot, attempt);
     return attempt;
   }

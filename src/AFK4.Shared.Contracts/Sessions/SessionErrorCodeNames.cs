@@ -7,6 +7,9 @@ namespace AFK4.Shared.Contracts.Sessions;
 /// </summary>
 public static class SessionErrorCodeNames
 {
+    /// <summary>Место обещано другому гостю по брони: сам игрок садится и продлевает только до её начала.</summary>
+    public const string SeatReserved = "seat_reserved";
+
     /// <summary>Продлить можно только идущую или на паузе сессию — эту уже закрыли или отменили.</summary>
     public const string NotExtendable = "session_not_extendable";
 
@@ -21,6 +24,9 @@ public static class SessionErrorCodeNames
 
     /// <summary>Закончить можно только идущую или на паузе сессию.</summary>
     public const string NotEndable = "session_not_endable";
+
+    /// <summary>Завершить без оплаты сессию с долгом можно только с причиной.</summary>
+    public const string UnpaidReasonRequired = "unpaid_reason_required";
 
     /// <summary>Рассчитать и закрыть счёт можно только по идущей сессии — эту уже закрыли.</summary>
     public const string NotCheckoutable = "session_not_checkoutable";

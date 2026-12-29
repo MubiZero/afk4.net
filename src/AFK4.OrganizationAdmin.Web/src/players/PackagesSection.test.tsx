@@ -42,3 +42,13 @@ describe('PackagesSection', () => {
     expect(screen.queryByText('Нет активных пакетов')).toBeNull();
   });
 });
+
+// Возврат кончает срок пакета в ту же минуту, и без отдельной подписи он читался как «истёк».
+describe('PackagesSection: возвращённый пакет', () => {
+  it('называется возвращённым, а не истёкшим', () => {
+    render(<I18nProvider initialLocale="ru"><PackagesSection loading={false}
+      packages={[{ ...pkg, remainingIncludedSeconds: 0, remainingBonusSeconds: 0, expiresAtUtc: '2026-07-02T00:00:00Z', refunded: true }]} /></I18nProvider>);
+    expect(screen.getByText('возвращён')).toBeInTheDocument();
+    expect(screen.queryByText('истёк')).toBeNull();
+  });
+});

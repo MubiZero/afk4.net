@@ -16,6 +16,37 @@ const tariffs: TariffOptionDto[] = [{
 }];
 
 describe('SessionStartForm', () => {
+  // Сервер отдаёт тарифы по алфавиту, и днём первым вставал «Ночной». Стойка помнит, что выбрала
+  // для этого зала в прошлый раз.
+  it('offers the tariff this desk picked for the zone last time', async () => {
+    localStorage.clear();
+    const two: TariffOptionDto[] = [
+      { ...tariffs[0]!, tariffId: 'night', tariffVersionId: 'v-night', name: 'Ночной' },
+      { ...tariffs[0]!, tariffId: 'std', tariffVersionId: 'v-std', name: 'Стандарт' }
+    ];
+    const loadTariffs = async () => two;
+    const loadPackages = async () => [];
+    const chosen: Array<string | null> = [];
+    function Harness() {
+      const [value, setValue] = useState(createSessionStartSelection());
+      chosen.push(value.tariffVersionId);
+      return <SessionStartForm
+        seatName="PC-01" zoneId="zone-main" currencyCode="TJS" disabled={false} value={value} onChange={setValue}
+        fixedClient={null} loadTariffs={loadTariffs} loadPackages={loadPackages}
+      />;
+    }
+    render(<I18nProvider><Harness /></I18nProvider>);
+    await waitFor(() => expect(chosen.at(-1)).toBe('v-night'));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Тариф для сессии' }));
+    fireEvent.click(screen.getByRole('option', { name: /Стандарт/ }));
+    cleanup();
+
+    chosen.length = 0;
+    render(<I18nProvider><Harness /></I18nProvider>);
+    await waitFor(() => expect(chosen.at(-1)).toBe('v-std'));
+    localStorage.clear();
+  });
+
   // Приёмка 30.09.2026: гость садился без тарифа и без суммы — час VIP бесплатно. Теперь гость платит
   // наличными у стойки: по умолчанию час вперёд, форма требует тариф и называет сумму.
   it('seats a guest for an hour by default and will not start without a tariff', async () => {
@@ -209,5 +240,35 @@ describe('SessionStartForm', () => {
       loadPackages={async () => []}
     /></I18nProvider>);
     expect(await screen.findByRole('alert')).not.toHaveTextContent(raw);
+  });
+});
+
+// Ночной пакет днём: сказано до нажатия «Посадить», а не отказом сервера после него.
+describe('SessionStartForm · часы пакета', () => {
+  it('помечает пакет вне своих часов и не даёт посадить', async () => {
+    const night = {
+      playerPackageId: 'pkg-night', packageDefinitionId: 'def', playerAccountId: 'p1', name: 'Ночной',
+      purchasedPrice: { currencyCode: 'TJS', minorUnits: 4000 }, includedSeconds: 18000, bonusSeconds: 0,
+      remainingIncludedSeconds: 18000, remainingBonusSeconds: 0, purchasedAtUtc: '2026-12-01T00:00:00Z',
+      expiresAtUtc: null, appliesFromMinuteOfDay: 22 * 60, appliesToMinuteOfDay: 8 * 60, appliesNow: false
+    } satisfies PlayerPackageDto;
+    const onValidityChange = mock((_valid: boolean, _reason: string | null) => {});
+    const loadTariffs = async () => tariffs;
+    const loadPackages = async () => [night];
+    function Harness() {
+      const [value, setValue] = useState(createSessionStartSelection('package'));
+      return <SessionStartForm
+        seatName="PC-01" currencyCode="TJS" disabled={false} value={value} onChange={setValue}
+        fixedClient={{ playerAccountId: 'p1', name: 'Юсуф', phoneNumber: '', balanceMinorUnits: 0, debtMinorUnits: 0 }}
+        loadTariffs={loadTariffs} loadPackages={loadPackages} onValidityChange={onValidityChange}
+      />;
+    }
+    render(<I18nProvider initialLocale="ru"><Harness /></I18nProvider>);
+
+    await waitFor(() => expect(onValidityChange).toHaveBeenLastCalledWith(false, 'пакет действует 22:00–08:00. Сейчас возьмите тариф'));
+    expect(screen.getByText(/22:00–08:00 · сейчас не действует/)).toBeInTheDocument();
+    // Время на пакете выбирают: у края окна помогает только «меньше времени».
+    expect(screen.getByRole('button', { name: /^30/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Открытый счёт' })).toBeNull();
   });
 });

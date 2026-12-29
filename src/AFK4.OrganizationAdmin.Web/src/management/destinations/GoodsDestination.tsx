@@ -1,7 +1,8 @@
 import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
+import { useFormErrors } from '../../useFormErrors';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { MediaPurposeNames } from '@afk4/contracts';
+import { MediaPurposeNames, NameLimits, StockMovementTypeNames } from '@afk4/contracts';
 import { Archive, ArchiveRestore, Package, Pencil } from 'lucide-react';
 import { ManagementScreen, ScreenAction } from '../ManagementScreen';
 import { MgmtTable } from '../kit/MgmtTable';
@@ -14,6 +15,7 @@ import { retryKeys } from '../../unsettledKeys';
 import { hasPermission, permissionNames } from '../../operatorPermissions';
 import {
   createAuthenticatedOperatorClients,
+  emptyFeedback,
   isGuid,
   requireBackend
 } from '../../operatorHelpers';
@@ -69,6 +71,8 @@ export function GoodsDestination({
 
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const createForm = useFormErrors<'category' | 'name' | 'sku' | 'price' | 'stock'>();
+  const editForm = useFormErrors<'name' | 'sku' | 'price'>(selectedProductId);
   const [delistAction, setDelistAction] = useState<DelistAction | null>(null);
   const [categoryName, setCategoryName] = useState('');
   const [categoryMode, setCategoryMode] = useState<'existing' | 'new'>('new');
@@ -77,13 +81,23 @@ export function GoodsDestination({
   const [categories, setCategories] = useState<PosProductCategoryDto[]>([]);
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
-  const [price, setPrice] = useState('0,00');
+  const [price, setPrice] = useState('');
   const [trackStock, setTrackStock] = useState(true);
+  const [initialStock, setInitialStock] = useState('');
   const [allowNegativeStock, setAllowNegativeStock] = useState(false);
   const [availableInShell, setAvailableInShell] = useState(false);
   const [featuredOnPcs, setFeaturedOnPcs] = useState(false);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [reorderThreshold, setReorderThreshold] = useState('0');
+  // У окна создания свои поля: общие с панелью записали бы набранное в окне в открытую запись.
+  const [draftName, setDraftName] = useState('');
+  const [draftSku, setDraftSku] = useState('');
+  const [draftPrice, setDraftPrice] = useState('');
+  const [draftTrackStock, setDraftTrackStock] = useState(true);
+  const [draftAllowNegativeStock, setDraftAllowNegativeStock] = useState(false);
+  const [draftAvailableInShell, setDraftAvailableInShell] = useState(false);
+  const [draftReorderThreshold, setDraftReorderThreshold] = useState('0');
+  const [draftSelectedCategoryId, setDraftSelectedCategoryId] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -137,14 +151,16 @@ export function GoodsDestination({
   const openCreate = () => {
     setCategoryName('');
     setCategoryMode(categoryOptions.length > 0 ? 'existing' : 'new');
-    setSelectedCategoryId(categoryOptions[0]?.categoryId ?? '');
-    setName('');
-    setSku('');
-    setPrice('0,00');
-    setTrackStock(true);
-    setAllowNegativeStock(false);
-    setAvailableInShell(false);
-    setReorderThreshold('0');
+    setDraftSelectedCategoryId(categoryOptions[0]?.categoryId ?? '');
+    setDraftName('');
+    setDraftSku('');
+    setDraftPrice('');
+    setDraftTrackStock(true);
+    setDraftAllowNegativeStock(false);
+    setDraftAvailableInShell(false);
+    setDraftReorderThreshold('0');
+    setInitialStock('');
+    createForm.reset();
     setCreateOpen(true);
   };
 
@@ -159,22 +175,34 @@ export function GoodsDestination({
       }
 
       const trimmedCategoryName = categoryName.trim();
-      const trimmedName = name.trim();
-      const trimmedSku = sku.trim();
-      const priceMinorUnits = parseMoneyInput(price);
-      if ((categoryMode === 'new' ? !trimmedCategoryName : !selectedCategoryId) || !trimmedName || !trimmedSku || priceMinorUnits === null) {
-        throw new Error(t('op.settings.pos.error.fillCreate'));
+      const trimmedName = draftName.trim();
+      const trimmedSku = draftSku.trim();
+      const priceMinorUnits = parseMoneyInput(draftPrice);
+      // Проверяем до первого запроса: «5 шт» иначе молча заводил товар с нулём.
+      const quantity = draftTrackStock && canManageInventoryStock ? Number(initialStock.trim() || '0') : 0;
+      if (!createForm.check({
+        category: (categoryMode === 'new' ? !trimmedCategoryName : !draftSelectedCategoryId) && t('op.form.required'),
+        name: !trimmedName && t('op.form.required'),
+        sku: !trimmedSku && t('op.form.required'),
+        price: priceMinorUnits === null && t('op.form.money'),
+        stock: (!Number.isInteger(quantity) || quantity < 0) && t('op.management.goods.initialStockInvalid')
+      }) || priceMinorUnits === null) {
+        onFeedback?.(emptyFeedback);
+        return;
       }
 
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
-      let categoryId = selectedCategoryId;
+      let categoryId = draftSelectedCategoryId;
       if (categoryMode === 'new') {
         const newCategory = { organizationId: nextBackend.session.organizationId, name: trimmedCategoryName };
         const category = await retryKeys.send('pos-category-create', [nextBackend.branchId, newCategory], (idempotencyKey) =>
           apiClients.settings.createProductCategory(nextBackend.branchId, { ...newCategory, idempotencyKey }));
         categoryId = category.categoryId;
         // Только что заведённая категория всегда видимая: скрытие — отдельное решение владельца.
-        if (categoryId) setSessionCategories((categories) => [...categories, { categoryId, label: trimmedCategoryName, isActive: true }]);
+        if (categoryId) {
+          setSessionCategories((categories) => [...categories, { categoryId, label: trimmedCategoryName, isActive: true }]);
+          await loadCategories();
+        }
       }
       if (!categoryId) {
         throw new Error(t('op.settings.pos.error.categoryNotConfirmed'));
@@ -186,21 +214,44 @@ export function GoodsDestination({
         name: trimmedName,
         sku: trimmedSku,
         price: { currencyCode, minorUnits: priceMinorUnits },
-        trackStock,
-        allowNegativeStock,
-        availableInShell,
+        trackStock: draftTrackStock,
+        allowNegativeStock: draftAllowNegativeStock,
+        availableInShell: draftAvailableInShell,
         // Фото и витрина ПК — в карточке уже заведённого товара.
         featuredOnPcs: false,
         imageUrl: null,
-        reorderThreshold: Number(reorderThreshold) || 0
+        reorderThreshold: Number(draftReorderThreshold) || 0
       };
       // Ответ потерялся — повтор не заведёт товар вторым экземпляром.
       const product = await retryKeys.send('pos-product-create', [nextBackend.branchId, newProduct], (idempotencyKey) =>
         apiClients.settings.createProduct(nextBackend.branchId, { ...newProduct, idempotencyKey }));
-      onCatalogChange?.([...catalogRows, product]);
+      // Без начального остатка новый товар стоит «0 шт.» и не продаётся.
+      let stocked = product;
+      let stockFailure: string | null = null;
+      if (quantity > 0) {
+        const movement = {
+          organizationId: nextBackend.session.organizationId,
+          productId: product.productId,
+          movementType: StockMovementTypeNames.Adjustment,
+          quantityDelta: quantity,
+          unitCost: { currencyCode, minorUnits: 0 },
+          reason: t('op.management.goods.initialStockReason')
+        };
+        try {
+          await retryKeys.send('stock-movement-create', [nextBackend.branchId, movement], (idempotencyKey) =>
+            apiClients.inventory.createStockMovement(nextBackend.branchId, { ...movement, idempotencyKey }));
+          stocked = { ...product, stockOnHand: quantity };
+        } catch (error) {
+          stockFailure = projectOperatorError(error, t).detail;
+        }
+      }
+      onCatalogChange?.([...catalogRows, stocked]);
       setSelectedProductId(product.productId);
       setCreateOpen(false);
-      onFeedback?.({ label, state: 'confirmed' });
+      // Товар уже заведён: отказ остатка не повод заводить его второй раз.
+      onFeedback?.(stockFailure === null
+        ? { label, state: 'confirmed', result: t('op.result.productCreated', { name: trimmedName }) }
+        : { label, state: 'failed', detail: t('op.management.goods.initialStockFailed', { reason: stockFailure }) });
     } catch (error) {
       onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -223,7 +274,15 @@ export function GoodsDestination({
       const trimmedName = name.trim();
       const trimmedSku = sku.trim();
       const priceMinorUnits = parseMoneyInput(price);
-      if (!isGuid(productId) || !trimmedName || !trimmedSku || priceMinorUnits === null) {
+      if (!editForm.check({
+        name: !trimmedName && t('op.form.required'),
+        sku: !trimmedSku && t('op.form.required'),
+        price: priceMinorUnits === null && t('op.form.money')
+      }) || priceMinorUnits === null) {
+        onFeedback?.(emptyFeedback);
+        return;
+      }
+      if (!isGuid(productId)) {
         throw new Error(t('op.settings.pos.error.fillUpdate'));
       }
 
@@ -245,7 +304,7 @@ export function GoodsDestination({
         isActive: selectedProduct.isActive
       });
       await onReload?.(nextBackend);
-      onFeedback?.({ label, state: 'confirmed' });
+      onFeedback?.({ label, state: 'confirmed', result: t('op.result.productSaved') });
     } catch (error) {
       onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -291,7 +350,7 @@ export function GoodsDestination({
         setSelectedProductId((current) => (current === productId ? null : current));
       }
       await onReload?.(nextBackend);
-      onFeedback?.({ label, state: 'confirmed' });
+      onFeedback?.({ label, state: 'confirmed', result: isActive ? t('op.result.productRelisted') : t('op.result.productDelisted') });
     } catch (error) {
       onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -455,10 +514,10 @@ export function GoodsDestination({
           >
             <div className="mgmt-drawer-section">
               <div className="mgmt-section-title"><span>{t('op.management.goods.productSection.title')}</span></div>
-              <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitEdit(); }}>
+              <form className="mgmt-form" {...editForm.formProps} onSubmit={(event) => { event.preventDefault(); void submitEdit(); }}>
                 <div className="mgmt-form-grid">
                   <label>{t('op.settings.pos.productName')}
-                    <input value={name} disabled={!canManagePosCatalog || busy} onChange={(event) => setName(event.currentTarget.value)} />
+                    <input {...editForm.fieldProps('name')} value={name} maxLength={NameLimits.NameMax} disabled={!canManagePosCatalog || busy} onChange={(event) => setName(event.currentTarget.value)} />{editForm.note('name')}
                   </label>
                   <label>{t('common.category')}
                     <Select
@@ -469,10 +528,10 @@ export function GoodsDestination({
                     />
                   </label>
                   <label>{t('op.settings.pos.sku')}
-                    <input value={sku} disabled={!canManagePosCatalog || busy} onChange={(event) => setSku(event.currentTarget.value)} />
+                    <input {...editForm.fieldProps('sku')} value={sku} disabled={!canManagePosCatalog || busy} onChange={(event) => setSku(event.currentTarget.value)} />{editForm.note('sku')}
                   </label>
                   <label>{t('common.price')}
-                    <input inputMode="decimal" value={price} disabled={!canManagePosCatalog || busy} onChange={(event) => setPrice(event.currentTarget.value)} />
+                    <input {...editForm.fieldProps('price')} inputMode="decimal" value={price} disabled={!canManagePosCatalog || busy} onChange={(event) => setPrice(event.currentTarget.value)} />{editForm.note('price')}
                   </label>
                   <label>{t('op.settings.pos.trackStock')}
                     <Select
@@ -534,56 +593,61 @@ export function GoodsDestination({
 
       {createOpen && (
         <Dialog title={t('op.management.goods.productModal.createTitle')} onClose={() => setCreateOpen(false)} closeDisabled={busy}>
-          <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
+          <form className="mgmt-form" {...createForm.formProps} onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
             <div className="mgmt-form-grid">
               {categoryOptions.length > 0 && <div className="mgmt-form-wide">
-                <label><input type="radio" name="category-mode" checked={categoryMode === 'existing'} onChange={() => setCategoryMode('existing')} />{t('op.management.goods.categoryExisting')}</label>
-                <label><input type="radio" name="category-mode" checked={categoryMode === 'new'} onChange={() => setCategoryMode('new')} />{t('op.management.goods.categoryNew')}</label>
+                <label className="mgmt-check"><input type="radio" name="category-mode" checked={categoryMode === 'existing'} onChange={() => setCategoryMode('existing')} />{t('op.management.goods.categoryExisting')}</label>
+                <label className="mgmt-check"><input type="radio" name="category-mode" checked={categoryMode === 'new'} onChange={() => setCategoryMode('new')} />{t('op.management.goods.categoryNew')}</label>
               </div>}
               {categoryMode === 'existing' && categoryOptions.length > 0 ? (
                 <label>{t('common.category')}
                   <Select
-                    value={selectedCategoryId}
+                    value={draftSelectedCategoryId}
                     disabled={busy}
-                    onChange={setSelectedCategoryId}
+                    onChange={setDraftSelectedCategoryId}
                     options={categoryOptions.map((category) => ({ value: category.categoryId, label: category.label }))}
                   />
                 </label>
               ) : (
                 <label>{t('common.category')}
-                  <input value={categoryName} disabled={busy} onChange={(event) => setCategoryName(event.currentTarget.value)} autoFocus />
+                  <input {...createForm.fieldProps('category')} value={categoryName} maxLength={NameLimits.NameMax} disabled={busy} onChange={(event) => setCategoryName(event.currentTarget.value)} autoFocus />{createForm.note('category')}
                 </label>
               )}
               <label>{t('op.settings.pos.productName')}
-                <input value={name} disabled={busy} onChange={(event) => setName(event.currentTarget.value)} />
+                <input {...createForm.fieldProps('name')} value={draftName} maxLength={NameLimits.NameMax} disabled={busy} onChange={(event) => setDraftName(event.currentTarget.value)} />{createForm.note('name')}
               </label>
               <label>{t('op.settings.pos.sku')}
-                <input value={sku} disabled={busy} onChange={(event) => setSku(event.currentTarget.value)} />
+                <input {...createForm.fieldProps('sku')} value={draftSku} disabled={busy} onChange={(event) => setDraftSku(event.currentTarget.value)} />{createForm.note('sku')}
               </label>
               <label>{t('common.price')}
-                <input inputMode="decimal" value={price} disabled={busy} onChange={(event) => setPrice(event.currentTarget.value)} />
+                <input {...createForm.fieldProps('price')} inputMode="decimal" value={draftPrice} placeholder={t('op.settings.placeholder.productPrice')} disabled={busy} onChange={(event) => setDraftPrice(event.currentTarget.value)} />{createForm.note('price')}
               </label>
               <label>{t('op.settings.pos.trackStock')}
                 <Select
-                  value={trackStock ? 'yes' : 'no'}
+                  value={draftTrackStock ? 'yes' : 'no'}
                   disabled={busy}
-                  onChange={(choice) => setTrackStock(choice === 'yes')}
+                  onChange={(choice) => setDraftTrackStock(choice === 'yes')}
                   options={[{ value: 'yes', label: t('op.settings.pos.yes') }, { value: 'no', label: t('op.settings.pos.no') }]}
                 />
               </label>
               <label>{t('op.settings.pos.allowNegative')}
                 <Select
-                  value={allowNegativeStock ? 'yes' : 'no'}
+                  value={draftAllowNegativeStock ? 'yes' : 'no'}
                   disabled={busy}
-                  onChange={(choice) => setAllowNegativeStock(choice === 'yes')}
+                  onChange={(choice) => setDraftAllowNegativeStock(choice === 'yes')}
                   options={[{ value: 'no', label: t('op.settings.pos.no') }, { value: 'yes', label: t('op.settings.pos.yes') }]}
                 />
               </label>
               <label>{t('op.settings.pos.reorderThreshold')}
-                <input inputMode="numeric" value={reorderThreshold} disabled={busy} onChange={(event) => setReorderThreshold(event.currentTarget.value)} />
+                <input inputMode="numeric" value={draftReorderThreshold} disabled={busy} onChange={(event) => setDraftReorderThreshold(event.currentTarget.value)} />
               </label>
+              {draftTrackStock && canManageInventoryStock && (
+                <label>{t('op.management.goods.initialStock')}
+                  <input {...createForm.fieldProps('stock')} inputMode="numeric" placeholder="0" value={initialStock} disabled={busy} onChange={(event) => setInitialStock(event.currentTarget.value)} />{createForm.note('stock')}
+                </label>
+              )}
               <label className="mgmt-check mgmt-form-wide">
-                <input type="checkbox" checked={availableInShell} disabled={busy} onChange={(event) => setAvailableInShell(event.currentTarget.checked)} />
+                <input type="checkbox" checked={draftAvailableInShell} disabled={busy} onChange={(event) => setDraftAvailableInShell(event.currentTarget.checked)} />
                 {t('op.settings.pos.availableInShell')}
               </label>
             </div>

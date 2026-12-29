@@ -42,8 +42,8 @@ public sealed class PlayerPushNotifier(
             branchId,
             new Dictionary<string, string>
             {
-                ["amount"] = MoneyFormatting.ToDisplayString(amountMinorUnits, currencyCode, locale),
-                ["balance"] = MoneyFormatting.ToDisplayString(balanceMinorUnits, currencyCode, locale),
+                ["amount"] = ReportMoney.Format(amountMinorUnits, currencyCode, locale),
+                ["balance"] = ReportMoney.Format(balanceMinorUnits, currencyCode, locale),
             },
             $"player.balance_topped_up:{idempotencyKey}",
             cancellationToken);
@@ -82,7 +82,8 @@ public sealed class PlayerPushNotifier(
         DateTimeOffset startsAtUtc,
         bool confirmed,
         string? rejectReasonNote,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? movedVersion = null)
     {
         var branch = await dbContext.Branches
             .AsNoTracking()
@@ -112,7 +113,7 @@ public sealed class PlayerPushNotifier(
             organizationId,
             branchId,
             tokens,
-            $"player.reservation_answered:{playerAccountId}:{startsAtUtc:O}:{confirmed}",
+            $"player.reservation_answered:{playerAccountId}:{startsAtUtc:O}:{confirmed}{(movedVersion is null ? null : $":{movedVersion}")}",
             cancellationToken);
     }
 
@@ -139,7 +140,7 @@ public sealed class PlayerPushNotifier(
             branchId,
             new Dictionary<string, string>
             {
-                ["amount"] = MoneyFormatting.ToDisplayString(amountMinorUnits, currencyCode, locale),
+                ["amount"] = ReportMoney.Format(amountMinorUnits, currencyCode, locale),
                 ["club"] = club,
             },
             $"player.birthday_gift:{giftId}",

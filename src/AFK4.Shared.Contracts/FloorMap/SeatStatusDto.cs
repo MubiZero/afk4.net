@@ -63,4 +63,8 @@ public sealed record SeatStatusDto(
     // гостя возвращено, он мог уйти переждать.
     string? SessionPauseReason = null,
     // Худшая проблема здоровья ПК (DeviceHealthIssueNames): перегрев, отказывающий диск, мало места. Пусто — порядок.
-    string? HealthIssue = null);
+    string? HealthIssue = null,
+    // Ближайшая подтверждённая бронь этого места (в пределах полусуток), ещё не ставшая сессией: по ней
+    // стойка видит, кого придётся пересадить, если посадить или продлить сейчас. Кассиру это не запрет.
+    DateTimeOffset? NextReservationAtUtc = null,
+    string? NextReservationName = null);

@@ -25,15 +25,17 @@ internal static class PlayerCatalogEndpoints
         app.MapGet("/api/me/branches/{branchId:guid}/tariffs", async (
             Guid branchId,
             PlayerContextAccessor playerContextAccessor,
+            PlatformPersonContextAccessor personContextAccessor,
             PlatformDbContext dbContext,
             EfOperatorReferenceDataService referenceData,
             CancellationToken ct) =>
         {
-            var player = playerContextAccessor.Current;
-            if (player is null) return Results.Unauthorized();
-            if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, player.OrganizationId, branchId, ct)) return Results.NotFound();
-            return Results.Ok(await referenceData.GetTariffOptionsAsync(player.OrganizationId, branchId, ct));
-        }).RequireRateLimiting("player-me");
+            var organizationId = playerContextAccessor.Current?.OrganizationId
+                ?? personContextAccessor.Current?.SelectedOrganizationId;
+            if (organizationId is null) return Results.Unauthorized();
+            if (!await BranchResolver.ExistsInOrganizationAsync(dbContext, organizationId.Value, branchId, ct)) return Results.NotFound();
+            return Results.Ok(await referenceData.GetTariffOptionsAsync(organizationId.Value, branchId, ct));
+        }).RequireRateLimiting("player-me").AllowsGuestWithoutClubAccount();
 
         app.MapGet("/api/me/branches/{branchId:guid}/packages", async (
             Guid branchId,
@@ -104,10 +106,19 @@ internal static class PlayerCatalogEndpoints
                 packages.Select(package => package.PlayerPackageId).ToList(),
                 ct);
 
+            var hours = await PackageHours.ByDefinitionAsync(
+                dbContext, packages.Select(package => package.PackageDefinitionId).ToList(), ct);
+
+            // Возвращённый пакет пуст, но время из него не тратили: приложение называет это своими словами.
+            var refunded = await LedgerBalanceProjector.GetRefundedPackageIdsAsync(
+                dbContext, packages.Select(package => package.PlayerPackageId).ToList(), ct);
+
             var response = new List<PlayerPackageDto>(packages.Count);
             foreach (var package in packages)
             {
-                response.Add(package.ToDto(remainingByPackage[package.PlayerPackageId]));
+                response.Add(package.ToDto(
+                    remainingByPackage[package.PlayerPackageId], hours.GetValueOrDefault(package.PackageDefinitionId))
+                    with { Refunded = refunded.Contains(package.PlayerPackageId) });
             }
 
             return Results.Ok(response);
@@ -235,12 +246,15 @@ internal static class PlayerCatalogEndpoints
         app.MapPost("/api/me/reservations/quote", async (
             ReservationQuoteRequest request,
             PlayerContextAccessor playerContextAccessor,
+            PlatformPersonContextAccessor personContextAccessor,
             PlatformDbContext dbContext,
             TimeProvider timeProvider,
             CancellationToken ct) =>
         {
-            var player = playerContextAccessor.Current;
-            if (player is null) return Results.Unauthorized();
+            // Цену первой брони спрашивают до того, как открыт счёт.
+            var organizationId = playerContextAccessor.Current?.OrganizationId
+                ?? personContextAccessor.Current?.SelectedOrganizationId;
+            if (organizationId is null) return Results.Unauthorized();
 
             if (request.StartsAtUtc >= request.EndsAtUtc)
             {
@@ -256,7 +270,7 @@ internal static class PlayerCatalogEndpoints
             var row = await dbContext.TariffVersions.AsNoTracking()
                 .Where(version =>
                     version.TariffVersionId == request.TariffVersionId &&
-                    version.OrganizationId == player.OrganizationId &&
+                    version.OrganizationId == organizationId &&
                     version.EffectiveFromUtc <= now &&
                     (version.RetiredAtUtc == null || version.RetiredAtUtc > now))
                 .Join(
@@ -289,6 +303,6 @@ internal static class PlayerCatalogEndpoints
                 charge.AmountMinorUnits * request.SeatCount,
                 charge.CurrencyCode,
                 request.SeatCount));
-        }).RequireRateLimiting("player-me");
+        }).RequireRateLimiting("player-me").WorksWhenClubSuspended().AllowsGuestWithoutClubAccount();
     }
 }

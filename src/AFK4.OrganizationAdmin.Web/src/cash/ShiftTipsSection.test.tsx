@@ -4,6 +4,7 @@ import { I18nProvider } from '@afk4/i18n';
 import type { ShiftTipsDto } from '@afk4/contracts';
 import type { OperatorAuthSession } from '../authClient';
 import { ShiftTipsSection } from './ShiftTipsSection';
+import { ClubSuspendedContext } from '../billing/clubStatus';
 
 afterEach(cleanup);
 
@@ -71,4 +72,17 @@ describe('ShiftTipsSection', () => {
     // Без права на кассу кнопки выдачи нет.
     expect(screen.queryByRole('button', { name: /Выдать из кассы/ })).toBeNull();
   });
+});
+
+it('приостановленный клуб: чаевые не выдать и не отменить, причина написана', async () => {
+  render(
+    <I18nProvider initialLocale="ru">
+      <ClubSuspendedContext.Provider value>
+        <ShiftTipsSection session={session(['organization.shifts.cash.manage', 'organization.tips.manage'])} shiftId="s1" currencyCode="TJS"
+          client={{ forShift: async () => tips, reverse: async () => tips, payOut: async () => tips }} />
+      </ClubSuspendedContext.Provider>
+    </I18nProvider>
+  );
+  expect(await screen.findByRole('button', { name: /Выдать из кассы/ })).toBeDisabled();
+  expect(screen.getByText('Клуб приостановлен: новое недоступно.')).toBeInTheDocument();
 });

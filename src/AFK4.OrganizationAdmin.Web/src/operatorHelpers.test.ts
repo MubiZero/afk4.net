@@ -103,10 +103,11 @@ describe('matchesMapFilter (all/ready/active/endingSoon/offline)', () => {
     expect(matchesMapFilter(seat({ tone: 'active' }), 'ready')).toBe(false);
   });
 
-  it('«Сессии» — только здоровые сессии (ПК на связи), не офлайн-сессии', () => {
+  // Пять гостей за ПК без связи — это пять сессий, а не «Сессии 0»: такое место и в «Нет связи».
+  it('«Сессии» — все идущие сессии, в том числе на ПК без связи', () => {
     expect(matchesMapFilter(seat({ tone: 'active', hasActiveSession: true }), 'active')).toBe(true);
-    // Сессия на отвалившемся ПК — тон offline → НЕ в «Сессии» (иначе двойной учёт).
-    expect(matchesMapFilter(seat({ tone: 'offline', hasActiveSession: true, isDeviceOnline: false }), 'active')).toBe(false);
+    expect(matchesMapFilter(seat({ tone: 'offline', hasActiveSession: true, isDeviceOnline: false }), 'active')).toBe(true);
+    expect(matchesMapFilter(seat({ tone: 'offline', isDeviceOnline: false }), 'active')).toBe(false);
   });
 
   it('«Нет связи» — серый бакет: мёртвый heartbeat, офлайн-сессия; но НЕ обслуживание и НЕ сбой команды', () => {
@@ -121,11 +122,13 @@ describe('matchesMapFilter (all/ready/active/endingSoon/offline)', () => {
 
   // Кому подойти прямо сейчас с продлением. Плитка знала про последние десять минут и рисовала
   // их полосой, а собрать такие места в один список было нельзя.
-  it('«Заканчивается» — живые сессии, которым осталось меньше десяти минут', () => {
+  it('«Заканчивается» — сессии, которым осталось меньше десяти минут или чьё время вышло', () => {
     expect(matchesMapFilter(seat({ tone: 'active', remainingSeconds: 540 }), 'endingSoon')).toBe(true);
     expect(matchesMapFilter(seat({ tone: 'active', remainingSeconds: 1200 }), 'endingSoon')).toBe(false);
-    // Время уже вышло — это не «скоро закончится», а другой разговор с гостем.
-    expect(matchesMapFilter(seat({ tone: 'active', remainingSeconds: 0 }), 'endingSoon')).toBe(false);
+    // За вышедшим временем идут в первую очередь — оно обязано быть хоть в одном списке.
+    expect(matchesMapFilter(seat({ tone: 'active', remainingSeconds: 0 }), 'endingSoon')).toBe(true);
+    expect(matchesMapFilter(seat({ tone: 'active', remainingSeconds: -300 }), 'endingSoon')).toBe(true);
+    expect(matchesMapFilter(seat({ tone: 'offline', hasActiveSession: true, isDeviceOnline: false, remainingSeconds: 60 }), 'endingSoon')).toBe(true);
     // Открытая сессия без обратного отсчёта (постоплата) не заканчивается сама.
     expect(matchesMapFilter(seat({ tone: 'active', remainingSeconds: null }), 'endingSoon')).toBe(false);
     // Свободное место и место без связи сюда не попадают.
@@ -201,6 +204,16 @@ describe('shouldReloadFloorMapAfterDeviceStatus', () => {
     expect(shouldReloadFloorMapAfterDeviceStatus(seat, { ...status, isKioskAbsent: true })).toBe(true);
     expect(shouldReloadFloorMapAfterDeviceStatus({ ...seat, isKioskAbsent: true }, status)).toBe(true);
     expect(shouldReloadFloorMapAfterDeviceStatus({ ...seat, isKioskAbsent: true }, { ...status, isKioskAbsent: true })).toBe(false);
+  });
+
+  // Запертый ПК с сессией шлёт сердцебиение каждые секунды — карту перечитывает только перемена.
+  it('reloads once when a PC with a session locks, not on every heartbeat', () => {
+    const locked = { ...status, isLocked: true };
+    const playing = { ...seat, tone: 'active', activeSessionId: 'x', command: 'Lease fresh' } as SeatSummary;
+    expect(shouldReloadFloorMapAfterDeviceStatus({ ...playing, isDeviceLocked: false }, locked)).toBe(true);
+    expect(shouldReloadFloorMapAfterDeviceStatus({ ...playing, isDeviceLocked: true }, locked)).toBe(false);
+    // Ждём ответа ПК — перечитываем, пока не ответил.
+    expect(shouldReloadFloorMapAfterDeviceStatus({ ...playing, tone: 'pending', isDeviceLocked: true }, locked)).toBe(true);
   });
 });
 

@@ -8,7 +8,7 @@
           <a class="btn btn-lamp" href="#contact">{{.Hero.Write}}</a>
           <a class="btn" href="{{$.L.Links.Demo}}">{{.Hero.Demo}}</a>
         </div>
-        <figure class="hero-shot"><img src="/img/panel.jpg" alt="{{.Hero.ImageAlt}}" width="1280" height="764"></figure>
+        <figure class="hero-shot"><img src="/img/panel{{if eq $.Lang "tg"}}.tg{{end}}.jpg" alt="{{.Hero.ImageAlt}}" width="1280" height="764"></figure>
       </div>
     </section>
 
@@ -95,8 +95,7 @@
           <p class="lead">{{.Board.Guest.Text}}</p>
           <span class="chip chip-have">{{.Board.Have}}</span>
         </div>
-        <figure class="pcscreen"><img src="/img/shell.jpg" alt="{{.Board.Guest.ImageAlt}}" width="1280" height="761" loading="lazy"><figcaption>{{.Board.Synthetic}}</figcaption></figure>
-          <figcaption>{{.Board.Synthetic}}</figcaption></figure>
+        <figure class="pcscreen"><img src="/img/shell{{if eq $.Lang "tg"}}.tg{{end}}.jpg" alt="{{.Board.Guest.ImageAlt}}" width="1280" height="761" loading="lazy"><figcaption>{{.Board.Synthetic}}</figcaption></figure>
       </div>
     </section>
 

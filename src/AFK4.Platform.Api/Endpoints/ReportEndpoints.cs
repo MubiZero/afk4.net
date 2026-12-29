@@ -1,4 +1,5 @@
 using AFK4.Platform.Api.Audit;
+using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Reports;
 using AFK4.Shared.Contracts.Identity;
@@ -55,16 +56,24 @@ internal static class ReportEndpoints
                 result => new { Count = result.Rows.Count, result.Limit, fromUtc, toUtc },
                 cancellationToken));
 
-        app.MapGet("branches/{branchId:guid}/reports/gameplay-time", (
+        app.MapGet("branches/{branchId:guid}/reports/gameplay-time", async (
             Guid branchId,
             DateTimeOffset? fromUtc,
             DateTimeOffset? toUtc,
             int? limit,
+            DateOnly? fromDate,
+            DateOnly? toDate,
+            PlatformDbContext dbContext,
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             IReportService reportService,
             CancellationToken cancellationToken) =>
-            GetReportAsync(
+        {
+            // Даты считаются сутками филиала: по UTC ночь с 00:00 до 05:00 по Душанбе уезжала во вчера.
+            var days = await ResolveBranchDaysAsync(dbContext, authorizationService, branchId, fromDate, toDate, cancellationToken);
+            fromUtc = days?.FromUtc ?? fromUtc;
+            toUtc = days?.ToUtc ?? toUtc;
+            return await GetReportAsync(
                 branchId,
                 authorizationService,
                 auditRecordWriter,
@@ -75,13 +84,15 @@ internal static class ReportEndpoints
                 static (service, organizationId, scopedBranchId, query, token) =>
                     service.GetGameplayTimeReportAsync(organizationId, scopedBranchId, query, token),
                 result => new { Count = result.Rows.Count, result.Limit, fromUtc, toUtc },
-                cancellationToken));
+                cancellationToken);
+        });
 
         app.MapGet("branches/{branchId:guid}/reports/cash-operations", (
             Guid branchId,
             DateTimeOffset? fromUtc,
             DateTimeOffset? toUtc,
             int? limit,
+            Guid? shiftId,
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             IReportService reportService,
@@ -93,17 +104,21 @@ internal static class ReportEndpoints
                 reportService,
                 AuditActionNames.ViewCashOperationReport,
                 "cash-operations",
-                new ReportSearchQuery(fromUtc, toUtc, limit),
+                // Операции одной смены — все: по ним разбирают недостачу.
+                new ReportSearchQuery(fromUtc, toUtc, limit, All: shiftId != null, ShiftId: shiftId),
                 static (service, organizationId, scopedBranchId, query, token) =>
                     service.GetCashOperationReportAsync(organizationId, scopedBranchId, query, token),
                 result => new { Count = result.Rows.Count, result.Limit, fromUtc, toUtc },
                 cancellationToken));
 
-        app.MapGet("branches/{branchId:guid}/reports/operator-actions", (
+        app.MapGet("branches/{branchId:guid}/reports/operator-actions", async (
             Guid branchId,
             DateTimeOffset? fromUtc,
             DateTimeOffset? toUtc,
             int? limit,
+            DateOnly? fromDate,
+            DateOnly? toDate,
+            PlatformDbContext dbContext,
             Guid? actorStaffUserId,
             long? minAmountMinorUnits,
             long? maxAmountMinorUnits,
@@ -111,7 +126,12 @@ internal static class ReportEndpoints
             IAuditRecordWriter auditRecordWriter,
             IReportService reportService,
             CancellationToken cancellationToken) =>
-            GetReportAsync(
+        {
+            // Даты считаются сутками филиала: по UTC ночь с 00:00 до 05:00 по Душанбе уезжала во вчера.
+            var days = await ResolveBranchDaysAsync(dbContext, authorizationService, branchId, fromDate, toDate, cancellationToken);
+            fromUtc = days?.FromUtc ?? fromUtc;
+            toUtc = days?.ToUtc ?? toUtc;
+            return await GetReportAsync(
                 branchId,
                 authorizationService,
                 auditRecordWriter,
@@ -131,22 +151,28 @@ internal static class ReportEndpoints
                     minAmountMinorUnits,
                     maxAmountMinorUnits
                 },
-                cancellationToken));
+                cancellationToken);
+        });
 
         app.MapGet("branches/{branchId:guid}/reports/shifts/export.csv", async (
             Guid branchId,
             DateTimeOffset? fromUtc,
             DateTimeOffset? toUtc,
             int? limit,
+            DateOnly? fromDate,
+            DateOnly? toDate,
+            string? locale,
+            PlatformDbContext dbContext,
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             IReportService reportService,
             CancellationToken cancellationToken) =>
         {
+            var days = await ResolveBranchDaysAsync(dbContext, authorizationService, branchId, fromDate, toDate, cancellationToken);
             return await ExportReportCsvAsync(
                 branchId,
-                fromUtc,
-                toUtc,
+                days?.FromUtc ?? fromUtc,
+                days?.ToUtc ?? toUtc,
                 limit,
                 authorizationService,
                 auditRecordWriter,
@@ -157,6 +183,8 @@ internal static class ReportEndpoints
                 static (service, organizationId, scopedBranchId, query, token) =>
                     service.GetShiftReportAsync(organizationId, scopedBranchId, query, token),
                 ReportCsvExporter.ExportShiftReport,
+                dbContext,
+                locale,
                 cancellationToken);
         });
 
@@ -165,15 +193,20 @@ internal static class ReportEndpoints
             DateTimeOffset? fromUtc,
             DateTimeOffset? toUtc,
             int? limit,
+            DateOnly? fromDate,
+            DateOnly? toDate,
+            string? locale,
+            PlatformDbContext dbContext,
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             IReportService reportService,
             CancellationToken cancellationToken) =>
         {
+            var days = await ResolveBranchDaysAsync(dbContext, authorizationService, branchId, fromDate, toDate, cancellationToken);
             return await ExportReportCsvAsync(
                 branchId,
-                fromUtc,
-                toUtc,
+                days?.FromUtc ?? fromUtc,
+                days?.ToUtc ?? toUtc,
                 limit,
                 authorizationService,
                 auditRecordWriter,
@@ -184,6 +217,8 @@ internal static class ReportEndpoints
                 static (service, organizationId, scopedBranchId, query, token) =>
                     service.GetSalesReportAsync(organizationId, scopedBranchId, query, token),
                 ReportCsvExporter.ExportSalesReport,
+                dbContext,
+                locale,
                 cancellationToken);
         });
 
@@ -192,15 +227,20 @@ internal static class ReportEndpoints
             DateTimeOffset? fromUtc,
             DateTimeOffset? toUtc,
             int? limit,
+            DateOnly? fromDate,
+            DateOnly? toDate,
+            string? locale,
+            PlatformDbContext dbContext,
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             IReportService reportService,
             CancellationToken cancellationToken) =>
         {
+            var days = await ResolveBranchDaysAsync(dbContext, authorizationService, branchId, fromDate, toDate, cancellationToken);
             return await ExportReportCsvAsync(
                 branchId,
-                fromUtc,
-                toUtc,
+                days?.FromUtc ?? fromUtc,
+                days?.ToUtc ?? toUtc,
                 limit,
                 authorizationService,
                 auditRecordWriter,
@@ -211,6 +251,8 @@ internal static class ReportEndpoints
                 static (service, organizationId, scopedBranchId, query, token) =>
                     service.GetGameplayTimeReportAsync(organizationId, scopedBranchId, query, token),
                 ReportCsvExporter.ExportGameplayTimeReport,
+                dbContext,
+                locale,
                 cancellationToken);
         });
 
@@ -219,15 +261,20 @@ internal static class ReportEndpoints
             DateTimeOffset? fromUtc,
             DateTimeOffset? toUtc,
             int? limit,
+            DateOnly? fromDate,
+            DateOnly? toDate,
+            string? locale,
+            PlatformDbContext dbContext,
             StaffAuthorizationService authorizationService,
             IAuditRecordWriter auditRecordWriter,
             IReportService reportService,
             CancellationToken cancellationToken) =>
         {
+            var days = await ResolveBranchDaysAsync(dbContext, authorizationService, branchId, fromDate, toDate, cancellationToken);
             return await ExportReportCsvAsync(
                 branchId,
-                fromUtc,
-                toUtc,
+                days?.FromUtc ?? fromUtc,
+                days?.ToUtc ?? toUtc,
                 limit,
                 authorizationService,
                 auditRecordWriter,
@@ -238,6 +285,8 @@ internal static class ReportEndpoints
                 static (service, organizationId, scopedBranchId, query, token) =>
                     service.GetCashOperationReportAsync(organizationId, scopedBranchId, query, token),
                 ReportCsvExporter.ExportCashOperationReport,
+                dbContext,
+                locale,
                 cancellationToken);
         });
 
@@ -246,6 +295,10 @@ internal static class ReportEndpoints
             DateTimeOffset? fromUtc,
             DateTimeOffset? toUtc,
             int? limit,
+            DateOnly? fromDate,
+            DateOnly? toDate,
+            string? locale,
+            PlatformDbContext dbContext,
             Guid? actorStaffUserId,
             long? minAmountMinorUnits,
             long? maxAmountMinorUnits,
@@ -254,10 +307,11 @@ internal static class ReportEndpoints
             IReportService reportService,
             CancellationToken cancellationToken) =>
         {
+            var days = await ResolveBranchDaysAsync(dbContext, authorizationService, branchId, fromDate, toDate, cancellationToken);
             return await ExportReportCsvAsync(
                 branchId,
-                fromUtc,
-                toUtc,
+                days?.FromUtc ?? fromUtc,
+                days?.ToUtc ?? toUtc,
                 limit,
                 authorizationService,
                 auditRecordWriter,
@@ -268,6 +322,8 @@ internal static class ReportEndpoints
                 static (service, organizationId, scopedBranchId, query, token) =>
                     service.GetOperatorActionReportAsync(organizationId, scopedBranchId, query, token),
                 ReportCsvExporter.ExportOperatorActionReport,
+                dbContext,
+                locale,
                 cancellationToken,
                 actorStaffUserId,
                 minAmountMinorUnits,

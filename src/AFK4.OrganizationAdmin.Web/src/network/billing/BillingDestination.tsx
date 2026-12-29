@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { JSX, ReactNode } from 'react';
-import { useI18n } from '@afk4/i18n';
+import { activeLocaleTag, useI18n } from '@afk4/i18n';
+import { formatDateParts } from '@afk4/formatting';
 import { ManagementScreen } from '../../management/ManagementScreen';
 import { EmptyState, Money } from '../../operatorPrimitives';
 import { createAuthenticatedOperatorClients } from '../../operatorHelpers';
@@ -82,7 +83,6 @@ export function BillingDestination({
       skeleton={
         <>
           <section className="management-panel network-billing-sub">
-            <h3><SkeletonLine width="8em" /></h3>
             {subscriptionSkeleton}
           </section>
           <section className="management-panel network-billing-invoices">
@@ -96,8 +96,8 @@ export function BillingDestination({
     >
       {screenState === 'ready' && (
         <>
-          <section className="management-panel network-billing-sub">
-            <h3>{t('op.network.billing.subscription')}</h3>
+          {/* Без своего заголовка: экран уже называется «Подписка». */}
+          <section className="management-panel network-billing-sub" aria-label={t('op.network.billing.subscription')}>
             {planClient ? (
               <ClubPlanPanel
                 client={planClient}
@@ -120,7 +120,7 @@ export function BillingDestination({
                 />
                 <Field
                   label={t('op.network.billing.period')}
-                  value={`${formatDate(subscription.data.currentPeriodStartUtc)} — ${formatDate(subscription.data.currentPeriodEndUtc)}`}
+                  value={t('common.range', { from: formatDateParts(subscription.data.currentPeriodStartUtc, activeLocaleTag(), { dateStyle: 'medium' }), to: formatDateParts(subscription.data.currentPeriodEndUtc, activeLocaleTag(), { dateStyle: 'medium' }) })}
                 />
                 <Field
                   label={t('op.network.billing.nextInvoice')}

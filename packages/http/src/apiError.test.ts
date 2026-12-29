@@ -54,3 +54,11 @@ describe('isOutcomeUnknown', () => {
     for (const status of [400, 401, 403, 404, 409, 422]) expect(isOutcomeUnknown(failure(status))).toBe(false);
   });
 });
+
+describe('concurrent_change', () => {
+  it('keeps the retry key: the first of the two actions may have gone through', () => {
+    const failure = new ApiError(409, 'x', { body: '{"error":"concurrent_change","code":"concurrent_change","traceId":"abc"}' });
+    expect(isOutcomeUnknown(failure)).toBe(true);
+    expect(failure.traceId).toBe('abc');
+  });
+});

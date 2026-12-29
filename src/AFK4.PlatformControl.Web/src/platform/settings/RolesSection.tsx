@@ -10,7 +10,7 @@ import { useI18n } from '@/i18n/I18nProvider';
 import type { RolesApi } from '@/api/platformClients/roles';
 import type { PlatformRole } from '@/api/types';
 import { useLoadable } from '../useLoadable';
-import { useToast } from '@afk4/ui/react';
+import { Dialog, Field, useToast } from '@afk4/ui/react';
 import {
   describePermission,
   describePermissionGroup,
@@ -131,21 +131,21 @@ export function RolesSection({ client }: { client: Client }) {
         {roles.length === 0 ? <EmptyState message={t('platform.settings.roles.empty')} next={{ label: t('platform.settings.roles.createFirst'), onClick: startNewRole }} /> : null}
 
         {roles.map(role => (
-          <div key={role.roleName} className="pc-kv">
-            <span>
-              {role.displayName}
+          <div key={role.roleName} className="pc-list-row">
+            <span className="pc-badged">
+              <span>{role.displayName}</span>
               {role.isBuiltIn ? <Badge variant="outline">{t('platform.settings.roles.builtIn')}</Badge> : null}
               {role.grantsAllPermissions ? <Badge variant="success">{t('platform.settings.roles.fullAccess')}</Badge> : null}
             </span>
-            <span>
+            <span className="pc-cell-actions">
               <span className="ui-num">{t('platform.settings.roles.holders', { count: role.adminCount })}</span>
-              <Button variant="outline" disabled={pending} onClick={() => setDraft(draftFrom(role))}>
+              <Button variant="outline" size="sm" disabled={pending} onClick={() => setDraft(draftFrom(role))}>
                 {t('common.edit')}
               </Button>
               {/* Удаление показывается только у не встроенной роли: рычаг, который заведомо
                   ответит отказом, хуже отсутствующего. */}
               {role.isBuiltIn ? null : (
-                <Button variant="outline" disabled={pending} onClick={() => setDeleteTarget(role)}>
+                <Button variant="outline" size="sm" disabled={pending} onClick={() => setDeleteTarget(role)}>
                   {t('common.delete')}
                 </Button>
               )}
@@ -154,78 +154,81 @@ export function RolesSection({ client }: { client: Client }) {
         ))}
 
         {draft === null ? null : (
-          <div className="mgmt-form">
-            {roles.some(role => role.roleName === draft.roleName) ? null : (
-              <label>
-                {t('platform.settings.roles.name')}
-                <Input
-                  value={draft.roleName}
-                  onChange={event => setDraft({ ...draft, roleName: event.target.value })}
-                />
-              </label>
-            )}
-            <label>
-              {t('common.title')}
-              <Input
-                value={draft.displayName}
-                onChange={event => setDraft({ ...draft, displayName: event.target.value })}
-              />
-            </label>
-            <label>
-              {t('common.description')}
-              <Input
-                value={draft.description}
-                onChange={event => setDraft({ ...draft, description: event.target.value })}
-              />
-            </label>
-
-            {/* У роли с полным доступом состав не редактируется: она описывается флагом, а не
-                списком, чтобы получать и права, которых ещё не существует. */}
-            {draft.permissions.size > 0 && roles.find(role => role.roleName === draft.roleName)?.grantsAllPermissions
-              ? <p className="mgmt-drawer-hint">{t('platform.settings.roles.fullAccessNotEditable')}</p>
-              : permissionsState.status === 'error' ? (
-                <ErrorState
-                  title={t('platform.settings.roles.error.permissions')}
-                  message={permissionsState.message}
-                  retryLabel={permissionsState.canRetry ? t('state.retry') : undefined}
-                  onRetry={permissionsState.canRetry ? permissionsState.retry : undefined}
-                />
-              ) : permissionsState.status === 'loading' ? <DeferredSkeleton><SkeletonRows rows={4} rowClassName="pc-kv" /></DeferredSkeleton> : (
-                <fieldset>
-                  <legend>{t('platform.settings.roles.permissions')}</legend>
-                  <p className="mgmt-drawer-hint">{t('platform.settings.roles.permissionsHint')}</p>
-                  {groupPermissions(permissionsState.data).map(([group, groupPermissionNames]) => (
-                    <div key={group}>
-                      <strong>{describePermissionGroup(group, t)}</strong>
-                      {groupPermissionNames.map(permission => (
-                        <label key={permission}>
-                          <input
-                            type="checkbox"
-                            checked={draft.permissions.has(permission)}
-                            onChange={event => {
-                              const next = new Set(draft.permissions);
-                              if (event.target.checked) next.add(permission); else next.delete(permission);
-                              setDraft({ ...draft, permissions: next });
-                            }}
-                          />
-                          {describePermission(permission, t)}
-                        </label>
-                      ))}
-                    </div>
-                  ))}
-                </fieldset>
+          <Dialog
+            open
+            title={roles.some(role => role.roleName === draft.roleName) ? t('common.edit') : t('platform.settings.roles.create')}
+            onClose={() => setDraft(null)}
+            footer={
+              <>
+                <Button variant="outline" disabled={pending} onClick={() => setDraft(null)}>{t('common.cancel')}</Button>
+                <Button disabled={pending || !nameIsValid || !hasPermissions} onClick={save}>{t('common.save')}</Button>
+              </>
+            }
+          >
+            <div className="mgmt-form">
+              {roles.some(role => role.roleName === draft.roleName) ? null : (
+                <Field label={t('platform.settings.roles.name')}>
+                  <Input
+                    value={draft.roleName}
+                    onChange={event => setDraft({ ...draft, roleName: event.target.value })}
+                  />
+                </Field>
               )}
+              <Field label={t('common.title')}>
+                <Input
+                  value={draft.displayName}
+                  onChange={event => setDraft({ ...draft, displayName: event.target.value })}
+                />
+              </Field>
+              <Field label={t('common.description')}>
+                <Input
+                  value={draft.description}
+                  onChange={event => setDraft({ ...draft, description: event.target.value })}
+                />
+              </Field>
 
-            {nameIsValid ? null : <p className="mgmt-drawer-hint">{t('platform.settings.roles.nameRequired')}</p>}
-            {hasPermissions ? null : <p className="mgmt-drawer-hint">{t('platform.settings.roles.permissionsRequired')}</p>}
+              {/* У роли с полным доступом состав не редактируется: она описывается флагом, а не
+                  списком, чтобы получать и права, которых ещё не существует. */}
+              {draft.permissions.size > 0 && roles.find(role => role.roleName === draft.roleName)?.grantsAllPermissions
+                ? <p className="mgmt-drawer-hint">{t('platform.settings.roles.fullAccessNotEditable')}</p>
+                : permissionsState.status === 'error' ? (
+                  <ErrorState
+                    title={t('platform.settings.roles.error.permissions')}
+                    message={permissionsState.message}
+                    retryLabel={permissionsState.canRetry ? t('state.retry') : undefined}
+                    onRetry={permissionsState.canRetry ? permissionsState.retry : undefined}
+                  />
+                ) : permissionsState.status === 'loading' ? <DeferredSkeleton><SkeletonRows rows={4} rowClassName="pc-kv" /></DeferredSkeleton> : (
+                  <fieldset className="pc-plan-features">
+                    <legend>{t('platform.settings.roles.permissions')}</legend>
+                    <p className="mgmt-drawer-hint">{t('platform.settings.roles.permissionsHint')}</p>
+                    {groupPermissions(permissionsState.data).map(([group, groupPermissionNames]) => (
+                      <div key={group} className="pc-permission-group">
+                        <strong>{describePermissionGroup(group, t)}</strong>
+                        {groupPermissionNames.map(permission => (
+                          <label key={permission} className="pc-check-row">
+                            <input
+                              type="checkbox"
+                              className="pc-checkbox"
+                              checked={draft.permissions.has(permission)}
+                              onChange={event => {
+                                const next = new Set(draft.permissions);
+                                if (event.target.checked) next.add(permission); else next.delete(permission);
+                                setDraft({ ...draft, permissions: next });
+                              }}
+                            />
+                            {describePermission(permission, t)}
+                          </label>
+                        ))}
+                      </div>
+                    ))}
+                  </fieldset>
+                )}
 
-            <Button disabled={pending || !nameIsValid || !hasPermissions} onClick={save}>
-              {t('common.save')}
-            </Button>
-            <Button variant="outline" disabled={pending} onClick={() => setDraft(null)}>
-              {t('common.cancel')}
-            </Button>
-          </div>
+              {nameIsValid ? null : <p className="mgmt-drawer-hint">{t('platform.settings.roles.nameRequired')}</p>}
+              {hasPermissions ? null : <p className="mgmt-drawer-hint">{t('platform.settings.roles.permissionsRequired')}</p>}
+            </div>
+          </Dialog>
         )}
 
         <ConfirmDialog

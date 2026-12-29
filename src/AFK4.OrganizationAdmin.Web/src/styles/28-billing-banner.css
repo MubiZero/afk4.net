@@ -10,7 +10,7 @@
   gap: var(--space-3);
   height: 40px;
   padding: 0 var(--space-4);
-  font-size: 13px;
+  font-size: var(--text-sm);
   white-space: nowrap;
   overflow-x: auto;
 }
@@ -34,10 +34,8 @@
   height: 20px;
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--text-caption);
+  font-weight: 600;
   color: var(--surface-canvas);
 }
 
@@ -95,4 +93,50 @@
 .demo-banner-restart:hover,
 .demo-banner-link:hover {
   background: var(--accent-ring);
+}
+
+/* Заставка демо на телефоне (demo/DemoNarrowGate.tsx): пока она на экране, ширина Панели не держит страницу. */
+body:has(.demo-gate) {
+  min-width: 0;
+}
+
+.demo-gate {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 100dvh;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.demo-gate h1,
+.demo-gate p {
+  margin: 0;
+}
+
+.demo-gate p {
+  color: var(--text-secondary);
+}
+
+.demo-gate-primary,
+.demo-gate-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border: 1px solid var(--accent-ring);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.demo-gate-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-weight: 700;
 }

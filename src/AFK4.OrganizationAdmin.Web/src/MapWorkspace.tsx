@@ -3,10 +3,13 @@ import { nextStepIn } from './navigationIntent';
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
 import { WifiOff } from 'lucide-react';
 import { useI18n } from '@afk4/i18n';
-import { FilterChip, SectionHeader, Alert } from '@afk4/ui/react';
+import { FilterChip, SectionHeader, Alert, useEscapeToClose } from '@afk4/ui/react';
 import { projectOperatorError } from './apiErrors';
 import { useDeferredFlag } from '@afk4/ui/react';
-import { offlineBannerText, type OperatorFloorMapState } from './floorMapState';
+import { offlineBannerText, refreshSeatRemaining, type OperatorFloorMapState } from './floorMapState';
+import { SEAT_TIME_LOW_SECONDS } from './seatTilePresentation';
+import { ShiftClosedNotice } from './ShiftClosedNotice';
+import { useOfflineDeskContext } from './offline/useOfflineDesk';
 import type { OperatorAuthSession } from './authClient';
 import type { Feedback, MapFilterId, PcControlActionId, PcControlActionOptions, PcControlActionResult, SeatActionRequest, SeatActionResult } from './operatorTypes';
 import type { SeatSummary } from './operatorData';
@@ -29,11 +32,40 @@ import { EmptyState, FeedbackNotice, Skeleton } from './operatorPrimitives';
 import { SeatContextMenu } from './SeatContextMenu';
 import { SeatTile } from './SeatTile';
 import { useFeedbackToasts } from './useFeedbackToasts';
+import { useClubSuspended } from './billing/clubStatus';
+
+/**
+ * Остаток на плитках тикает сам, а счётчики и фильтр пересчитываются только тогда, когда чья-то
+ * сессия переходит порог: «осталось десять минут» или «время вышло». Ждать новых данных нельзя —
+ * сердцебиения без новостей карту не перерисовывают, а секундный тик перерисовывал бы весь зал.
+ */
+function useSeatsAtThresholds(loaded: SeatSummary[]): SeatSummary[] {
+  const { t } = useI18n();
+  const [tick, setTick] = useState(0);
+  const seats = useMemo(
+    () => loaded.map((seat) => refreshSeatRemaining(seat, t, Date.now())),
+    // tick — повод пересчитать на «сейчас».
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [loaded, t, tick]
+  );
+  useEffect(() => {
+    const now = Date.now();
+    const ahead = seats
+      .filter((seat) => seat.hasActiveSession && seat.sessionState !== 'Paused' && seat.remainingDeadlineMs != null)
+      .flatMap((seat) => [seat.remainingDeadlineMs! - SEAT_TIME_LOW_SECONDS * 1000, seat.remainingDeadlineMs!])
+      .filter((at) => at > now);
+    if (ahead.length === 0) return undefined;
+    const timer = window.setTimeout(() => setTick((value) => value + 1), Math.min(...ahead) - now + 50);
+    return () => window.clearTimeout(timer);
+  }, [seats]);
+  return seats;
+}
 
 export function MapWorkspace({
   floorMap,
   session,
   actionsEnabled,
+  shiftClosed = false,
   selectedSeatId,
   activeFilter,
   offlineActionAudit,
@@ -47,6 +79,7 @@ export function MapWorkspace({
   floorMap: OperatorFloorMapState;
   session: OperatorAuthSession | null;
   actionsEnabled: boolean;
+  shiftClosed?: boolean;
   selectedSeatId: string;
   activeFilter: MapFilterId;
   offlineActionAudit: string[];
@@ -67,22 +100,24 @@ export function MapWorkspace({
   const [pickAnchor, setPickAnchor] = useState<string | null>(null);
   const [commandPlan, setCommandPlan] = useState<BulkPlan | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const clubSuspended = useClubSuspended();
   const seatMenuCaps = useMemo(() => ({
     actionsEnabled,
-    canStart: hasPermission(session, permissionNames.startSession),
-    canExtend: hasPermission(session, permissionNames.extendSession),
+    canStart: !clubSuspended && hasPermission(session, permissionNames.startSession),
+    canExtend: !clubSuspended && hasPermission(session, permissionNames.extendSession),
     canLockUnlock: hasPermission(session, permissionNames.dispatchDeviceCommand),
     canResolveAssistance: hasPermission(session, permissionNames.resolveAssistanceRequest),
-    canPause: hasPermission(session, permissionNames.pauseSession),
+    canPause: !clubSuspended && hasPermission(session, permissionNames.pauseSession),
     canMaintain: hasPermission(session, permissionNames.maintainDevice)
-  }), [actionsEnabled, session]);
+  }), [actionsEnabled, clubSuspended, session]);
   const pcAccess = useMemo(
     () => ({ canDispatch: seatMenuCaps.canLockUnlock, canMaintain: seatMenuCaps.canMaintain }),
     [seatMenuCaps]
   );
+  const seats = useSeatsAtThresholds(floorMap.seats);
   const visibleSeats = useMemo(
-    () => floorMap.seats.filter((seat) => matchesMapFilter(seat, activeFilter)),
-    [activeFilter, floorMap.seats]
+    () => seats.filter((seat) => matchesMapFilter(seat, activeFilter)),
+    [activeFilter, seats]
   );
   // Группируем места по залам в порядке появления (сорт уже задан floorMapState).
   const zoneGroups = useMemo(() => {
@@ -102,7 +137,8 @@ export function MapWorkspace({
   const selectedSeat = floorMap.seats.find((seat) => seat.id === selectedSeatId) ?? null;
   const isLoadingSeats = floorMap.seats.length === 0 && (floorMap.loadStatus === 'loading' || floorMap.loadStatus === 'idle');
   const showSeatSkeleton = useDeferredFlag(isLoadingSeats);
-  const offlineBanner = offlineBannerText(floorMap, t);
+  const offlineDesk = useOfflineDeskContext();
+  const offlineBanner = offlineBannerText(floorMap, t, offlineDesk ? offlineDesk.unavailableReason : 'none');
   const selectedSeatVisible = visibleSeats.some((seat) => seat.id === selectedSeatId);
   const pickedSeats = useMemo(
     () => picked.map((id) => floorMap.seats.find((seat) => seat.id === id)).filter((seat): seat is SeatSummary => seat !== undefined),
@@ -143,14 +179,7 @@ export function MapWorkspace({
   };
 
   // Esc снимает выбор — если над картой не открыто окно или меню: их Esc закрывает первыми.
-  useEffect(() => {
-    if (picked.length === 0 || commandPlan !== null || seatMenu !== null) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') clearPicks();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [clearPicks, commandPlan, picked.length, seatMenu]);
+  useEscapeToClose(clearPicks, picked.length > 0 && commandPlan === null && seatMenu === null);
 
   /**
    * Команда одному месту или нескольким. Одному и безопасной — сразу, как кнопкой карточки;
@@ -184,7 +213,7 @@ export function MapWorkspace({
           const result = await onPcControlAction(seat, plan.command, plan.command === 'message' ? { text } : undefined);
           lastDetail = result.detail;
         } catch (error) {
-          failed.push(`${seat.name} — ${projectOperatorError(error, t).detail}`);
+          failed.push(`${seat.name}: ${projectOperatorError(error, t).detail}`);
         }
       }
     };
@@ -194,7 +223,7 @@ export function MapWorkspace({
     const sent = plan.targets.length - failed.length;
     if (plan.targets.length === 1) {
       setFeedback(failed.length === 0
-        ? { label, state: 'confirmed', detail: lastDetail }
+        ? { label, state: 'confirmed', result: lastDetail }
         : { label, state: 'failed', detail: failed[0] });
       return;
     }
@@ -202,7 +231,7 @@ export function MapWorkspace({
     // Не вышло хоть у одного — тост красный: он не гаснет сам, и список «не вышло» остаётся на
     // экране, пока оператор его не прочтёт. Зелёный за четыре секунды уносил его вместе с собой.
     setFeedback(failed.length === 0
-      ? { label, state: 'confirmed', detail: t('op.pc.bulk.done', { sent }) }
+      ? { label, state: 'confirmed', result: t('op.pc.bulk.done', { sent }) }
       : { label, state: 'failed', detail: t('op.pc.bulk.partial', { sent, total: plan.targets.length, failed: failed.join('; ') }) });
   };
 
@@ -215,7 +244,7 @@ export function MapWorkspace({
     setFeedback({ label, state: 'pending' });
     try {
       const result = await onPcControlAction(seat, action);
-      setFeedback({ label, state: 'confirmed', detail: result.detail });
+      setFeedback({ label, state: 'confirmed', result: result.detail });
     } catch (error) {
       setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -224,18 +253,18 @@ export function MapWorkspace({
   const runResolveAssistance = async (label: string, seat: SeatSummary) => {
     setFeedback({ label, state: 'pending' });
     try {
-      const result = await onResolveAssistance(seat);
-      setFeedback({ label, state: 'confirmed', detail: result.detail });
+      await onResolveAssistance(seat);
+      setFeedback({ label, state: 'confirmed', result: t('op.map.done.assistance', { seat: seat.name }) });
     } catch (error) {
       setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
   };
 
-  const runSeatAction = async (label: string, request: SeatActionRequest) => {
+  const runSeatAction = async (label: string, request: SeatActionRequest, done: string) => {
     setFeedback({ label, state: 'pending' });
     try {
-      const result = await onSeatAction(request);
-      setFeedback({ label, state: 'confirmed', detail: result.detail });
+      await onSeatAction(request);
+      setFeedback({ label, state: 'confirmed', result: done });
     } catch (error) {
       setFeedback({ label, state: 'failed', detail: projectOperatorFacingError(error, t) });
     }
@@ -272,11 +301,13 @@ export function MapWorkspace({
       onSelectSeat(seat.id);
       onStartSeat?.(seat.id);
     } else if (run.kind === 'extend') {
-      void runSeatAction(label, { type: 'extend', seat, minutes: run.minutes, billing: guestBillingSelection });
+      void runSeatAction(label, { type: 'extend', seat, minutes: run.minutes, billing: guestBillingSelection },
+        t('op.map.done.extended', { seat: seat.name, minutes: run.minutes }));
     } else if (run.kind === 'resolve-assistance') {
       void runResolveAssistance(label, seat);
     } else if (run.kind === 'pause' || run.kind === 'resume') {
-      void runSeatAction(label, { type: run.kind, seat });
+      void runSeatAction(label, { type: run.kind, seat },
+        t(run.kind === 'pause' ? 'op.map.done.paused' : 'op.map.done.resumed', { seat: seat.name }));
     } else if (run.kind === 'pc-command') {
       askCommand([seat], run.command);
     } else if (run.kind === 'bulk') {
@@ -302,21 +333,26 @@ export function MapWorkspace({
         title={t('op.map.title')}
         tools={(
           <div className="map-filters" role="group" aria-label={t('op.map.filterLabel')}>
-            {mapFilterOptions(t).map((option) => (
-              <FilterChip
-                key={option.id}
-                label={option.label}
-                count={countByMapFilter(floorMap.seats, option.id)}
-                pressed={activeFilter === option.id}
-                onClick={() => onFilterChange(option.id)}
-              />
-            ))}
+            {mapFilterOptions(t).map((option) => {
+              const count = countByMapFilter(seats, option.id);
+              if (option.id === 'commandFailed' && count === 0 && activeFilter !== option.id) return null;
+              return (
+                <FilterChip
+                  key={option.id}
+                  label={option.label}
+                  count={count}
+                  pressed={activeFilter === option.id}
+                  onClick={() => onFilterChange(option.id)}
+                />
+              );
+            })}
           </div>
         )}
       />
       {floorMap.loadStatus === 'failed' && (
         <Alert spaced>{floorMap.error ?? t('op.map.loadError')}</Alert>
       )}
+      {shiftClosed && <ShiftClosedNotice session={session} messageKey="op.map.shiftClosed.text" spaced />}
       {/* Только настоящий обрыв связи: данные заморожены, «только просмотр». Устаревший снимок
           при живой связи не показываем — это тех-шум для админа. */}
       {offlineBanner !== null && (
@@ -383,7 +419,7 @@ export function MapWorkspace({
                       picked={picked.includes(seat.id)}
                       onPick={pcAccess.canDispatch || pcAccess.canMaintain ? (mode) => pickSeat(seat, mode) : undefined}
                       onSelect={() => onSelectSeat(seat.id)}
-                      onStartSession={onStartSeat ? () => onStartSeat(seat.id) : undefined}
+                      onStartSession={onStartSeat && seatMenuCaps.canStart ? () => onStartSeat(seat.id) : undefined}
                       onContextMenu={(event) => openSeatMenu(seat, event)}
                     />
                   ))}

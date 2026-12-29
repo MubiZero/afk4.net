@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { Tabs } from '@afk4/ui/react';
 import type { OperatorAuthSession } from '../authClient';
@@ -9,10 +9,14 @@ import { CashSalesWorkspace } from './CashSalesWorkspace';
 import { CashShiftWorkspace } from './CashShiftWorkspace';
 import { CashOperationsLedger } from './CashOperationsLedger';
 import { CashReceiptsLedger } from './CashReceiptsLedger';
-import { CashTopUpRequests } from './CashTopUpRequests';
+import { CashTopUpRequests, useTopUpQueue } from './CashTopUpRequests';
 import { ReviewWorkspace } from '../ReviewWorkspace';
 import { useFeedbackToasts } from '../useFeedbackToasts';
 import { OfflineCashScreen } from '../offline/OfflineCashScreen';
+import { hasAnyPermission } from '../operatorPermissions';
+import { permissionNames } from '../permissionNames';
+import { RejectedOfflineRecords } from '../offline/RejectedOfflineRecords';
+import { createAuthenticatedOperatorClients } from '../operatorHelpers';
 import { useOfflineDeskContext } from '../offline/useOfflineDesk';
 
 const CASH_GROUPS: { labelKey: MessageKey; leaves: CashTab[] }[] = [
@@ -27,7 +31,8 @@ export function CashWorkspace({
   currencyCode,
   session,
   openReceipt,
-  openOrder
+  openOrder,
+  onShiftStateChanged
 }: {
   backend: OperatorBackendContext | null;
   currencyCode: string;
@@ -37,6 +42,8 @@ export function CashWorkspace({
   openReceipt?: { receiptId: string } | null;
   // Заказ бара из палитры: лента заказов живёт в «Продажах», касса открывается там.
   openOrder?: { orderId: string } | null;
+  /// Оболочка показывает свою строку смены и обязана перечитать её вместе с кассой.
+  onShiftStateChanged?: () => void;
 }) {
   const { t } = useI18n();
   const offlineDesk = useOfflineDeskContext();
@@ -45,6 +52,10 @@ export function CashWorkspace({
   // Касса возвращается на онлайн-экран раньше, чем журнал без связи дошлётся, и прочла бы старую смену.
   const shiftNonce = localShiftNonce + (offlineDesk?.syncedCount ?? 0);
   const [feedback, setFeedback] = useState<Feedback>({ label: '', state: 'idle' });
+  const [orderNonce, setOrderNonce] = useState(0);
+  // Место ленты заказов — в строке вторых вкладок: она есть всегда, и пришедший заказ не сдвигает
+  // продажу под пальцем кассира.
+  const [ordersSlot, setOrdersSlot] = useState<HTMLDivElement | null>(null);
   useFeedbackToasts(feedback);
 
   const visible = new Set(visibleCashTabs(session));
@@ -62,6 +73,12 @@ export function CashWorkspace({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openOrder]);
+  const topUpClient = useMemo(
+    () => (backend ? createAuthenticatedOperatorClients(backend.config, backend.session).dcTopUps : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [backend?.config, backend?.session]
+  );
+  const topUps = useTopUpQueue(topUpClient, backend?.branchId ?? '', visible.has('topups') && !offlineDesk?.isOffline);
   // Шесть вкладок подряд администратор не держал в голове. Наверху три дела: продать, вести
   // смену, найти чек. Остальное — второй строкой внутри своего дела: пополнение рядом с продажей,
   // движение наличных рядом со сменой, согласования рядом с чеками (решение владельца 20.12).
@@ -80,9 +97,14 @@ export function CashWorkspace({
   const activeGroup = groups.find((group) => group.leaves.includes(activeTab)) ?? groups[0];
   const tabs = groups.map((group) => ({ value: group.leaves[0], label: t(group.labelKey) }));
   const subTabs = activeGroup && activeGroup.leaves.length > 1
-    ? activeGroup.leaves.map((leaf) => ({ value: leaf, label: leafLabel[leaf] }))
+    ? activeGroup.leaves.map((leaf) => ({ value: leaf, label: leafLabel[leaf], count: leaf === 'topups' && topUps.rows?.length ? topUps.rows.length : undefined }))
     : [];
+  // Любая денежная операция кассы: шапка и вкладка перечитывают смену.
   const bumpShift = () => setShiftNonce((n) => n + 1);
+  const changeShift = () => {
+    bumpShift();
+    onShiftStateChanged?.();
+  };
 
   // Без связи вкладки кассы спрашивать некого: продажа и пересменка идут через журнал на ПК стойки.
   if (offlineDesk?.isOffline) {
@@ -96,25 +118,40 @@ export function CashWorkspace({
         currencyCode={currencyCode}
         session={session}
         shiftNonce={shiftNonce}
-        onShiftChanged={bumpShift}
+        orderNonce={orderNonce}
+        onShiftChanged={changeShift}
         tabs={tabs.length > 1 ? <Tabs items={tabs} value={activeGroup?.leaves[0] ?? activeTab} onChange={setActiveTab} label={t('op.shell.navGroup.cashier')} /> : undefined}
       />
       {subTabs.length > 0 && (
-        <Tabs className="cash-subtabs" items={subTabs} value={activeTab} onChange={setActiveTab} label={activeGroup ? t(activeGroup.labelKey) : ''} />
+        <div className="cash-subrow">
+          <Tabs className="cash-subtabs" items={subTabs} value={activeTab} onChange={setActiveTab} label={activeGroup ? t(activeGroup.labelKey) : ''} />
+          <div className="cash-subrow-slot" ref={setOrdersSlot} />
+        </div>
       )}
       <div className="cash-tab-content">
         {activeTab === 'sales' && (
-          <CashSalesWorkspace backend={backend} currencyCode={currencyCode} session={session} openOrder={openOrder} />
+          <CashSalesWorkspace backend={backend} currencyCode={currencyCode} session={session} openOrder={openOrder} onMoneyChanged={bumpShift} ordersSlot={subTabs.length > 0 ? ordersSlot : undefined}
+            onOrderMoney={() => setOrderNonce((n) => n + 1)} />
+        )}
+        {/* Проводит тот, кто сажает гостей: то же право сервер проверяет у списка. */}
+        {activeTab === 'shift' && backend !== null && hasAnyPermission(session, [permissionNames.startSession]) && (
+          <RejectedOfflineRecords
+            client={createAuthenticatedOperatorClients(backend.config, backend.session).offlineDesk}
+            branchId={backend.branchId}
+            shiftNonce={shiftNonce}
+            onShiftChanged={bumpShift}
+          />
         )}
         {activeTab === 'shift' && backend !== null && (
-          <CashShiftWorkspace backend={backend} branchId={backend.branchId} currencyCode={currencyCode} session={session} shiftNonce={shiftNonce} onShiftChanged={bumpShift} />
+          <CashShiftWorkspace backend={backend} branchId={backend.branchId} currencyCode={currencyCode} session={session} shiftNonce={shiftNonce} onShiftChanged={changeShift} />
         )}
-        {activeTab === 'topups' && backend !== null && (
+        {activeTab === 'topups' && topUpClient !== null && (
           <CashTopUpRequests
-            backend={backend}
-            branchId={backend.branchId}
+            queue={topUps}
+            client={topUpClient}
             currencyCode={currencyCode}
             onFeedback={setFeedback}
+            onMoneyChanged={bumpShift}
           />
         )}
         {/* Без бэкенда лента честно остаётся в загрузке: подсунутый клиент-заглушка с пустым ответом
@@ -123,9 +160,9 @@ export function CashWorkspace({
           <CashOperationsLedger backend={backend} branchId={backend?.branchId ?? ''} currencyCode={currencyCode} shiftNonce={shiftNonce} />
         )}
         {activeTab === 'receipts' && backend !== null && (
-          <CashReceiptsLedger backend={backend} branchId={backend.branchId} currencyCode={currencyCode} session={session} openReceipt={openReceipt} />
+          <CashReceiptsLedger backend={backend} branchId={backend.branchId} currencyCode={currencyCode} session={session} openReceipt={openReceipt} onMoneyChanged={bumpShift} />
         )}
-        {activeTab === 'review' && <ReviewWorkspace currencyCode={currencyCode} backend={backend} />}
+        {activeTab === 'review' && <ReviewWorkspace currencyCode={currencyCode} backend={backend} onMoneyChanged={bumpShift} />}
       </div>
     </main>
   );

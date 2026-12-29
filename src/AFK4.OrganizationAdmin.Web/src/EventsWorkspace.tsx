@@ -1,3 +1,4 @@
+import { NameLimits } from '@afk4/contracts';
 import { useMemo, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { displayPhone, toDateTimeLocalValue } from '@afk4/formatting';
@@ -303,7 +304,7 @@ export function EventsWorkspace({
             <label>
               {t('op.events.fieldTitle')}
               <input
-                value={form.title}
+                value={form.title} maxLength={NameLimits.TitleMax}
                 disabled={!canManage}
                 onChange={(event) => setForm({ ...form, title: event.target.value })}
               />

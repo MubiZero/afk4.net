@@ -69,7 +69,7 @@ export function DcTransferForm({ backend }: Props) {
       setCommentTemplate(config.commentTemplate);
       setIsActive(config.isActive);
       setCardNumber('');
-      setFeedback({ label: t('op.dc.feedbackLabel'), state: 'confirmed' });
+      setFeedback({ label: t('op.dc.feedbackLabel'), state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       setFeedback({ label: t('op.dc.feedbackLabel'), state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {

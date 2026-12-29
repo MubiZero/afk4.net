@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
-import { takeDestination, useDestinationIntent } from '../navigationIntent';
+import { hasUnsavedChanges } from '../unsavedChanges';
+import { UnsavedChangesDialog } from '../UnsavedChangesDialog';
+import { peekDestination, useDestinationIntent } from '../navigationIntent';
 import type { JSX } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { EmptyState } from '../operatorPrimitives';
@@ -23,12 +25,18 @@ export function NetworkWorkspace({ backend }: { backend: OperatorBackendContext 
   const session = backend?.session ?? null;
   const destinations = allowedNetworkDestinations(session);
   const [active, setActive] = useState<NetworkDestinationId | null>(() => {
-    const requested = takeDestination('network');
+    const requested = peekDestination('network');
     return destinations.find((item) => item.id === requested)?.id ?? destinations[0]?.id ?? null;
   });
+  // Раздел с несохранённой правкой (окно обновлений, выбор ПК) не бросают молча.
+  const [pending, setPending] = useState<NetworkDestinationId | null>(null);
+  const requestSection = useCallback((target: NetworkDestinationId) => {
+    if (hasUnsavedChanges()) setPending(target);
+    else setActive(target);
+  }, []);
   const openRequested = useCallback((destination: string) => {
-    if (allowedNetworkDestinations(session).some((item) => item.id === destination)) setActive(destination as NetworkDestinationId);
-  }, [session]);
+    if (allowedNetworkDestinations(session).some((item) => item.id === destination)) requestSection(destination as NetworkDestinationId);
+  }, [session, requestSection]);
   useDestinationIntent('network', openRequested);
 
   if (destinations.length === 0) {
@@ -68,10 +76,15 @@ export function NetworkWorkspace({ backend }: { backend: OperatorBackendContext 
         label={t('op.network.nav')}
         groups={[{ items: destinations.map((destination) => ({ id: destination.id, label: t(destination.labelKey), Icon: destination.Icon })) }]}
         current={currentId}
-        onSelect={setActive}
+        onSelect={(target) => { if (target !== currentId) requestSection(target); }}
       />
 
-      <div className="management-active-pane">{renderActive()}</div>
+      <div className="management-active-pane">
+        {renderActive()}
+        {pending !== null && (
+          <UnsavedChangesDialog onLeave={() => { setActive(pending); setPending(null); }} onStay={() => setPending(null)} />
+        )}
+      </div>
     </div>
   );
 }

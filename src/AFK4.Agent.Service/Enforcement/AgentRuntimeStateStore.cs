@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AFK4.Shared.Contracts.Sessions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace AFK4.Agent.Service.Enforcement;
@@ -10,14 +11,19 @@ public sealed class AgentRuntimeStateStore : IAgentRuntimeStateStore
 
     private readonly object syncRoot = new();
     private readonly string stateFilePath;
+    private readonly ILogger? logger;
 
-    public AgentRuntimeStateStore(IOptions<AgentOptions> options, TimeProvider timeProvider)
-        : this(options.Value.StateDirectory, timeProvider)
+    public AgentRuntimeStateStore(
+        IOptions<AgentOptions> options,
+        TimeProvider timeProvider,
+        ILogger<AgentRuntimeStateStore> logger)
+        : this(options.Value.StateDirectory, timeProvider, logger)
     {
     }
 
-    public AgentRuntimeStateStore(string stateDirectory, TimeProvider timeProvider)
+    public AgentRuntimeStateStore(string stateDirectory, TimeProvider timeProvider, ILogger? logger = null)
     {
+        this.logger = logger;
         StateDirectory = stateDirectory;
         stateFilePath = Path.Combine(stateDirectory, StateFileName);
         Current = LoadOrDefault(timeProvider.GetUtcNow());
@@ -31,9 +37,19 @@ public sealed class AgentRuntimeStateStore : IAgentRuntimeStateStore
     {
         lock (syncRoot)
         {
-            Directory.CreateDirectory(StateDirectory);
-            WriteAtomically(state);
+            // Сначала память: запирание не должно срываться из-за полного или недоступного диска.
             Current = state;
+            try
+            {
+                Directory.CreateDirectory(StateDirectory);
+                WriteAtomically(state);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                logger?.LogError(exception, "Could not save the runtime state {State}; it lives in memory only.", state.State);
+                // Старый файл врёт: после перезапуска по нему «играют». Без файла ПК стартует запертым.
+                TryDelete(stateFilePath);
+            }
         }
     }
 
@@ -46,7 +62,7 @@ public sealed class AgentRuntimeStateStore : IAgentRuntimeStateStore
     {
         // Продление аренды той же сессии — не новая сессия: начало остаётся прежним.
         var previous = Current;
-        var startedAtUtc = previous.SessionRuns && previous.ActiveSessionId == lease.SessionId
+        var startedAtUtc = previous.HasSession && previous.ActiveSessionId == lease.SessionId
             ? previous.SessionStartedAtUtc ?? observedAtUtc
             : observedAtUtc;
         Save(AgentRuntimeState.Active(lease, observedAtUtc, startedAtUtc));

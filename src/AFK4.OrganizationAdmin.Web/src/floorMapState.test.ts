@@ -9,6 +9,7 @@ import {
   refreshFloorMapRemaining
 } from './floorMapState';
 import type { FloorMapDto } from './operatorApiClients';
+import { seatTileLead } from './seatTilePresentation';
 
 const branchId = 'acfc0212-967f-4d84-94be-9003387b09c2';
 const organizationId = '0c04d6c0-bfa8-4e26-9263-fc0d307d0f08';
@@ -31,6 +32,22 @@ describe('isHeldByOnlineSession', () => {
 });
 
 describe('floor-map state', () => {
+  // Сессию уже завершают: плитка не должна показывать «осталось 59 мин», будто гость играет.
+  it('заканчивающаяся сессия называется «Завершаем», а не остатком времени', () => {
+    const state = mapFloorMapDtoToState({
+      branchId,
+      branchName: 'Demo Branch',
+      zones: [],
+      seats: [createSeat({ state: 'Ending', activeSessionId: '33333333-3333-3333-3333-333333333333', remainingSeconds: 3540 })]
+    }, t);
+    const ticked = refreshFloorMapRemaining(state, t, Date.now() + 5000).seats[0]!;
+
+    expect(ticked.remaining).toBe('Завершаем');
+    expect(ticked.stateLabel).toBe('Завершаем');
+    expect(ticked.remainingSeconds).toBeNull();
+    expect(seatTileLead(ticked).kind).toBe('plain');
+  });
+
   it('starts from an empty seat set so the map shows a skeleton, not placeholder PCs', () => {
     const state = createFixtureFloorMapState();
 
@@ -463,6 +480,28 @@ describe('floor-map state', () => {
     }, t, 0);
 
     expect(state.seats[0].zoneId).toBe('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
+  });
+});
+
+describe('место без ПК и пустые сердцебиения', () => {
+  const load = (overrides: Partial<FloorMapDto['seats'][number]>) => mapFloorMapDtoToState({
+    branchId, branchName: 'Demo Branch', zones: [], seats: [createSeat(overrides)]
+  }, t, 0);
+
+  // Сервер зовёт место без ПК «Maintenance», но обслуживание никто не включал.
+  it('calls a seat without a PC by its name, not maintenance', () => {
+    const seat = load({ state: 'Maintenance', deviceId: null, deviceName: null }).seats[0];
+    expect(seat.isPcMissing).toBe(true);
+    expect(seat.stateLabel).toBe('Нет ПК');
+    expect(seat.remaining).toBe('Нет ПК');
+  });
+
+  it('returns the same array when a heartbeat brings no news', () => {
+    const seats = load({}).seats;
+    const status = { organizationId, branchId, deviceId, machineName: 'PC-01', isOnline: true, isLocked: true, observedAtUtc: '2026-05-21T10:00:00Z' };
+    const first = applyDeviceStatusToSeats(seats, status as never, t);
+    expect(applyDeviceStatusToSeats(first, status as never, t)).toBe(first);
+    expect(applyDeviceStatusToSeats(first, { ...status, isOnline: false } as never, t)).not.toBe(first);
   });
 });
 

@@ -100,7 +100,7 @@ export function useBirthdayGiftSettings(
       applySettings(settings);
       setDirty(false);
       setSaved(true);
-      setFeedback({ label, state: 'confirmed' });
+      setFeedback({ label, state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {

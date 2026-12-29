@@ -97,3 +97,28 @@ describe('RowActions', () => {
     expect(screen.getAllByRole('separator')).toHaveLength(1);
   });
 });
+
+describe('RowActions: край таблицы', () => {
+  it('меню встаёт в верхний слой и закрывается при прокрутке', () => {
+    const shown = mock(() => {});
+    const before = HTMLElement.prototype.showPopover;
+    HTMLElement.prototype.showPopover = shown;
+    render(<div style={{ overflow: 'hidden' }}><RowActions label="Действия" actions={actions()} /></div>);
+    open();
+    expect(screen.getByRole('menu').style.position).toBe('fixed');
+    fireEvent.scroll(window);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(shown).toHaveBeenCalled();
+    HTMLElement.prototype.showPopover = before;
+  });
+
+  it('изменение размера окна закрывает меню', () => {
+    const before = HTMLElement.prototype.showPopover;
+    HTMLElement.prototype.showPopover = () => {};
+    render(<RowActions label="Действия" actions={actions()} />);
+    open();
+    fireEvent(window, new Event('resize'));
+    expect(screen.queryByRole('menu')).toBeNull();
+    HTMLElement.prototype.showPopover = before;
+  });
+});

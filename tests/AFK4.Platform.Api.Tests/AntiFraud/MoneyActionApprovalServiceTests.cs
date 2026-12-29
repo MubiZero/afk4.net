@@ -123,9 +123,32 @@ public sealed class MoneyActionApprovalServiceTests
             TestIds.OrganizationId, TestIds.BranchId, requestId, Requester, null, CancellationToken.None);
 
         Assert.True(result.Forbidden);
+        Assert.Equal(BillingErrorCodeNames.SelfApprovalForbidden, result.Code);
         Assert.Equal(0, executor.CallCount);
         var row = await db.MoneyActionRequests.SingleAsync();
         Assert.Equal(MoneyActionRequestStateNames.Pending, row.State);
+    }
+
+    [Fact]
+    public async Task Approve_BySelf_IsAllowedForTheClubOwner_AndMarkedAsSelfApproval()
+    {
+        await using var db = CreateDbContext();
+        db.StaffRoleAssignments.Add(new StaffRoleAssignmentEntity
+        {
+            StaffRoleAssignmentId = Guid.NewGuid(), OrganizationId = TestIds.OrganizationId, BranchId = TestIds.BranchId,
+            StaffUserId = Requester, RoleName = OrganizationRoleNames.OrganizationOwner
+        });
+        await db.SaveChangesAsync();
+        var executor = new FakeExecutor();
+        var service = CreateService(db, new FakeResolver(MoneyActionDecision.RequireApproval), executor);
+        var requestId = await SeedPendingAsync(service);
+
+        var result = await service.ApproveAsync(
+            TestIds.OrganizationId, TestIds.BranchId, requestId, Requester, null, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.True(result.SelfApproved);
+        Assert.Equal(1, executor.CallCount);
     }
 
     [Fact]

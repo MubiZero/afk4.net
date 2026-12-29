@@ -1,7 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using AFK4.Platform.Api.Audit;
+using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Identity;
 using AFK4.Shared.Contracts.Branches;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AFK4.Platform.Api.Tests;
 
@@ -24,6 +28,23 @@ public class BranchProfileEndpointTests
         WorkingHours: Enumerable.Range(1, 7)
             .Select(d => new BranchWorkingHoursDayDto(d, d == 7, d == 7 ? null : "10:00", d == 7 ? null : "23:00"))
             .ToList());
+
+    // Название в шапке видит любой сотрудник филиала, и вход не оставляет отказ в журнале.
+    [Fact]
+    public async Task GetName_WithOperator_ReturnsBranchNameWithoutDenialInAudit()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.Operator);
+
+        var name = await client.GetFromJsonAsync<BranchNameDto>(
+            $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId}/name");
+
+        Assert.Equal("Demo Branch", name!.Name);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.DoesNotContain(await db.AuditRecords.ToListAsync(), record => record.Outcome == AuditOutcome.Denied);
+    }
 
     [Fact]
     public async Task Patch_WithBranchManager_PersistsAllFields()
@@ -62,16 +83,25 @@ public class BranchProfileEndpointTests
         Assert.Equal("23:00", dto.WorkingHours.Single(d => d.DayOfWeek == 1).CloseTime);
     }
 
+    /// Клуб, не заполнявший часы, не должен получать «10:00–22:00»: сохранение профиля записало бы
+    /// их как его выбор, и приложение отклоняло бы ночные брони.
     [Fact]
-    public async Task Get_DefaultBranch_ReturnsSevenWorkingHourDays()
+    public async Task SavingProfile_WithoutWorkingHours_KeepsThemUnspecified()
     {
         await using var factory = new PlatformApiFactory();
         using var client = factory.CreateClient();
         await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.BranchManager);
+        var url = $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId}/profile";
 
-        var dto = await client.GetFromJsonAsync<BranchProfileDto>($"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId}/profile");
-        Assert.NotNull(dto);
-        Assert.Equal(7, dto!.WorkingHours.Count);
+        var before = await client.GetFromJsonAsync<BranchProfileDto>(url);
+        Assert.Empty(before!.WorkingHours);
+
+        var response = await client.PatchAsJsonAsync(
+            url, FullRequest(TestIds.OrganizationId) with { WorkingHours = [] });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var after = await client.GetFromJsonAsync<BranchProfileDto>(url);
+        Assert.Empty(after!.WorkingHours);
     }
 
     /// Фото зала и точка на карте — то, из чего собрана витрина клуба в приложении игрока.

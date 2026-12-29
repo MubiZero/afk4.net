@@ -170,7 +170,7 @@ describe('ClientDrawer', () => {
 
   it('fires onTopUp from the top-up form', () => {
     const onTopUp = mock(() => {});
-    renderDrawer({ onTopUp });
+    renderDrawer({ onTopUp, topUpAmount: '50' });
     fireEvent.click(screen.getByRole('button', { name: /Пополнить/ }));
     expect(onTopUp).toHaveBeenCalled();
   });

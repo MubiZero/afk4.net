@@ -307,9 +307,11 @@ class _PackageRow extends StatelessWidget {
 
     return _PriceRow(
       name: package.name,
-      note: bonus > 0
-          ? '$hours · ${l.customerPackagesBonus(formatDurationMinutes(l, bonus / 60))}'
-          : hours,
+      note: [
+        hours,
+        if (bonus > 0) l.customerPackagesBonus(formatDurationMinutes(l, bonus / 60)),
+        ?packageHoursLabel(l, package.appliesFromMinuteOfDay, package.appliesToMinuteOfDay),
+      ].join(' · '),
       price: formatMoney(package.priceMinorUnits, package.currencyCode, locale: locale),
       noteColor: bonus > 0 ? AppPalette.of(context).income : null,
     );

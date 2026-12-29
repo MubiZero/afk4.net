@@ -1,3 +1,4 @@
+using AFK4.Shared.Contracts.Branding;
 using AFK4.Platform.Api.Data;
 using AFK4.Platform.Api.Players;
 using Microsoft.EntityFrameworkCore;
@@ -51,6 +52,45 @@ public sealed class PublicClubDirectoryTests
         // Снятая с публикации версия дешевле, но на кассе её никто не назовёт.
         Assert.Equal(48_000, entry.PricePerHourFromMinorUnits);
         Assert.Equal("TJS", entry.CurrencyCode);
+    }
+
+    // Пока клуб не заполнил часы, гостю нечего объявлять: дефолт 10:00–22:00 говорил бы «закрыто» ночью.
+    [Fact]
+    public async Task UnfilledHours_AreNotReportedToGuests()
+    {
+        await using var db = NewContext();
+        var organizationId = AddClub(db, "CyberX");
+        db.Branches.Add(new BranchEntity
+        {
+            BranchId = Guid.NewGuid(), OrganizationId = organizationId, Slug = "main", Name = "Центр",
+            City = "Душанбе", CreatedAtUtc = Now
+        });
+        await db.SaveChangesAsync();
+
+        var entry = Assert.Single(await PublicClubDirectory.GetAsync(
+            db, new MemoryCache(new MemoryCacheOptions()), new PublicClubDirectoryOptions { ListCacheDuration = TimeSpan.Zero },
+            null, Now, CancellationToken.None));
+
+        Assert.Empty(Assert.Single(entry.Places!).WorkingHours!);
+    }
+
+    [Fact]
+    public async Task AHiddenClub_IsMissingFromTheListAndSearch_ButOpensByItsAddress()
+    {
+        await using var db = NewContext();
+        AddClub(db, "Arena");
+        var options = new PublicClubDirectoryOptions
+        {
+            ListCacheDuration = TimeSpan.Zero, HiddenOrganizationIds = [AddClub(db, "Demo")]
+        };
+        await db.SaveChangesAsync();
+
+        Task<IReadOnlyList<OrganizationDirectoryEntryDto>> Get(string? query, string? slug = null) => PublicClubDirectory.GetAsync(
+            db, new MemoryCache(new MemoryCacheOptions()), options, query, Now, CancellationToken.None, slug);
+
+        Assert.Equal("Arena", Assert.Single(await Get(null)).Name);
+        Assert.Empty(await Get("demo"));
+        Assert.Equal("Demo", Assert.Single(await Get(null, "demo")).Name);
     }
 
     private static PlatformDbContext NewContext() =>

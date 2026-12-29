@@ -26,6 +26,12 @@ export interface ReportShiftRowDto {
   billingCashImpactTotal: MoneyDto;
   openedAtUtc: string;
   closedAtUtc?: string | null;
+  startingCash?: MoneyDto;
+  openedByName?: string | null;
+  closedByName?: string | null;
+  signOffStaffUserId?: Guid | null;
+  signOffName?: string | null;
+  signOffReason?: string | null;
 }
 
 export function createReportsClient(api: PlatformApiClient) {
