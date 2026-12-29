@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';
-import { CashShiftCommandBar, type CashShiftActionsClient } from './CashShiftCommandBar';
+import { CashShiftCommandBar, type CashShiftActionsClient, type ShiftMoneyReader } from './CashShiftCommandBar';
 import type { OperatorAuthSession } from '../authClient';
 import type { ShiftRevenueDto } from '../operatorApiClients';
 import { shiftDto } from './cashFixtures';
@@ -30,7 +30,8 @@ function renderBar(opts: {
   onShiftChanged?: () => void;
   revenue?: ShiftRevenueDto | null;
   openedByStaffUserId?: string | null;
-  shiftHistory?: { history: (branchId: string, limit?: number) => Promise<never> };
+  lastClosedShift?: { getLastClosedShift: (branchId: string) => Promise<never> };
+  money?: ShiftMoneyReader;
 }) {
   render(
     <I18nProvider initialLocale="ru">
@@ -46,7 +47,8 @@ function renderBar(opts: {
           revenue={opts.revenue ?? null}
           onShiftChanged={opts.onShiftChanged ?? (() => {})}
           actions={opts.actions}
-          shiftHistory={opts.shiftHistory}
+          lastClosedShift={opts.lastClosedShift}
+          money={opts.money}
         />
       </ToastProvider>
     </I18nProvider>
@@ -95,18 +97,12 @@ describe('CashShiftCommandBar', () => {
   // Приёмка 30.09.2026: «Старт наличных» был пуст, хотя прошлая смена закрылась с посчитанной
   // суммой; комментарий «Утренняя смена» подставлялся в любое время суток.
   it('открытие смены: старт наличных — остаток прошлой смены, комментарий пуст', async () => {
-    const history = mock(async () => ({
-      shifts: [{
-        shiftId: 'prev', state: 'closed',
-        cash: { starting: { currencyCode: 'TJS', minorUnits: 0 }, expected: { currencyCode: 'TJS', minorUnits: 324500 }, counted: { currencyCode: 'TJS', minorUnits: 324500 }, difference: null }
-      }],
-      limit: 1
-    }) as never);
-    renderBar({ isOpen: false, shiftHistory: { history } });
+    const getLastClosedShift = mock(async () => ({ shiftId: 'prev', state: 'closed', countedCash: { currencyCode: 'TJS', minorUnits: 324500 } }) as never);
+    renderBar({ isOpen: false, lastClosedShift: { getLastClosedShift } });
     fireEvent.click(screen.getByRole('button', { name: 'Открыть смену' }));
 
     await waitFor(() => expect(screen.getByLabelText('Старт наличных')).toHaveValue('3245'));
-    expect(history).toHaveBeenCalledWith('b1', 1);
+    expect(getLastClosedShift).toHaveBeenCalledWith('b1');
     expect(screen.getByLabelText('Комментарий')).toHaveValue('');
   });
 
@@ -153,14 +149,14 @@ describe('CashShiftCommandBar', () => {
     state: 'open',
     earned: { time: m(82000), goods: m(41000), noShow: m(0), tournaments: m(0), total: m(123000) },
     inflow: { cash: m(90000), nonCash: m(33000), walletTopUps: m(15000), directTotal: m(123000) },
-    cash: { starting: m(100000), expected: m(190000), counted: null, difference: null },
+    cash: { starting: m(100000), expected: m(190000), counted: null, difference: null, cashSales: m(0), topUps: m(0), debtPayments: m(0), cashIn: m(0), cashOut: m(0) },
     openedAtUtc: '2026-06-24T08:00:00Z', closedAtUtc: null
   } as never);
 
-  it('кнопка X-отчёт открывает форму отчёта по снимку выручки', () => {
-    renderBar({ isOpen: true, perms: [...allPerms, 'organization.reports.view'], revenue: makeRevenue() });
+  it('кнопка X-отчёт открывает форму отчёта по снимку выручки', async () => {
+    renderBar({ isOpen: true, perms: [...allPerms, 'organization.reports.view'], revenue: makeRevenue(), money: { current: async () => makeRevenue(), forShift: async () => makeRevenue() } });
     fireEvent.click(screen.getByRole('button', { name: /X-отчёт/ }));
-    const dialog = screen.getByRole('dialog');
+    const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('X-отчёт')).toBeInTheDocument();
     expect(within(dialog).getByText('Выручка смены')).toBeInTheDocument();
   });
@@ -202,6 +198,25 @@ describe('CashShiftCommandBar', () => {
     });
 
     expect(screen.queryByRole('button', { name: 'Закрыть смену' })).not.toBeInTheDocument();
+  });
+
+  it('кассир в своей смене вносит, изымает и снимает X-отчёт', () => {
+    renderBar({ isOpen: true, perms: ['organization.shifts.view', 'organization.shifts.close_own'], revenue: makeRevenue(), openedByStaffUserId: 'me' });
+    for (const name of ['Внести', 'Изъять', 'Закрыть смену', 'X-отчёт']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+  });
+
+  // Шапка прочитала смену до последней продажи: окно закрытия обязано взять свежую сумму, иначе
+  // «расхождение 0» на экране записывается недостачей.
+  it('окно закрытия берёт свежую ожидаемую сумму, а не ту, что в шапке', async () => {
+    const fresh = makeRevenue() as unknown as ShiftRevenueDto;
+    renderBar({ isOpen: true, money: { current: async () => fresh, forShift: async () => fresh } });
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть смену' }));
+    const dialog = screen.getByRole('dialog');
+    await waitFor(() => expect(within(dialog).getByText('1 900 с.')).toBeInTheDocument());
+    fireEvent.change(within(dialog).getByLabelText('Факт в кассе'), { target: { value: '1888' } });
+    expect(within(dialog).getByText('−12 с.')).toBeInTheDocument();
   });
 
   // Широкое право к правилу «только своя» не относится.

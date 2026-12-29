@@ -4079,12 +4079,22 @@ export interface CashOperationReportRowDto {
   createdByDisplayName?: string;
 }
 
-/** Контракт: Shifts/ShiftRevenueDto.cs */
+/**
+ * Сверка ящика. Ожидаемое складывается из старта, наличных за бар (за вычетом возвратов), пополнений,
+ * погашенных долгов и внесений минус изъятия: по этим строкам его и проверяют по отчёту.
+ *
+ * Контракт: Shifts/ShiftRevenueDto.cs
+ */
 export interface CashReconciliationDto {
   starting: MoneyDto;
   expected: MoneyDto;
   counted: MoneyDto | null;
   difference: MoneyDto | null;
+  cashSales: MoneyDto;
+  topUps: MoneyDto;
+  debtPayments: MoneyDto;
+  cashIn: MoneyDto;
+  cashOut: MoneyDto;
 }
 
 /**
@@ -6733,6 +6743,8 @@ export interface OperatorTopUpIntentDto {
   method: TopUpMethodName;
   createdAtUtc: IsoDateTime;
   seatName: string | null;
+  /** Имени у нового игрока может не быть, а гостей с одной суммой различает только номер. */
+  phoneNumber?: string | null;
 }
 
 /** Контракт: Reports/OrganizationAdminReportContracts.cs */
@@ -9746,6 +9758,12 @@ export interface ShellSystemStateDto {
   layout: ShellKeyboardLayoutName | null;
 }
 
+/** Контракт: Shifts/ShiftCloseContextDto.cs */
+export interface ShiftCloseContextDto {
+  toleranceMinorUnits: number;
+  signers: ShiftSignerDto[];
+}
+
 /** Контракт: Shifts/ShiftDto.cs */
 export interface ShiftDto {
   shiftId: Guid;
@@ -9813,6 +9831,16 @@ export interface ShiftRevenueDto {
 export interface ShiftRevenueListDto {
   shifts: ShiftRevenueDto[];
   limit: number;
+}
+
+/**
+ * Кто вправе подписать расхождение кассы: не тот, кто смену открыл, и не тот, кто закрывает.
+ *
+ * Контракт: Shifts/ShiftCloseContextDto.cs
+ */
+export interface ShiftSignerDto {
+  staffUserId: Guid;
+  displayName: string;
 }
 
 /** Контракт: Shifts/ShiftSummaryDto.cs */

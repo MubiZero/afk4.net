@@ -291,6 +291,11 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
             sales = sales.Where(sale => sale.CreatedAtUtc <= toUtc);
         }
 
+        if (query.ShiftId is { } shiftId)
+        {
+            sales = sales.Where(sale => sale.ShiftId == shiftId);
+        }
+
         return sales;
     }
 
@@ -812,7 +817,8 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
             .Where(e => e.EntryType == LedgerEntryTypeNames.TopUp && Cur(e.CurrencyCode))
             .Sum(e => e.AmountMinorUnits);
 
-        var expectedCash = ShiftExpectedCash.Compute(shift, cashMovements, payments, data.CashLedger[shift.ShiftId]).Expected;
+        var drawer = ShiftExpectedCash.Compute(shift, cashMovements, payments, data.CashLedger[shift.ShiftId]);
+        var expectedCash = drawer.Expected;
         var isClosed = shift.State == ShiftStateNames.Closed;
 
         return new ShiftRevenueDto(
@@ -833,7 +839,12 @@ public sealed class EfReportService(PlatformDbContext dbContext, TimeProvider? t
                 Money(currency, shift.StartingCashMinorUnits),
                 Money(currency, expectedCash),
                 isClosed ? Money(currency, shift.CountedCashMinorUnits) : null,
-                isClosed ? Money(currency, shift.CountedCashMinorUnits - expectedCash) : null),
+                isClosed ? Money(currency, shift.CountedCashMinorUnits - expectedCash) : null,
+                Money(currency, drawer.PosCashPayments + drawer.PosCashRefunds),
+                Money(currency, drawer.BillingCash - drawer.DebtCash),
+                Money(currency, drawer.DebtCash),
+                Money(currency, drawer.CashIn),
+                Money(currency, drawer.CashOut)),
             shift.OpenedAtUtc,
             shift.ClosedAtUtc,
             Money(currency, data.WriteOffs

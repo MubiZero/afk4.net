@@ -46,6 +46,7 @@ type PosCatalogItem = {
   note: string;
   trackStock: boolean;
   stockOnHand: number;
+  allowNegativeStock?: boolean;
   reorderThreshold: number;
   barcodes: string[];
   source: 'fixture' | 'backend';
@@ -55,6 +56,13 @@ export function isLowStock(item: Pick<PosCatalogItem, 'source' | 'trackStock' | 
   return item.source === 'backend'
     && item.trackStock
     && (item.stockOnHand === 0 || (item.reorderThreshold > 0 && item.stockOnHand <= item.reorderThreshold));
+}
+
+/** Сколько штук можно положить в чек. Учёта нет или минус разрешён — сколько угодно. */
+function sellableLimit(item: PosCatalogItem): number {
+  return item.source === 'backend' && item.trackStock && !item.allowNegativeStock
+    ? Math.max(0, item.stockOnHand)
+    : Number.POSITIVE_INFINITY;
 }
 
 type PosCartItem = PosCatalogItem & {
@@ -127,6 +135,7 @@ function projectPosProduct(
     note: trackStock ? t('op.pos.catalog.note', { sku, count: stockOnHand }) : sku,
     trackStock,
     stockOnHand,
+    allowNegativeStock: product.allowNegativeStock,
     reorderThreshold,
     barcodes: product.barcodes ?? [],
     // projectPosProduct обрабатывает только реальные бэкенд-продукты (фикстуры идут через
@@ -135,13 +144,21 @@ function projectPosProduct(
   };
 }
 
-export function BackendPosWorkspace({ currencyCode, backend, embedded = false }: { currencyCode: string; backend: OperatorBackendContext | null; embedded?: boolean }) {
+export function BackendPosWorkspace({ currencyCode, backend, embedded = false, onMoneyChanged }: { currencyCode: string; backend: OperatorBackendContext | null; embedded?: boolean; onMoneyChanged?: () => void }) {
   const { t } = useI18n();
   const toast = useToast();
 
   const [activeCategory, setActiveCategory] = useState(CATEGORY_ALL);
   const [productSearch, setProductSearch] = useState('');
   const [payOpen, setPayOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  // После пробитого чека фокус — в поиск товара: следующий покупатель набирается сразу.
+  const focusSearchRef = useRef(false);
+  useEffect(() => {
+    if (payOpen || !focusSearchRef.current) return;
+    focusSearchRef.current = false;
+    searchRef.current?.focus();
+  }, [payOpen]);
   const [paymentCloseLocked, setPaymentCloseLocked] = useState(false);
   // Попытка оплаты — два шага: завести продажу, потом оплатить. Номер продажи помним между
   // шагами, чтобы повтор не заводил вторую. Оплата, исход которой неизвестен, заморожена:
@@ -190,11 +207,18 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
     setLoadStatus('loading');
     try {
       const clients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
-      const [nextCatalog, nextShift, nextCategories] = await Promise.all([
-        clients.pos.getCatalog(nextBackend.branchId),
+      // Смена и каталог независимы: отказ каталога не должен выглядеть закрытой сменой.
+      const [shiftResult, catalogResult, categoryResult] = await Promise.allSettled([
         clients.shifts.getCurrentShift(nextBackend.branchId),
+        clients.pos.getCatalog(nextBackend.branchId),
         clients.settings.listProductCategories(nextBackend.branchId)
       ]);
+      if (shiftResult.status === 'fulfilled') setCurrentShift(shiftResult.value);
+      for (const result of [shiftResult, catalogResult, categoryResult]) {
+        if (result.status === 'rejected') throw result.reason;
+      }
+      const nextCatalog = (catalogResult as PromiseFulfilledResult<PosProductDto[]>).value;
+      const nextCategories = (categoryResult as PromiseFulfilledResult<unknown>).value as Parameters<typeof readCategoryDirectory>[0];
 
       const directory = readCategoryDirectory(Array.isArray(nextCategories) ? nextCategories : []);
       const products = (Array.isArray(nextCatalog) ? nextCatalog : [])
@@ -216,7 +240,6 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
 
       const backendProducts = products.filter((product) => product.source === 'backend' && product.productId);
       setCatalog(products);
-      setCurrentShift(nextShift);
       if (!preserveCartSnapshot) {
         // Пересобираем чек из свежего каталога: позиции, пропавшие из каталога, отваливаются.
         // Пустой результат так и остаётся пустым — класть сюда «первый попавшийся товар» нельзя,
@@ -228,10 +251,13 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
             .map((item) => ({
               ...productById.get(item.productId!)!,
               quantity: item.quantity
-            }));
+            }))
+            .map((item) => ({ ...item, quantity: Math.min(item.quantity, sellableLimit(item)) }))
+            .filter((item) => item.quantity > 0);
         });
       }
       setLoadStatus('backend');
+      return products;
     } catch (error) {
       setLoadStatus('failed');
       setFeedback({
@@ -318,7 +344,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
   const packageOptionsLoading = packageOptionsEnabled && loadedPackageOptions.status === 'loading';
   const packageOptionsError = loadedPackageOptions.status === 'error' ? loadedPackageOptions.error : null;
 
-  const refreshPurchasedPackage = async () => {
+  const refreshPlayerWallet = async () => {
     if (backend === null || selectedPosPlayerId === null) return;
     const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
     const wallet = await clients.players.getWalletSummary(selectedPosPlayerId);
@@ -329,6 +355,13 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
           debtMinorUnits: wallet.debtBalance.minorUnits
         }
       : player));
+  };
+  const afterSale = async (nextBackend: OperatorBackendContext) => {
+    onMoneyChanged?.();
+    focusSearchRef.current = true;
+    // Списали с кошелька — баланс клиента в чеке обязан измениться. Не прочитался — останется прежним.
+    await Promise.all([loadBackendPos(nextBackend), refreshPlayerWallet().catch(() => undefined)]);
+    setCartItems([]);
   };
   // Почему оплата недоступна — четыре разные причины, и чинятся они по-разному: позвать
   // старшего, открыть смену, дождаться каталога. Раньше всё это было одним серым прямоугольником
@@ -361,11 +394,11 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
       if (existing) {
         return items.map((item) => {
           const match = key ? item.productId === key : item.name === product.name;
-          return match ? { ...item, quantity: item.quantity + 1 } : item;
+          return match ? { ...item, quantity: Math.min(item.quantity + 1, sellableLimit(product)) } : item;
         });
       }
 
-      return [...items, { ...product, quantity: 1 }];
+      return sellableLimit(product) > 0 ? [...items, { ...product, quantity: 1 }] : items;
     });
   }, []);
 
@@ -378,23 +411,35 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
         ? candidate.productId === item.productId
         : candidate.productId === undefined && candidate.name === item.name;
       if (!match) return [candidate];
-      const quantity = candidate.quantity + delta;
+      const quantity = delta > 0 ? Math.min(candidate.quantity + delta, sellableLimit(candidate)) : candidate.quantity + delta;
       return quantity > 0 ? [{ ...candidate, quantity }] : [];
     }));
   }, []);
 
+  // Весь остаток уже в чеке — говорим об этом, а не молчим и не пишем «добавлено».
+  const pickProduct = useCallback((product: PosCatalogItem): boolean => {
+    const inCart = cartItems.find((item) => product.productId ? item.productId === product.productId : item.name === product.name)?.quantity ?? 0;
+    if (inCart >= sellableLimit(product)) {
+      toast.info(sellableLimit(product) === 0
+        ? t('op.pos.scan.outOfStock', { name: product.name })
+        : t('op.pos.cart.allInCart', { name: product.name }));
+      return false;
+    }
+    addProduct(product);
+    return true;
+  }, [cartItems, addProduct, toast, t]);
+
   const onScan = useCallback((code: string) => {
     const found = matchByBarcode(catalog, code);
     if (found) {
-      addProduct(found);
-      toast.success(t('op.pos.scan.added', { name: found.name }));
+      if (pickProduct(found)) toast.success(t('op.pos.scan.added', { name: found.name }));
     } else if (catalog.length === 0) {
       // Каталог ещё едет: «штрих-код не привязан» здесь — неправда, товар может быть.
       toast.info(t('op.pos.scan.catalogLoading'));
     } else {
       toast.info(t('op.pos.scan.unknown'));
     }
-  }, [catalog, addProduct, toast, t]);
+  }, [catalog, pickProduct, toast, t]);
 
   useBarcodeScanner(!payOpen, onScan);
 
@@ -422,8 +467,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
         setPaymentCloseLocked(false);
         setPayOpen(false);
         setFeedback({ label, state: 'confirmed' });
-        await loadBackendPos(backend);
-        setCartItems([]);
+        await afterSale(backend);
         return;
       }
       // Продажа не оплачена — повторять безопасно, и окно можно отпустить.
@@ -506,8 +550,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
       setPaymentCloseLocked(false);
       setPayOpen(false);
       setFeedback({ label: t('op.pos.feedback.payment'), state: 'confirmed' });
-      await loadBackendPos(nextBackend);
-      setCartItems([]);
+      await afterSale(nextBackend);
     } catch (error) {
       const attempt = paymentAttemptRef.current;
       // 409 — повод сверить чек; неизвестный исход — держать попытку; остальное — ответ сервера.
@@ -522,8 +565,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
             setPaymentCloseLocked(false);
             setPayOpen(false);
             setFeedback({ label: t('op.pos.feedback.payment'), state: 'confirmed' });
-            await loadBackendPos(backend);
-            setCartItems([]);
+            await afterSale(backend);
             return;
           }
 
@@ -535,6 +577,27 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
               label: t('op.pos.feedback.payment'),
               state: 'failed',
               detail: t('op.pos.error.saleTerminal')
+            });
+            return;
+          }
+
+          const outOfStock = error.error === PosErrorCodeNames.OutOfStock;
+          if (outOfStock && (authoritativeState === 'draft' || authoritativeState === 'pending_payment')) {
+            // Пока чек стоял, товар разобрали: окно закрываем, чек приводим к остатку и называем товар.
+            const fresh = await loadBackendPos(backend);
+            const short = cartItems.filter((item) => {
+              const product = fresh?.find((candidate) => candidate.productId === item.productId);
+              return product !== undefined && item.quantity > sellableLimit(product);
+            });
+            paymentAttemptRef.current = null;
+            setPaymentCloseLocked(false);
+            setPayOpen(false);
+            setFeedback({
+              label: t('op.pos.feedback.payment'),
+              state: 'failed',
+              detail: short.length > 0
+                ? t('op.pos.error.outOfStockNamed', { names: short.map((item) => item.name).join(', ') })
+                : t('op.pos.error.outOfStock')
             });
             return;
           }
@@ -596,7 +659,6 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
           <header className="pos-panel-title pos-panel-title--metrics">
             <div className="pos-panel-headings">
               <span>{t('op.pos.catalog.title')}</span>
-              <strong>{t('op.pos.catalog.subtitle')}</strong>
             </div>
             <div className="pos-panel-metrics">
               {lowStockCount > 0 ? (
@@ -613,6 +675,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
           <label className="ui-search-field pos-catalog-search">
             <Search size={14} />
             <input
+              ref={searchRef}
               placeholder={t('op.pos.catalog.searchPlaceholder')}
               value={productSearch}
               onChange={(event) => setProductSearch(event.currentTarget.value)}
@@ -631,7 +694,13 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
             ))}
           </div>
           <div className="pos-catalog-grid">
-            {visibleProducts.length === 0 ? (
+            {loadStatus === 'failed' && catalog.length === 0 ? (
+              <EmptyState
+                className="pos-empty-state"
+                title={t('op.pos.catalog.failedTitle')}
+                next={{ kind: 'action', label: t('common.retry'), onClick: () => void loadBackendPos() }}
+              />
+            ) : visibleProducts.length === 0 ? (
               /* Опечатка в поиске читалась как «товар исчез из системы»: пустой результат
                  отбора выглядел ровно как пустой каталог. */
               catalogIsFiltered ? (
@@ -653,14 +722,17 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
                 <EmptyState className="pos-empty-state" title={t('op.pos.catalog.emptyTitle')} next={{ kind: 'elsewhere', hint: t('op.pos.catalog.emptyLoad') }} />
               )
             ) : (
-              visibleProducts.map((product) => (
-                <button key={`${product.productId ?? product.name}-${product.name}`} type="button" className="ui-card ui-card--interactive pos-product-card" onClick={() => addProduct(product)}>
-                  <strong>{product.name}</strong>
-                  <span>{product.category}</span>
-                  <b><span>{t('op.pos.catalog.priceLabel')}</span> <Money minorUnits={product.priceMinorUnits} currencyCode={currencyCode} /></b>
-                  <em>{product.note}</em>
-                </button>
-              ))
+              visibleProducts.map((product) => {
+                const soldOut = sellableLimit(product) === 0;
+                return (
+                  <button key={`${product.productId ?? product.name}-${product.name}`} type="button" className="ui-card ui-card--interactive pos-product-card" title={product.name} disabled={soldOut} onClick={() => pickProduct(product)}>
+                    <strong>{product.name}</strong>
+                    <span>{product.category}</span>
+                    <b><Money minorUnits={product.priceMinorUnits} currencyCode={currencyCode} /></b>
+                    <em>{soldOut ? t('op.pos.catalog.outOfStock') : product.note}</em>
+                  </button>
+                );
+              })
             )}
           </div>
         </section>
@@ -775,7 +847,10 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
                   player={selectedPosPlayer as PlayerClientItem & { playerAccountId: string }}
                   options={packageOptions}
                   shiftOpen={shiftId.length > 0}
-                  onPurchased={refreshPurchasedPackage}
+                  onPurchased={async () => {
+                    onMoneyChanged?.();
+                    await refreshPlayerWallet();
+                  }}
                 />
               )}
             </>
@@ -808,6 +883,7 @@ export function BackendPosWorkspace({ currencyCode, backend, embedded = false }:
                     <IconButton
                       size="sm"
                       label={t('op.pos.cart.increase', { name: item.name })}
+                      disabled={item.quantity >= sellableLimit(item)}
                       onClick={() => changeQuantity(item, 1)}
                       icon={<Plus size={14} aria-hidden="true" />}
                     />

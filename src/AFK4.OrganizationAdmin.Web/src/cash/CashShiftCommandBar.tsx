@@ -13,16 +13,16 @@ import { hasPermission, permissionNames } from '../operatorPermissions';
 import type { OperatorBackendContext, Feedback } from '../operatorTypes';
 import type { OperatorAuthSession } from '../authClient';
 import type { OpenShiftRequest, RecordCashMovementRequest, CloseShiftRequest, ShiftDto } from '../api/clients/shifts';
-import type { BranchSettingsDto, ShiftRevenueDto, StaffUserDto } from '../operatorApiClients';
+import type { ShiftCloseContextDto, ShiftRevenueDto } from '../operatorApiClients';
 import type { ShiftTipsDto } from '../api/clients/tips';
-import { isSignOffRequired, signOffCandidates } from './shiftSignOff';
+import { isSignOffRequired } from './shiftSignOff';
 import { ShiftReportModal } from './ShiftReportModal';
 import { buildShiftReportData, buildShiftReportText, printShiftReport, type ShiftReportData } from './shiftReport';
 import { OpenShiftModal } from './OpenShiftModal';
 import { CashMovementModal } from './CashMovementModal';
 import { useFeedbackToasts } from '../useFeedbackToasts';
 import { CloseShiftModal } from './CloseShiftModal';
-import { usePrefillStartingCash, type ClosedShiftHistoryReader } from './useLastClosingCash';
+import { usePrefillStartingCash, type LastClosedShiftReader } from './useLastClosingCash';
 
 export interface CashShiftActionsClient {
   openShift(branchId: string, request: OpenShiftRequest): Promise<unknown>;
@@ -30,10 +30,15 @@ export interface CashShiftActionsClient {
   closeShift(shiftId: string, request: CloseShiftRequest): Promise<ShiftDto>;
 }
 
+/** Свежие деньги смены: для X-отчёта, окна закрытия и Z-отчёта. */
+export interface ShiftMoneyReader {
+  current(branchId: string): Promise<ShiftRevenueDto | null>;
+  forShift(shiftId: string): Promise<ShiftRevenueDto>;
+}
+
 /** Откуда экран узнаёт допуск филиала и кто вправе подписать расхождение. */
 export interface CloseShiftContextClient {
-  getBranchSettings(branchId: string): Promise<BranchSettingsDto>;
-  getStaffUsers(branchId: string): Promise<StaffUserDto[]>;
+  getCloseContext(shiftId: string): Promise<ShiftCloseContextDto>;
   /** Чаевые смены — чтобы перед закрытием сказать, что они не выданы. Нет — окно молчит. */
   getShiftTips?(shiftId: string): Promise<ShiftTipsDto>;
 }
@@ -54,7 +59,8 @@ export function CashShiftCommandBar({
   onShiftChanged,
   actions: injectedActions,
   closeContext: injectedCloseContext,
-  shiftHistory
+  money: injectedMoney,
+  lastClosedShift
 }: {
   backend: OperatorBackendContext | null;
   session: OperatorAuthSession | null;
@@ -69,7 +75,8 @@ export function CashShiftCommandBar({
   onShiftChanged: () => void;
   actions?: CashShiftActionsClient;
   closeContext?: CloseShiftContextClient;
-  shiftHistory?: ClosedShiftHistoryReader;
+  money?: ShiftMoneyReader;
+  lastClosedShift?: LastClosedShiftReader;
 }) {
   const { t } = useI18n();
   // Реальный клиент строим лениво (только при вызове run), потому что PlatformApiClient
@@ -98,46 +105,47 @@ export function CashShiftCommandBar({
   const [signOffReason, setSignOffReason] = useState('');
   // Допуск и состав смены нужны только в момент закрытия — грузим при открытии модалки, а не
   // при каждом показе панели.
-  const [toleranceMinorUnits, setToleranceMinorUnits] = useState<number | null>(null);
-  const [staff, setStaff] = useState<StaffUserDto[]>([]);
+  const [closeContext, setCloseContext] = useState<ShiftCloseContextDto | null>(null);
+  // Ожидаемое в окне закрытия — только свежее: шапка могла прочитать смену до последней продажи,
+  // и тогда «расхождение 0» на экране записывалось недостачей. undefined — ещё читаем.
+  const [closeExpected, setCloseExpected] = useState<{ currencyCode: string; minorUnits: number } | null | undefined>(undefined);
   // Сервер отказал «нужна подпись старшего»: показываем поле подписи, даже если допуск филиала
   // не подгрузился и посчитать необходимость подписи заранее было нечем.
   const [signOffDemanded, setSignOffDemanded] = useState(false);
   // Невыданные чаевые закрываемой смены: закрыть можно, но человек должен знать, что долг остаётся.
   const [unpaidTips, setUnpaidTips] = useState<{ minorUnits: number; name: string } | null>(null);
 
-  const getCloseContext = (): CloseShiftContextClient | null => {
-    if (injectedCloseContext) return injectedCloseContext;
+  // Клиенты строим лениво: PlatformApiClient бросает на невалидном конфиге (фейк-backend в тестах).
+  const getClients = () => {
     if (!backend) return null;
     try {
-      // `?? null`, а не просто поле: в наборах соседних экранов клиент подменяется заглушкой без
-      // `settings`, и `undefined` проскакивал бы мимо проверки ниже.
-      const clients = createAuthenticatedOperatorClients(backend.config, backend.session);
-      if (!clients.settings) return null;
-      const tips = clients.tips;
-      return {
-        getBranchSettings: (branchId) => clients.settings.getBranchSettings(branchId),
-        getStaffUsers: (branchId) => clients.settings.getStaffUsers(branchId),
-        getShiftTips: tips ? (id) => tips.forShift(id) : undefined
-      };
+      return createAuthenticatedOperatorClients(backend.config, backend.session);
     } catch {
-      // Та же причина, что у getActions выше: PlatformApiClient бросает на невалидном конфиге.
-      // Без допуска подпись просто не спрашивается заранее — решает сервер.
       return null;
     }
   };
 
+  const getMoney = (): ShiftMoneyReader | null => injectedMoney ?? getClients()?.shiftRevenue ?? null;
+
+  const getCloseContext = (): CloseShiftContextClient | null => {
+    if (injectedCloseContext) return injectedCloseContext;
+    const clients = getClients();
+    // В наборах соседних экранов клиент подменяется заглушкой без `shifts` — не падаем на ней.
+    if (!clients?.shifts?.getCloseContext) return null;
+    const tips = clients.tips;
+    return {
+      getCloseContext: (id) => clients.shifts.getCloseContext(id),
+      getShiftTips: tips ? (id) => tips.forShift(id) : undefined
+    };
+  };
+
   const loadCloseContext = async () => {
     const context = getCloseContext();
-    const branchId = backend?.branchId;
-    if (context === null || !branchId) return;
-    // Молча: без допуска подпись просто не спрашивается заранее, и решает сервер — как и раньше.
+    if (context === null || shiftId === null) return;
+    // Молча: без допуска подпись просто не спрашивается заранее, и решает сервер.
     await Promise.all([
-      context.getBranchSettings(branchId)
-        .then((settings) => setToleranceMinorUnits(settings.shiftDiscrepancyToleranceMinorUnits ?? null))
-        .catch(() => setToleranceMinorUnits(null)),
-      context.getStaffUsers(branchId).then(setStaff).catch(() => setStaff([])),
-      shiftId && context.getShiftTips
+      context.getCloseContext(shiftId).then(setCloseContext).catch(() => setCloseContext(null)),
+      context.getShiftTips
         ? context.getShiftTips(shiftId)
           .then((tips) => {
             const unpaid = (tips?.total?.minorUnits ?? 0) - (tips?.paidOut?.minorUnits ?? 0);
@@ -148,28 +156,57 @@ export function CashShiftCommandBar({
     ]);
   };
 
+  const loadExpected = async () => {
+    const reader = getMoney();
+    if (reader === null || !backend?.branchId) {
+      setCloseExpected(expectedCash);
+      return;
+    }
+    try {
+      setCloseExpected((await reader.current(backend.branchId))?.cash.expected ?? null);
+    } catch {
+      setCloseExpected(null);
+    }
+    // Шапка под окном показывает ту же сумму.
+    onShiftChanged();
+  };
+
   const openCloseModal = () => {
     setActiveModal('close');
     setSignOffDemanded(false);
     setUnpaidTips(null);
+    setCloseExpected(undefined);
+    void loadExpected();
     void loadCloseContext();
   };
 
+  const openXReport = async () => {
+    const title = t('op.cash.report.xTitle');
+    const reader = getMoney();
+    try {
+      const fresh = reader && backend?.branchId ? await reader.current(backend.branchId) : revenue;
+      if (fresh) setReport({ variant: 'x', data: buildShiftReportData(fresh) });
+      onShiftChanged();
+    } catch (error) {
+      setFeedback({ label: title, state: 'failed', detail: projectOperatorError(error, t).detail });
+    }
+  };
+
   const canOpen = !isOpen && hasPermission(session, permissionNames.openShift);
-  const canCash = isOpen && hasPermission(session, permissionNames.manageShiftCash);
-  // Широкое право закрывает любую смену; кассир — только свою, ту, которую сам открыл. Сверку
-  // кассы это не отменяет, а расхождение сверх допуска по-прежнему потребует второго человека:
-  // «закрыть поверх недостачи» в одиночку нельзя.
-  const canCloseAny = isOpen && hasPermission(session, permissionNames.closeShift);
-  const canCloseOwn = isOpen
-    && !canCloseAny
+  // Своя смена — свой ящик: внести, изъять, снять X и закрыть может тот, кто её открыл.
+  const isOwnShift = isOpen
     && session !== null
     && openedByStaffUserId !== null
     && openedByStaffUserId === session.staffUserId
     && hasPermission(session, permissionNames.closeOwnShift);
-  const canClose = canCloseAny || canCloseOwn;
-  usePrefillStartingCash(backend, canOpen, setStartingCash, shiftHistory);
-  const canXReport = isOpen && hasPermission(session, permissionNames.viewReports);
+  const canCash = isOpen && (hasPermission(session, permissionNames.manageShiftCash) || isOwnShift);
+  // Широкое право закрывает любую смену; кассир — только свою, ту, которую сам открыл. Сверку
+  // кассы это не отменяет, а расхождение сверх допуска по-прежнему потребует второго человека:
+  // «закрыть поверх недостачи» в одиночку нельзя.
+  const canCloseAny = isOpen && hasPermission(session, permissionNames.closeShift);
+  const canClose = canCloseAny || isOwnShift;
+  usePrefillStartingCash(backend, canOpen, setStartingCash, lastClosedShift);
+  const canXReport = isOpen && (hasPermission(session, permissionNames.viewReports) || isOwnShift);
 
   const run = async (label: string, fn: (actions: CashShiftActionsClient) => Promise<void>) => {
     const actions = getActions();
@@ -244,8 +281,19 @@ export function CashShiftCommandBar({
       // а не отказ «смена уже закрыта».
       const closed = await retryKeys.send('shift-close', [shiftId, closing], (idempotencyKey) =>
         actions.closeShift(shiftId, { ...closing, idempotencyKey }));
-      // Z-сводка: снимок выручки (revenue) + counted/difference/closedAt из ответа close.
-      if (revenue) setReport({ variant: 'z', data: buildShiftReportData(revenue, closed) });
+      // Z — итог закрытой смены с сервера целиком. Не прочитался — снимок шапки с цифрами закрытия.
+      let total: ShiftRevenueDto | null = null;
+      try {
+        total = await getMoney()?.forShift(shiftId) ?? null;
+      } catch {
+        total = null;
+      }
+      // Пересчёт и подпись этой смены не должны всплыть в окне следующей.
+      setCountedCash('');
+      setSignOffStaffUserId('');
+      setSignOffReason('');
+      const snapshot = total ?? revenue;
+      if (snapshot) setReport({ variant: 'z', data: buildShiftReportData(snapshot, closed) });
     });
 
   const printReport = () => {
@@ -282,7 +330,7 @@ export function CashShiftCommandBar({
         </Button>
       )}
       {canXReport && revenue && (
-        <Button variant="ghost" size="sm" onClick={() => setReport({ variant: 'x', data: buildShiftReportData(revenue) })}>
+        <Button variant="ghost" size="sm" onClick={() => void openXReport()}>
           <FileText size={14} aria-hidden="true" />{t('op.cash.action.xReport')}
         </Button>
       )}
@@ -312,14 +360,14 @@ export function CashShiftCommandBar({
       )}
       {activeModal === 'close' && (
         <CloseShiftModal
-          toleranceMinorUnits={toleranceMinorUnits}
+          toleranceMinorUnits={closeContext?.toleranceMinorUnits ?? null}
           signOffDemanded={signOffDemanded}
-          signOffCandidates={signOffCandidates(staff, openedByStaffUserId, session?.staffUserId ?? null)}
+          signOffCandidates={closeContext?.signers ?? []}
           signOffStaffUserId={signOffStaffUserId}
           signOffReason={signOffReason}
           onChangeSignOffStaffUserId={setSignOffStaffUserId}
           onChangeSignOffReason={setSignOffReason}
-          expectedCash={expectedCash}
+          expectedCash={closeExpected ?? null}
           unpaidTips={unpaidTips}
           counted={countedCash}
           note={closingNote}

@@ -50,7 +50,7 @@ export function CashReceiptsLedger({
   currencyCode,
   session,
   openReceipt,
-  onMoneyChanged = () => {}
+  onMoneyChanged
 }: {
   backend: OperatorBackendContext | null;
   branchId: string;
@@ -82,7 +82,13 @@ export function CashReceiptsLedger({
   const [nonce, setNonce] = useState(0);
 
   const loaded = useLoadable(
-    (signal) => createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shifts.getSalesReport(branchId, { limit: 50 }),
+    async (signal) => {
+      const shifts = createAuthenticatedOperatorClients(backend!.config, backend!.session, signal).shifts;
+      // Без отчётов клуба — чеки идущей смены: свой только что пробитый найти и отменить можно.
+      return hasPermission(session, permissionNames.viewReports)
+        ? await shifts.getSalesReport(branchId, { limit: 50 })
+        : await shifts.getCurrentShiftSales(branchId, 50);
+    },
     [clients, branchId],
     { quietDeps: [nonce], enabled: clients !== null, projectError: (error) => projectOperatorError(error, t).detail }
   );
@@ -242,7 +248,7 @@ export function CashReceiptsLedger({
       setFeedback({ label: t('op.pos.feedback.void'), state: 'confirmed' });
       setVoidReason('');
       setNonce((value) => value + 1);
-      onMoneyChanged();
+      onMoneyChanged?.();
       void loadSaleDetail(selectedId);
     } catch (error) {
       reportMoneyFailure(t('op.pos.feedback.void'), error);
@@ -268,7 +274,7 @@ export function CashReceiptsLedger({
       setSaleDetail(null);
       setDetailState({ status: 'idle', saleId: '', receiptId: '', error: null });
       setNonce((value) => value + 1);
-      onMoneyChanged();
+      onMoneyChanged?.();
     } catch (error) {
       reportMoneyFailure(t('op.pos.feedback.refund'), error);
     }

@@ -15,12 +15,12 @@ function openShift(): ShiftRevenueDto {
     openedByStaffUserId: 'u1', closedByStaffUserId: null, state: 'open',
     earned: { time: m(310000), goods: m(115000), noShow: m(6000), tournaments: m(0), total: m(431000) },
     inflow: { cash: m(200000), nonCash: m(180000), walletTopUps: m(90000), directTotal: m(380000) },
-    cash: { starting: m(1000000), expected: m(1380000), counted: null, difference: null },
+    cash: { starting: m(1000000), expected: m(1380000), counted: null, difference: null, cashSales: m(0), topUps: m(0), debtPayments: m(0), cashIn: m(0), cashOut: m(0) },
     openedAtUtc: '2026-06-24T09:00:00Z', closedAtUtc: null
   };
 }
 
-const backend = { config: { platformBaseUrl: 'x' }, session: { accessToken: 't', displayName: 'Зарина Н.' }, branchId: 'b1' } as never;
+const backend = { config: { platformBaseUrl: 'x' }, session: { accessToken: 't', displayName: 'Зарина Н.', permissions: ['organization.reports.view'] }, branchId: 'b1' } as never;
 
 function closedShift(): ShiftRevenueDto {
   return {
@@ -28,7 +28,7 @@ function closedShift(): ShiftRevenueDto {
     shiftId: 'closed-1',
     state: 'closed',
     earned: { time: m(150000), goods: m(84000), noShow: m(0), tournaments: m(0), total: m(234000) },
-    cash: { starting: m(100000), expected: m(263800), counted: m(258800), difference: m(-5000) },
+    cash: { starting: m(100000), expected: m(263800), counted: m(258800), difference: m(-5000), cashSales: m(0), topUps: m(0), debtPayments: m(0), cashIn: m(0), cashOut: m(0) },
     openedAtUtc: '2026-05-20T08:00:00Z',
     closedAtUtc: '2026-05-20T22:00:00Z'
   };
@@ -140,7 +140,7 @@ describe('CashShiftWorkspace', () => {
 
   it('провал экспорта показывает inline-нотис ошибки', async () => {
     // config:'x' роняет построение боевого клиента в exportCsv → попадает в catch.
-    const brokenBackend = { config: 'x', session: 's', branchId: 'b' } as never;
+    const brokenBackend = { config: 'x', session: { permissions: ['organization.reports.view'] }, branchId: 'b' } as never;
     const empty = {
       current: async () => openShift(),
       history: async () => ({ shifts: [], limit: 20 })
@@ -191,5 +191,21 @@ describe('CashShiftWorkspace', () => {
 
     expect(await screen.findByRole('row', { name: /20\.05\.2026/ })).toBeInTheDocument();
     expect(history).toHaveBeenCalledTimes(2);
+  });
+
+  // Роль без отчётов клуба: смена на месте, прошлых смен и выгрузок нет и за ними не ходят.
+  it('без права на отчёты показывает смену без прошлых смен', async () => {
+    const history = mock(async () => ({ shifts: [], limit: 20 }));
+    const { container } = render(
+      <I18nProvider initialLocale="ru">
+        <ToastProvider>
+          <CashShiftWorkspace backend={backend} branchId="b1" currencyCode="TJS" session={{ permissions: ['organization.shifts.view'] } as never} revenueClient={{ current: async () => openShift(), history }} />
+        </ToastProvider>
+      </I18nProvider>
+    );
+    await waitFor(() => expect(container.querySelector('.cash-shift-status-card')).toBeTruthy());
+    expect(container.querySelector('.cash-shift-history-panel')).toBeNull();
+    expect(container.querySelector('.cash-shift-export-menu')).toBeNull();
+    expect(history).not.toHaveBeenCalled();
   });
 });

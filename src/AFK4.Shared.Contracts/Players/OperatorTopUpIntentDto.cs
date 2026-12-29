@@ -10,4 +10,6 @@ public sealed record OperatorTopUpIntentDto(
     // Одно из TopUpMethodNames.
     string Method,
     DateTimeOffset CreatedAtUtc,
-    string? SeatName);
+    string? SeatName,
+    // Имени у нового игрока может не быть, а гостей с одной суммой различает только номер.
+    string? PhoneNumber = null);

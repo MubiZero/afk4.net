@@ -435,25 +435,78 @@ public sealed class EfShiftService(
             cancellationToken);
     }
 
+    public async Task<ShiftCloseContextDto> GetCloseContextAsync(
+        ShiftEntity shift, Guid closingStaffUserId, CancellationToken cancellationToken)
+    {
+        var tolerance = MoneyControlPolicy.ResolveDiscrepancyTolerance(
+            await dbContext.Branches
+                .Where(branch => branch.BranchId == shift.BranchId)
+                .Select(branch => branch.ShiftDiscrepancyToleranceMinorUnits)
+                .FirstOrDefaultAsync(cancellationToken),
+            MoneyControlPolicy.DefaultDiscrepancyToleranceMinorUnits);
+
+        var assignments = await dbContext.StaffRoleAssignments
+            .AsNoTracking()
+            .Where(role => role.OrganizationId == shift.OrganizationId
+                && role.StaffUserId != shift.OpenedByStaffUserId
+                && role.StaffUserId != closingStaffUserId)
+            .Select(role => new { role.StaffUserId, role.RoleName })
+            .ToListAsync(cancellationToken);
+        var signerIds = assignments
+            .GroupBy(role => role.StaffUserId)
+            .Where(group => CanSignOff(group.Select(role => role.RoleName)))
+            .Select(group => group.Key)
+            .ToList();
+        var signers = await dbContext.StaffUsers
+            .AsNoTracking()
+            .Where(user => user.OrganizationId == shift.OrganizationId && user.IsActive && signerIds.Contains(user.StaffUserId))
+            .OrderBy(user => user.DisplayName)
+            .Select(user => new ShiftSignerDto(user.StaffUserId, user.DisplayName))
+            .ToListAsync(cancellationToken);
+
+        return new ShiftCloseContextDto(tolerance, signers);
+    }
+
+    public async Task<ShiftDto?> GetLastClosedShiftAsync(
+        Guid organizationId, Guid branchId, CancellationToken cancellationToken)
+    {
+        var shift = await dbContext.Shifts
+            .AsNoTracking()
+            .Where(candidate => candidate.OrganizationId == organizationId
+                && candidate.BranchId == branchId
+                && candidate.State == ShiftStateNames.Closed)
+            .OrderByDescending(candidate => candidate.ClosedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+        return shift is null ? null : ToDto(shift);
+    }
+
+    private static bool CanSignOff(IEnumerable<string> roleNames)
+    {
+        var permissions = OrganizationPermissionCatalog.GetPermissions(roleNames.ToList());
+        return permissions.Contains(OrganizationPermissionNames.CloseShift)
+            || permissions.Contains(OrganizationPermissionNames.ManageShiftCash);
+    }
+
     private async Task<bool> SignOffUserCanSignOffAsync(
         Guid organizationId,
         Guid signOffUserId,
         CancellationToken cancellationToken)
     {
+        // Уволенный не подписывает: его нет в списке подписантов, и по идентификатору он тоже не проходит.
+        if (!await dbContext.StaffUsers.AnyAsync(
+                user => user.OrganizationId == organizationId && user.StaffUserId == signOffUserId && user.IsActive,
+                cancellationToken))
+        {
+            return false;
+        }
+
         var roles = await dbContext.StaffRoleAssignments
             .AsNoTracking()
             .Where(role => role.StaffUserId == signOffUserId && role.OrganizationId == organizationId)
             .Select(role => role.RoleName)
             .ToListAsync(cancellationToken);
 
-        if (roles.Count == 0)
-        {
-            return false;
-        }
-
-        var permissions = OrganizationPermissionCatalog.GetPermissions(roles);
-        return permissions.Contains(OrganizationPermissionNames.CloseShift)
-            || permissions.Contains(OrganizationPermissionNames.ManageShiftCash);
+        return roles.Count > 0 && CanSignOff(roles);
     }
 
     private async Task<Guid?> GetShiftBranchAsync(Guid organizationId, Guid shiftId, CancellationToken cancellationToken)

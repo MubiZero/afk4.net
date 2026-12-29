@@ -65,6 +65,9 @@ describe('CashTopUpRequests', () => {
     });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Принять оплату' }));
+    // Сначала вопрос с именем, номером и суммой — деньги зачисляются после него.
+    expect(confirm).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Деньги получены' }));
 
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
     expect(await screen.findByText('Заявок на пополнение нет')).toBeInTheDocument();
@@ -83,6 +86,7 @@ describe('CashTopUpRequests', () => {
     });
 
     fireEvent.click((await screen.findAllByRole('button', { name: 'Принять оплату' }))[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Деньги получены' }));
     await waitFor(() => expect(call).toBe(2));
     expect(screen.getByText('Дилшод Р.')).toBeInTheDocument();
   });

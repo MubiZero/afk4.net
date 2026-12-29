@@ -54,6 +54,11 @@ export function ShiftReportModal({
         <section className="cash-report-section">
           <h3>{t('op.cash.report.reconcileSection')}</h3>
           <div className="cash-shift-row"><span>{t('op.cash.shift.starting')}</span><strong>{money(data.cash.starting)}</strong></div>
+          <div className="cash-shift-row"><span>{t('op.cash.report.cashSales')}</span><strong>{money(data.cash.cashSales)}</strong></div>
+          <div className="cash-shift-row"><span>{t('op.cash.report.topUps')}</span><strong>{money(data.cash.topUps)}</strong></div>
+          <div className="cash-shift-row"><span>{t('op.cash.report.debts')}</span><strong>{money(data.cash.debtPayments)}</strong></div>
+          <div className="cash-shift-row"><span>{t('op.cash.report.cashIn')}</span><strong>{money(data.cash.cashIn)}</strong></div>
+          <div className="cash-shift-row"><span>{t('op.cash.report.cashOut')}</span><strong>{money(data.cash.cashOut)}</strong></div>
           <div className="cash-shift-row"><span>{t('op.cash.shift.expected')}</span><strong>{money(data.cash.expected)}</strong></div>
           <div className="cash-shift-row"><span>{t('op.cash.shift.counted')}</span><strong>{money(data.cash.counted)}</strong></div>
           <div className={`cash-shift-row${data.cash.difference !== null && data.cash.difference.minorUnits !== 0 ? ' attention' : ''}`}>

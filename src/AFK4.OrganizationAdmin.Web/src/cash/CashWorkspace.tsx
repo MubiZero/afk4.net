@@ -31,7 +31,8 @@ export function CashWorkspace({
   currencyCode,
   session,
   openReceipt,
-  openOrder
+  openOrder,
+  onShiftStateChanged
 }: {
   backend: OperatorBackendContext | null;
   currencyCode: string;
@@ -41,6 +42,8 @@ export function CashWorkspace({
   openReceipt?: { receiptId: string } | null;
   // Заказ бара из палитры: лента заказов живёт в «Продажах», касса открывается там.
   openOrder?: { orderId: string } | null;
+  /// Оболочка показывает свою строку смены и обязана перечитать её вместе с кассой.
+  onShiftStateChanged?: () => void;
 }) {
   const { t } = useI18n();
   const offlineDesk = useOfflineDeskContext();
@@ -86,7 +89,12 @@ export function CashWorkspace({
   const subTabs = activeGroup && activeGroup.leaves.length > 1
     ? activeGroup.leaves.map((leaf) => ({ value: leaf, label: leafLabel[leaf] }))
     : [];
+  // Любая денежная операция кассы: шапка и вкладка перечитывают смену.
   const bumpShift = () => setShiftNonce((n) => n + 1);
+  const changeShift = () => {
+    bumpShift();
+    onShiftStateChanged?.();
+  };
 
   // Без связи вкладки кассы спрашивать некого: продажа и пересменка идут через журнал на ПК стойки.
   if (offlineDesk?.isOffline) {
@@ -100,7 +108,7 @@ export function CashWorkspace({
         currencyCode={currencyCode}
         session={session}
         shiftNonce={shiftNonce}
-        onShiftChanged={bumpShift}
+        onShiftChanged={changeShift}
         tabs={tabs.length > 1 ? <Tabs items={tabs} value={activeGroup?.leaves[0] ?? activeTab} onChange={setActiveTab} label={t('op.shell.navGroup.cashier')} /> : undefined}
       />
       {subTabs.length > 0 && (
@@ -108,7 +116,7 @@ export function CashWorkspace({
       )}
       <div className="cash-tab-content">
         {activeTab === 'sales' && (
-          <CashSalesWorkspace backend={backend} currencyCode={currencyCode} session={session} openOrder={openOrder} />
+          <CashSalesWorkspace backend={backend} currencyCode={currencyCode} session={session} openOrder={openOrder} onMoneyChanged={bumpShift} />
         )}
         {/* Проводит тот, кто сажает гостей: то же право сервер проверяет у списка. */}
         {activeTab === 'shift' && backend !== null && hasAnyPermission(session, [permissionNames.startSession]) && (
@@ -120,7 +128,7 @@ export function CashWorkspace({
           />
         )}
         {activeTab === 'shift' && backend !== null && (
-          <CashShiftWorkspace backend={backend} branchId={backend.branchId} currencyCode={currencyCode} session={session} shiftNonce={shiftNonce} onShiftChanged={bumpShift} />
+          <CashShiftWorkspace backend={backend} branchId={backend.branchId} currencyCode={currencyCode} session={session} shiftNonce={shiftNonce} onShiftChanged={changeShift} />
         )}
         {activeTab === 'topups' && backend !== null && (
           <CashTopUpRequests
@@ -128,6 +136,7 @@ export function CashWorkspace({
             branchId={backend.branchId}
             currencyCode={currencyCode}
             onFeedback={setFeedback}
+            onMoneyChanged={bumpShift}
           />
         )}
         {/* Без бэкенда лента честно остаётся в загрузке: подсунутый клиент-заглушка с пустым ответом

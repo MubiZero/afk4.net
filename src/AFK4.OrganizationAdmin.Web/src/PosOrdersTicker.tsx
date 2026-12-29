@@ -200,8 +200,11 @@ export function PosOrdersTicker({ backend, canCancel, openOrder }: {
     }
   };
 
+  // Заказов нет — ленте нечего занимать строку над продажей: она вернётся с первым заказом.
+  const idle = !loadError && orders.length === 0 && popoverOrder === null;
+
   return (
-    <section ref={tickerRef} className="pos-orders-ticker" aria-label={t('op.cash.sales.segOrders')}>
+    <section ref={tickerRef} hidden={idle} className="pos-orders-ticker" aria-label={t('op.cash.sales.segOrders')}>
       <span className="pos-orders-ticker-label">
         {t('op.cash.sales.segOrders')}{orders.length > 0 ? ` · ${orders.length}` : ''}
       </span>

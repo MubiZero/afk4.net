@@ -11,7 +11,7 @@ export interface ShiftReportData {
   closedAtUtc: string | null;
   earned: { time: Money; goods: Money; noShow: Money; tournaments: Money; total: Money };
   inflow: { cash: Money; nonCash: Money; walletTopUps: Money };
-  cash: { starting: Money; expected: Money; counted: Money | null; difference: Money | null };
+  cash: ShiftRevenueDto['cash'];
   // Отпущено без оплаты: в выручку и кассу не входит, но владелец обязан это видеть.
   unpaid?: Money | null;
 }
@@ -27,7 +27,8 @@ export function buildShiftReportData(revenue: ShiftRevenueDto, closeResult?: Shi
     closedAtUtc,
     earned: revenue.earned,
     inflow: revenue.inflow,
-    cash: { starting: revenue.cash.starting, expected: revenue.cash.expected, counted, difference },
+    // Ожидаемое — то, с чем сервер сравнил пересчёт: иначе Z противоречит сам себе.
+    cash: { ...revenue.cash, expected: closeResult?.expectedCash ?? revenue.cash.expected, counted, difference },
     unpaid: revenue.unpaid
   };
 }
@@ -57,6 +58,11 @@ export function buildShiftReportText(data: ShiftReportData, variant: 'x' | 'z', 
     '',
     t('op.cash.report.reconcileSection'),
     row('op.cash.shift.starting', data.cash.starting),
+    row('op.cash.report.cashSales', data.cash.cashSales),
+    row('op.cash.report.topUps', data.cash.topUps),
+    row('op.cash.report.debts', data.cash.debtPayments),
+    row('op.cash.report.cashIn', data.cash.cashIn),
+    row('op.cash.report.cashOut', data.cash.cashOut),
     row('op.cash.shift.expected', data.cash.expected),
     `${t('op.cash.shift.counted')}: ${data.cash.counted === null ? t('op.cash.shift.notClosed') : formatMoney(data.cash.counted, currencyCode)}`,
     `${t('common.difference')}: ${data.cash.difference === null ? t('op.cash.shift.notClosed') : formatMoney(data.cash.difference, currencyCode)}`

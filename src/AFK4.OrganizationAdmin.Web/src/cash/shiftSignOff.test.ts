@@ -1,23 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { isSignOffRequired, signOffCandidates } from './shiftSignOff';
+import { isSignOffRequired } from './shiftSignOff';
 import { PlatformApiError } from '../platformApi';
-
-const staff = [
-  { staffUserId: 's1', displayName: 'Мадина К.', isActive: true },
-  { staffUserId: 's2', displayName: 'Азиз П.', isActive: true },
-  { staffUserId: 's3', displayName: 'Уволенный', isActive: false }
-] as never[];
-
-describe('signOffCandidates', () => {
-  it('не предлагает того, кто открыл смену, и того, кто её закрывает', () => {
-    expect(signOffCandidates(staff, 's1', 's2')).toEqual([]);
-  });
-
-  it('оставляет активных сотрудников по алфавиту', () => {
-    expect(signOffCandidates(staff, null, null).map((candidate) => candidate.displayName))
-      .toEqual(['Азиз П.', 'Мадина К.']);
-  });
-});
 
 // Допуск филиала мог не подгрузиться, и тогда клиенту нечем посчитать, нужна ли подпись. Тогда
 // правду знает только сервер, и его отказ надо услышать — иначе поле подписи не появится

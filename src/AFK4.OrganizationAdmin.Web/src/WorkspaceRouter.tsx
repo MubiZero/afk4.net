@@ -41,7 +41,8 @@ export function WorkspaceRouter({
   openClient,
   openReservation,
   openReceipt,
-  openOrder
+  openOrder,
+  onShiftStateChanged
 }: {
   workspace: WorkspaceId;
   session: OperatorAuthSession | null;
@@ -65,6 +66,7 @@ export function WorkspaceRouter({
   openReservation?: { reservationId: string; startsAtUtc: string | null } | null;
   openReceipt?: { receiptId: string } | null;
   openOrder?: { orderId: string } | null;
+  onShiftStateChanged?: () => void;
 }) {
   const { t } = useI18n();
   return (
@@ -110,6 +112,7 @@ export function WorkspaceRouter({
             session={session}
             openReceipt={openReceipt}
             openOrder={openOrder}
+            onShiftStateChanged={onShiftStateChanged}
           />
         )}
         {workspace === 'stock' && <StockWorkspace currencyCode={currencyCode} backend={backend} session={session} />}

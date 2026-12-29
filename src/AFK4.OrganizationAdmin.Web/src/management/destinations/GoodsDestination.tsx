@@ -1,7 +1,7 @@
 import { formatMoneyInput, parseMoneyInput } from '@afk4/money';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
-import { MediaPurposeNames, NameLimits } from '@afk4/contracts';
+import { MediaPurposeNames, NameLimits, StockMovementTypeNames } from '@afk4/contracts';
 import { Archive, ArchiveRestore, Package, Pencil } from 'lucide-react';
 import { ManagementScreen, ScreenAction } from '../ManagementScreen';
 import { MgmtTable } from '../kit/MgmtTable';
@@ -79,6 +79,7 @@ export function GoodsDestination({
   const [sku, setSku] = useState('');
   const [price, setPrice] = useState('0,00');
   const [trackStock, setTrackStock] = useState(true);
+  const [initialStock, setInitialStock] = useState('');
   const [allowNegativeStock, setAllowNegativeStock] = useState(false);
   const [availableInShell, setAvailableInShell] = useState(false);
   const [featuredOnPcs, setFeaturedOnPcs] = useState(false);
@@ -145,6 +146,7 @@ export function GoodsDestination({
     setAllowNegativeStock(false);
     setAvailableInShell(false);
     setReorderThreshold('0');
+    setInitialStock('');
     setCreateOpen(true);
   };
 
@@ -164,6 +166,12 @@ export function GoodsDestination({
       const priceMinorUnits = parseMoneyInput(price);
       if ((categoryMode === 'new' ? !trimmedCategoryName : !selectedCategoryId) || !trimmedName || !trimmedSku || priceMinorUnits === null) {
         throw new Error(t('op.settings.pos.error.fillCreate'));
+      }
+
+      // Проверяем до первого запроса: «5 шт» иначе молча заводил товар с нулём.
+      const quantity = trackStock && canManageInventoryStock ? Number(initialStock.trim() || '0') : 0;
+      if (!Number.isInteger(quantity) || quantity < 0) {
+        throw new Error(t('op.management.goods.initialStockInvalid'));
       }
 
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
@@ -197,10 +205,33 @@ export function GoodsDestination({
       // Ответ потерялся — повтор не заведёт товар вторым экземпляром.
       const product = await retryKeys.send('pos-product-create', [nextBackend.branchId, newProduct], (idempotencyKey) =>
         apiClients.settings.createProduct(nextBackend.branchId, { ...newProduct, idempotencyKey }));
-      onCatalogChange?.([...catalogRows, product]);
+      // Без начального остатка новый товар стоит «0 шт.» и не продаётся.
+      let stocked = product;
+      let stockFailure: string | null = null;
+      if (quantity > 0) {
+        const movement = {
+          organizationId: nextBackend.session.organizationId,
+          productId: product.productId,
+          movementType: StockMovementTypeNames.Adjustment,
+          quantityDelta: quantity,
+          unitCost: { currencyCode, minorUnits: 0 },
+          reason: t('op.management.goods.initialStockReason')
+        };
+        try {
+          await retryKeys.send('stock-movement-create', [nextBackend.branchId, movement], (idempotencyKey) =>
+            apiClients.inventory.createStockMovement(nextBackend.branchId, { ...movement, idempotencyKey }));
+          stocked = { ...product, stockOnHand: quantity };
+        } catch (error) {
+          stockFailure = projectOperatorError(error, t).detail;
+        }
+      }
+      onCatalogChange?.([...catalogRows, stocked]);
       setSelectedProductId(product.productId);
       setCreateOpen(false);
-      onFeedback?.({ label, state: 'confirmed' });
+      // Товар уже заведён: отказ остатка не повод заводить его второй раз.
+      onFeedback?.(stockFailure === null
+        ? { label, state: 'confirmed' }
+        : { label, state: 'failed', detail: t('op.management.goods.initialStockFailed', { reason: stockFailure }) });
     } catch (error) {
       onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -582,6 +613,11 @@ export function GoodsDestination({
               <label>{t('op.settings.pos.reorderThreshold')}
                 <input inputMode="numeric" value={reorderThreshold} disabled={busy} onChange={(event) => setReorderThreshold(event.currentTarget.value)} />
               </label>
+              {trackStock && canManageInventoryStock && (
+                <label>{t('op.management.goods.initialStock')}
+                  <input inputMode="numeric" placeholder="0" value={initialStock} disabled={busy} onChange={(event) => setInitialStock(event.currentTarget.value)} />
+                </label>
+              )}
               <label className="mgmt-check mgmt-form-wide">
                 <input type="checkbox" checked={availableInShell} disabled={busy} onChange={(event) => setAvailableInShell(event.currentTarget.checked)} />
                 {t('op.settings.pos.availableInShell')}

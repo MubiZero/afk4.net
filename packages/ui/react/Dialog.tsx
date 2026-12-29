@@ -28,7 +28,9 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, active: boole
     const focusable = () => [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
 
     // Первым фокусируем содержимое, а не кнопку закрытия: человек пришёл заполнять форму.
-    const first = focusable().find(el => !el.hasAttribute('data-dialog-close'));
+    // Окно, где первое поле — не то, ради которого пришли, помечает нужное data-autofocus.
+    const first = dialog.querySelector<HTMLElement>('[data-autofocus]:not([disabled])')
+      ?? focusable().find(el => !el.hasAttribute('data-dialog-close'));
     (first ?? dialog).focus();
 
     const onKeyDown = (event: KeyboardEvent) => {

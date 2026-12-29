@@ -4809,6 +4809,9 @@ class CashOperationReportRowDto {
       };
 }
 
+/// Сверка ящика. Ожидаемое складывается из старта, наличных за бар (за вычетом возвратов), пополнений,
+/// погашенных долгов и внесений минус изъятия: по этим строкам его и проверяют по отчёту.
+///
 /// Контракт: Shifts/ShiftRevenueDto.cs
 class CashReconciliationDto {
   const CashReconciliationDto({
@@ -4816,18 +4819,33 @@ class CashReconciliationDto {
     required this.expected,
     this.counted,
     this.difference,
+    required this.cashSales,
+    required this.topUps,
+    required this.debtPayments,
+    required this.cashIn,
+    required this.cashOut,
   });
 
   final MoneyDto starting;
   final MoneyDto expected;
   final MoneyDto? counted;
   final MoneyDto? difference;
+  final MoneyDto cashSales;
+  final MoneyDto topUps;
+  final MoneyDto debtPayments;
+  final MoneyDto cashIn;
+  final MoneyDto cashOut;
 
   factory CashReconciliationDto.fromJson(Map<String, dynamic> json) => CashReconciliationDto(
         starting: MoneyDto.fromJson(json['starting'] as Map<String, dynamic>),
         expected: MoneyDto.fromJson(json['expected'] as Map<String, dynamic>),
         counted: json['counted'] == null ? null : MoneyDto.fromJson(json['counted'] as Map<String, dynamic>),
         difference: json['difference'] == null ? null : MoneyDto.fromJson(json['difference'] as Map<String, dynamic>),
+        cashSales: MoneyDto.fromJson(json['cashSales'] as Map<String, dynamic>),
+        topUps: MoneyDto.fromJson(json['topUps'] as Map<String, dynamic>),
+        debtPayments: MoneyDto.fromJson(json['debtPayments'] as Map<String, dynamic>),
+        cashIn: MoneyDto.fromJson(json['cashIn'] as Map<String, dynamic>),
+        cashOut: MoneyDto.fromJson(json['cashOut'] as Map<String, dynamic>),
       );
 
   Map<String, dynamic> toJson() => {
@@ -4835,6 +4853,11 @@ class CashReconciliationDto {
         'expected': expected.toJson(),
         'counted': counted?.toJson(),
         'difference': difference?.toJson(),
+        'cashSales': cashSales.toJson(),
+        'topUps': topUps.toJson(),
+        'debtPayments': debtPayments.toJson(),
+        'cashIn': cashIn.toJson(),
+        'cashOut': cashOut.toJson(),
       };
 }
 
@@ -12552,6 +12575,7 @@ class OperatorTopUpIntentDto {
     required this.method,
     required this.createdAtUtc,
     this.seatName,
+    this.phoneNumber,
   });
 
   final String paymentIntentId;
@@ -12566,6 +12590,9 @@ class OperatorTopUpIntentDto {
   final DateTime createdAtUtc;
   final String? seatName;
 
+  /// Имени у нового игрока может не быть, а гостей с одной суммой различает только номер.
+  final String? phoneNumber;
+
   factory OperatorTopUpIntentDto.fromJson(Map<String, dynamic> json) => OperatorTopUpIntentDto(
         paymentIntentId: json['paymentIntentId'] as String,
         playerAccountId: json['playerAccountId'] as String,
@@ -12576,6 +12603,7 @@ class OperatorTopUpIntentDto {
         method: json['method'] as String,
         createdAtUtc: DateTime.parse(json['createdAtUtc'] as String),
         seatName: json['seatName'] == null ? null : json['seatName'] as String,
+        phoneNumber: json['phoneNumber'] == null ? null : json['phoneNumber'] as String,
       );
 
   Map<String, dynamic> toJson() => {
@@ -12588,6 +12616,7 @@ class OperatorTopUpIntentDto {
         'method': method,
         'createdAtUtc': createdAtUtc.toIso8601String(),
         'seatName': seatName,
+        'phoneNumber': phoneNumber,
       };
 }
 
@@ -21006,6 +21035,27 @@ class ShellSystemStateDto {
       };
 }
 
+/// Контракт: Shifts/ShiftCloseContextDto.cs
+class ShiftCloseContextDto {
+  const ShiftCloseContextDto({
+    required this.toleranceMinorUnits,
+    required this.signers,
+  });
+
+  final int toleranceMinorUnits;
+  final List<ShiftSignerDto> signers;
+
+  factory ShiftCloseContextDto.fromJson(Map<String, dynamic> json) => ShiftCloseContextDto(
+        toleranceMinorUnits: (json['toleranceMinorUnits'] as num).toInt(),
+        signers: (json['signers'] as List<dynamic>).map((item) => ShiftSignerDto.fromJson(item as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'toleranceMinorUnits': toleranceMinorUnits,
+        'signers': signers.map((item) => item.toJson()).toList(),
+      };
+}
+
 /// Контракт: Shifts/ShiftDto.cs
 class ShiftDto {
   const ShiftDto({
@@ -21262,6 +21312,29 @@ class ShiftRevenueListDto {
   Map<String, dynamic> toJson() => {
         'shifts': shifts.map((item) => item.toJson()).toList(),
         'limit': limit,
+      };
+}
+
+/// Кто вправе подписать расхождение кассы: не тот, кто смену открыл, и не тот, кто закрывает.
+///
+/// Контракт: Shifts/ShiftCloseContextDto.cs
+class ShiftSignerDto {
+  const ShiftSignerDto({
+    required this.staffUserId,
+    required this.displayName,
+  });
+
+  final String staffUserId;
+  final String displayName;
+
+  factory ShiftSignerDto.fromJson(Map<String, dynamic> json) => ShiftSignerDto(
+        staffUserId: json['staffUserId'] as String,
+        displayName: json['displayName'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'staffUserId': staffUserId,
+        'displayName': displayName,
       };
 }
 

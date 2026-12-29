@@ -316,7 +316,7 @@ function currentShiftRevenue() {
     earned: { time: m(82000), goods: m(41000), noShow: m(4000), tournaments: m(0), total: m(127000) },
     inflow: { cash: m(90000), nonCash: m(33000), walletTopUps: m(15000), directTotal: m(123000) },
     // expected (касса в ящике) = netCashTotal движений (58000) + наличные продажи (90000) = 148000.
-    cash: { starting: m(100000), expected: m(148000), counted: null, difference: null },
+    cash: { starting: m(100000), expected: m(148000), counted: null, difference: null, cashSales: m(30000), topUps: m(15000), debtPayments: m(0), cashIn: m(5000), cashOut: m(2000) },
     openedAtUtc: minutesAgoUtc(135), closedAtUtc: null
   };
 }
@@ -333,7 +333,7 @@ function shiftHistory() {
       state: 'closed',
       earned: { time: money(Math.round(earnedTotal * 0.66)), goods: money(earnedTotal - Math.round(earnedTotal * 0.66)), noShow: money(0), tournaments: money(0), total: money(earnedTotal) },
       inflow: { cash: money(cashSales), nonCash: money(Math.round(earnedTotal * 0.2)), walletTopUps: money(Math.round(earnedTotal * 0.1)), directTotal: money(earnedTotal) },
-      cash: { starting: money(100000), expected: money(expected), counted: money(expected + differenceMinor), difference: money(differenceMinor) },
+      cash: { starting: money(100000), expected: money(expected), counted: money(expected + differenceMinor), difference: money(differenceMinor), cashSales: money(cashSales), topUps: money(0), debtPayments: money(0), cashIn: money(0), cashOut: money(0) },
       openedAtUtc: `${day}T08:00:00Z`, closedAtUtc: `${day}T22:00:00Z`
     };
   };
@@ -915,6 +915,9 @@ function route(pathname: string, method: string, search = ''): unknown | undefin
   if (pathname.endsWith('/dashboard/summary')) return dashboardSummary();
   if (pathname.endsWith('/shifts/revenue/current')) return currentShiftRevenue();
   if (pathname.endsWith('/shifts/revenue')) return shiftHistory();
+  if (/\/shifts\/[^/]+\/revenue$/.test(pathname)) return currentShiftRevenue();
+  if (pathname.endsWith('/close-context')) return { toleranceMinorUnits: 1000, signers: [] };
+  if (pathname.endsWith('/shifts/last-closed')) return { countedCash: money(100000) };
   if (pathname.endsWith('/shifts/current')) return currentShift();
   if (pathname.endsWith('/reports/cash-operations') && method === 'GET') return cashOperationReport();
   if (pathname.endsWith('/reports/sales') && method === 'GET') return salesReport();

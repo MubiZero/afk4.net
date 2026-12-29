@@ -10,6 +10,7 @@ import type {
   OperatorActionReportResultDto,
   RecordCashMovementRequest,
   SalesReportResultDto,
+  ShiftCloseContextDto,
   ShiftDto,
   ShiftReportResultDto,
 } from '@afk4/contracts';
@@ -26,6 +27,7 @@ export type {
   RecordCashMovementRequest,
   SalesReportResultDto,
   SalesReportRowDto,
+  ShiftCloseContextDto,
   ShiftDto,
   ShiftReportResultDto,
   ShiftReportRowDto,
@@ -39,6 +41,17 @@ export type {
 
 export function createShiftClient(api: PlatformApiClient) {
   return {
+    /** Последняя закрытая смена филиала: с насчитанной в ней суммы начинается следующая. */
+    getLastClosedShift(branchId: Guid): Promise<ShiftDto | null> {
+      return api.getOptional<ShiftDto>(`branches/${branchId}/shifts/last-closed`);
+    },
+    getCloseContext(shiftId: Guid): Promise<ShiftCloseContextDto> {
+      return api.get<ShiftCloseContextDto>(`shifts/${shiftId}/close-context`);
+    },
+    /** Чеки идущей смены — для того, у кого нет отчётов клуба. */
+    getCurrentShiftSales(branchId: Guid, limit = 50): Promise<SalesReportResultDto> {
+      return api.get<SalesReportResultDto>(`branches/${branchId}/shifts/current/sales`, { limit });
+    },
     openShift(branchId: Guid, request: OpenShiftRequest): Promise<ShiftDto> {
       return api.post<ShiftDto, OpenShiftRequest>(`branches/${branchId}/shifts/open`, request);
     },

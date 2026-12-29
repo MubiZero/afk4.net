@@ -504,3 +504,6 @@
 .offline-rejected li > button {
   margin-left: auto;
 }
+
+/* Окно оплаты — форма ради Enter; раскладку окна она не меняет. */
+.checkout-form { display: contents; }

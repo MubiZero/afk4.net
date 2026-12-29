@@ -16,7 +16,20 @@ public sealed record EarnedBreakdownDto(MoneyDto Time, MoneyDto Goods, MoneyDto 
 
 public sealed record InflowBreakdownDto(MoneyDto Cash, MoneyDto NonCash, MoneyDto WalletTopUps, MoneyDto DirectTotal);
 
-public sealed record CashReconciliationDto(MoneyDto Starting, MoneyDto Expected, MoneyDto? Counted, MoneyDto? Difference);
+/// <summary>
+/// Сверка ящика. Ожидаемое складывается из старта, наличных за бар (за вычетом возвратов), пополнений,
+/// погашенных долгов и внесений минус изъятия: по этим строкам его и проверяют по отчёту.
+/// </summary>
+public sealed record CashReconciliationDto(
+    MoneyDto Starting,
+    MoneyDto Expected,
+    MoneyDto? Counted,
+    MoneyDto? Difference,
+    MoneyDto CashSales,
+    MoneyDto TopUps,
+    MoneyDto DebtPayments,
+    MoneyDto CashIn,
+    MoneyDto CashOut);
 
 public sealed record ShiftRevenueDto(
     Guid ShiftId,
