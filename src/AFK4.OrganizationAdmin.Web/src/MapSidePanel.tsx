@@ -48,6 +48,7 @@ import { createSessionStartSelection, SessionStartForm, type SessionStartClient,
 import { useLiveSeat } from './useLiveSeat';
 import { canNavigate, requestNavigation } from './navigationIntent';
 import { ShiftClosedNotice, startNeedsOpenShift } from './ShiftClosedNotice';
+import type { OperatorAuthSession } from './authClient';
 
 // Местное настенное время HH:MM начала сессии — оператор читает зал в локальном времени.
 function formatSessionClock(iso: string | null | undefined): string | null {
