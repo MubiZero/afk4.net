@@ -5613,5 +5613,15 @@
   "op.cash.done.printed": "Чек ба чоп фиристода шуд",
   "op.cash.done.exported": "Чек ба файл захира шуд",
   "op.cash.done.approved": "Дархост тасдиқ шуд",
-  "op.cash.done.rejected": "Дархост рад шуд"
+  "op.cash.done.rejected": "Дархост рад шуд",
+  "customer.packages.refunded": "Баргардонида шуд",
+  "op.club.hours.mode": "Кай кушода аст",
+  "op.club.hours.unspecified": "Нишон дода нашудааст",
+  "op.club.hours.allDay": "Шабонарӯзӣ",
+  "op.club.hours.byDay": "Аз рӯи рӯзҳои ҳафта",
+  "op.club.hours.unspecifiedHint": "Барнома соатҳоро нишон намедиҳад ва бронро барои ҳар вақт қабул мекунад.",
+  "common.search": "Ҷустуҷӯ",
+  "common.nothingFound": "Ҳеҷ чиз ёфт нашуд",
+  "op.players.packages.refunded": "баргардонида шуд",
+  "op.players.packages.refundedOn": "{date} баргардонида шуд"
 }

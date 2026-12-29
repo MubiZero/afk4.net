@@ -324,6 +324,8 @@ class _MinePackageCard extends StatelessWidget {
           Text(
             usable
                 ? l.commonPlayerPackageLeft(formatPackageDuration(l, package.remainingSeconds))
+                : package.refunded == true
+                ? l.customerPackagesRefunded
                 : package.isSpent
                 ? l.customerPackagesUsedUp
                 : l.customerPackagesExpired,

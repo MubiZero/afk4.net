@@ -62,16 +62,25 @@ public class BranchProfileEndpointTests
         Assert.Equal("23:00", dto.WorkingHours.Single(d => d.DayOfWeek == 1).CloseTime);
     }
 
+    /// Клуб, не заполнявший часы, не должен получать «10:00–22:00»: сохранение профиля записало бы
+    /// их как его выбор, и приложение отклоняло бы ночные брони.
     [Fact]
-    public async Task Get_DefaultBranch_ReturnsSevenWorkingHourDays()
+    public async Task SavingProfile_WithoutWorkingHours_KeepsThemUnspecified()
     {
         await using var factory = new PlatformApiFactory();
         using var client = factory.CreateClient();
         await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.BranchManager);
+        var url = $"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId}/profile";
 
-        var dto = await client.GetFromJsonAsync<BranchProfileDto>($"/api/organizations/{TestIds.OrganizationId:D}/branches/{TestIds.BranchId}/profile");
-        Assert.NotNull(dto);
-        Assert.Equal(7, dto!.WorkingHours.Count);
+        var before = await client.GetFromJsonAsync<BranchProfileDto>(url);
+        Assert.Empty(before!.WorkingHours);
+
+        var response = await client.PatchAsJsonAsync(
+            url, FullRequest(TestIds.OrganizationId) with { WorkingHours = [] });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var after = await client.GetFromJsonAsync<BranchProfileDto>(url);
+        Assert.Empty(after!.WorkingHours);
     }
 
     /// Фото зала и точка на карте — то, из чего собрана витрина клуба в приложении игрока.

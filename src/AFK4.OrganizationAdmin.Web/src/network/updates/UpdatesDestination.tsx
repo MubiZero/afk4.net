@@ -1,3 +1,4 @@
+import { useUnsavedFlag } from '../../unsavedChanges';
 import { useMemo, useState } from 'react';
 import type { JSX } from 'react';
 import { useI18n } from '@afk4/i18n';
@@ -127,6 +128,8 @@ export function UpdatesDestination({
   const statusLabelKey = deviceStatus === null ? null : updateStatusLabelKey(deviceStatus.status);
   const windowDirty = preference !== null
     && (start !== toTimeInput(preference.maintenanceWindowStart) || end !== toTimeInput(preference.maintenanceWindowEnd));
+
+  useUnsavedFlag(windowDirty);
 
   const rolloutsSkeleton = <SkeletonTiles count={3} className="network-updates-facts" />;
   // Фрагмент, а не обёртка: части встают прямо в сетку .mgmt-form, с её же зазорами. Пояснение —

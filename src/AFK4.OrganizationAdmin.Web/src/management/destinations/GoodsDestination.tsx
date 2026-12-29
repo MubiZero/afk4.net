@@ -89,6 +89,15 @@ export function GoodsDestination({
   const [featuredOnPcs, setFeaturedOnPcs] = useState(false);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [reorderThreshold, setReorderThreshold] = useState('0');
+  // У окна создания свои поля: общие с панелью записали бы набранное в окне в открытую запись.
+  const [draftName, setDraftName] = useState('');
+  const [draftSku, setDraftSku] = useState('');
+  const [draftPrice, setDraftPrice] = useState('');
+  const [draftTrackStock, setDraftTrackStock] = useState(true);
+  const [draftAllowNegativeStock, setDraftAllowNegativeStock] = useState(false);
+  const [draftAvailableInShell, setDraftAvailableInShell] = useState(false);
+  const [draftReorderThreshold, setDraftReorderThreshold] = useState('0');
+  const [draftSelectedCategoryId, setDraftSelectedCategoryId] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -142,14 +151,14 @@ export function GoodsDestination({
   const openCreate = () => {
     setCategoryName('');
     setCategoryMode(categoryOptions.length > 0 ? 'existing' : 'new');
-    setSelectedCategoryId(categoryOptions[0]?.categoryId ?? '');
-    setName('');
-    setSku('');
-    setPrice('');
-    setTrackStock(true);
-    setAllowNegativeStock(false);
-    setAvailableInShell(false);
-    setReorderThreshold('0');
+    setDraftSelectedCategoryId(categoryOptions[0]?.categoryId ?? '');
+    setDraftName('');
+    setDraftSku('');
+    setDraftPrice('');
+    setDraftTrackStock(true);
+    setDraftAllowNegativeStock(false);
+    setDraftAvailableInShell(false);
+    setDraftReorderThreshold('0');
     setInitialStock('');
     createForm.reset();
     setCreateOpen(true);
@@ -166,13 +175,13 @@ export function GoodsDestination({
       }
 
       const trimmedCategoryName = categoryName.trim();
-      const trimmedName = name.trim();
-      const trimmedSku = sku.trim();
-      const priceMinorUnits = parseMoneyInput(price);
+      const trimmedName = draftName.trim();
+      const trimmedSku = draftSku.trim();
+      const priceMinorUnits = parseMoneyInput(draftPrice);
       // Проверяем до первого запроса: «5 шт» иначе молча заводил товар с нулём.
-      const quantity = trackStock && canManageInventoryStock ? Number(initialStock.trim() || '0') : 0;
+      const quantity = draftTrackStock && canManageInventoryStock ? Number(initialStock.trim() || '0') : 0;
       if (!createForm.check({
-        category: (categoryMode === 'new' ? !trimmedCategoryName : !selectedCategoryId) && t('op.form.required'),
+        category: (categoryMode === 'new' ? !trimmedCategoryName : !draftSelectedCategoryId) && t('op.form.required'),
         name: !trimmedName && t('op.form.required'),
         sku: !trimmedSku && t('op.form.required'),
         price: priceMinorUnits === null && t('op.form.money'),
@@ -183,7 +192,7 @@ export function GoodsDestination({
       }
 
       const apiClients = createAuthenticatedOperatorClients(nextBackend.config, nextBackend.session);
-      let categoryId = selectedCategoryId;
+      let categoryId = draftSelectedCategoryId;
       if (categoryMode === 'new') {
         const newCategory = { organizationId: nextBackend.session.organizationId, name: trimmedCategoryName };
         const category = await retryKeys.send('pos-category-create', [nextBackend.branchId, newCategory], (idempotencyKey) =>
@@ -205,13 +214,13 @@ export function GoodsDestination({
         name: trimmedName,
         sku: trimmedSku,
         price: { currencyCode, minorUnits: priceMinorUnits },
-        trackStock,
-        allowNegativeStock,
-        availableInShell,
+        trackStock: draftTrackStock,
+        allowNegativeStock: draftAllowNegativeStock,
+        availableInShell: draftAvailableInShell,
         // Фото и витрина ПК — в карточке уже заведённого товара.
         featuredOnPcs: false,
         imageUrl: null,
-        reorderThreshold: Number(reorderThreshold) || 0
+        reorderThreshold: Number(draftReorderThreshold) || 0
       };
       // Ответ потерялся — повтор не заведёт товар вторым экземпляром.
       const product = await retryKeys.send('pos-product-create', [nextBackend.branchId, newProduct], (idempotencyKey) =>
@@ -593,9 +602,9 @@ export function GoodsDestination({
               {categoryMode === 'existing' && categoryOptions.length > 0 ? (
                 <label>{t('common.category')}
                   <Select
-                    value={selectedCategoryId}
+                    value={draftSelectedCategoryId}
                     disabled={busy}
-                    onChange={setSelectedCategoryId}
+                    onChange={setDraftSelectedCategoryId}
                     options={categoryOptions.map((category) => ({ value: category.categoryId, label: category.label }))}
                   />
                 </label>
@@ -605,40 +614,40 @@ export function GoodsDestination({
                 </label>
               )}
               <label>{t('op.settings.pos.productName')}
-                <input {...createForm.fieldProps('name')} value={name} maxLength={NameLimits.NameMax} disabled={busy} onChange={(event) => setName(event.currentTarget.value)} />{createForm.note('name')}
+                <input {...createForm.fieldProps('name')} value={draftName} maxLength={NameLimits.NameMax} disabled={busy} onChange={(event) => setDraftName(event.currentTarget.value)} />{createForm.note('name')}
               </label>
               <label>{t('op.settings.pos.sku')}
-                <input {...createForm.fieldProps('sku')} value={sku} disabled={busy} onChange={(event) => setSku(event.currentTarget.value)} />{createForm.note('sku')}
+                <input {...createForm.fieldProps('sku')} value={draftSku} disabled={busy} onChange={(event) => setDraftSku(event.currentTarget.value)} />{createForm.note('sku')}
               </label>
               <label>{t('common.price')}
-                <input {...createForm.fieldProps('price')} inputMode="decimal" value={price} placeholder={t('op.settings.placeholder.productPrice')} disabled={busy} onChange={(event) => setPrice(event.currentTarget.value)} />{createForm.note('price')}
+                <input {...createForm.fieldProps('price')} inputMode="decimal" value={draftPrice} placeholder={t('op.settings.placeholder.productPrice')} disabled={busy} onChange={(event) => setDraftPrice(event.currentTarget.value)} />{createForm.note('price')}
               </label>
               <label>{t('op.settings.pos.trackStock')}
                 <Select
-                  value={trackStock ? 'yes' : 'no'}
+                  value={draftTrackStock ? 'yes' : 'no'}
                   disabled={busy}
-                  onChange={(choice) => setTrackStock(choice === 'yes')}
+                  onChange={(choice) => setDraftTrackStock(choice === 'yes')}
                   options={[{ value: 'yes', label: t('op.settings.pos.yes') }, { value: 'no', label: t('op.settings.pos.no') }]}
                 />
               </label>
               <label>{t('op.settings.pos.allowNegative')}
                 <Select
-                  value={allowNegativeStock ? 'yes' : 'no'}
+                  value={draftAllowNegativeStock ? 'yes' : 'no'}
                   disabled={busy}
-                  onChange={(choice) => setAllowNegativeStock(choice === 'yes')}
+                  onChange={(choice) => setDraftAllowNegativeStock(choice === 'yes')}
                   options={[{ value: 'no', label: t('op.settings.pos.no') }, { value: 'yes', label: t('op.settings.pos.yes') }]}
                 />
               </label>
               <label>{t('op.settings.pos.reorderThreshold')}
-                <input inputMode="numeric" value={reorderThreshold} disabled={busy} onChange={(event) => setReorderThreshold(event.currentTarget.value)} />
+                <input inputMode="numeric" value={draftReorderThreshold} disabled={busy} onChange={(event) => setDraftReorderThreshold(event.currentTarget.value)} />
               </label>
-              {trackStock && canManageInventoryStock && (
+              {draftTrackStock && canManageInventoryStock && (
                 <label>{t('op.management.goods.initialStock')}
                   <input {...createForm.fieldProps('stock')} inputMode="numeric" placeholder="0" value={initialStock} disabled={busy} onChange={(event) => setInitialStock(event.currentTarget.value)} />{createForm.note('stock')}
                 </label>
               )}
               <label className="mgmt-check mgmt-form-wide">
-                <input type="checkbox" checked={availableInShell} disabled={busy} onChange={(event) => setAvailableInShell(event.currentTarget.checked)} />
+                <input type="checkbox" checked={draftAvailableInShell} disabled={busy} onChange={(event) => setDraftAvailableInShell(event.currentTarget.checked)} />
                 {t('op.settings.pos.availableInShell')}
               </label>
             </div>

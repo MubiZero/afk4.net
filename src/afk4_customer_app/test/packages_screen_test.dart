@@ -104,6 +104,18 @@ void main() {
     expect(find.textContaining('08:00'), findsNWidgets(3));
   });
 
+  testWidgets('возвращённый пакет подписан «Возвращён», а не «Время потрачено»', (tester) async {
+    final mine = _mine()
+      ..['refunded'] = true
+      ..['remainingIncludedSeconds'] = 0
+      ..['remainingBonusSeconds'] = 0;
+    await tester.pumpWidget(harness(clientWith(_serve(mine: jsonEncode([mine])))));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Возвращён'), findsOneWidget);
+    expect(find.text('Время потрачено'), findsNothing);
+  });
+
   // Бонуса нет — строки о нём быть не должно: «+0 в подарок» выглядит как насмешка.
   testWidgets('пакет без бонуса о нём молчит', (tester) async {
     await tester.pumpWidget(harness(clientWith(_serve(offers: _offersJson()))));

@@ -22,7 +22,12 @@ beforeEach(() => {
   }) as typeof fetch;
 });
 
-afterEach(() => { cleanup(); globalThis.fetch = originalFetch; });
+afterEach(async () => {
+  // Дать доехать перечитыванию после действия: иначе оно уходит в fetch следующего файла.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  cleanup();
+  globalThis.fetch = originalFetch;
+});
 
 function backendWith(permissions: string[]) {
   return {

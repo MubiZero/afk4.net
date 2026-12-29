@@ -4,7 +4,7 @@ import { useI18n } from '@afk4/i18n';
 import { Boxes, Check, RotateCcw, Search } from 'lucide-react';
 import { useDeferredFlag, Alert, Button, useLoadable, useToast } from '@afk4/ui/react';
 import { useAdoptLoaded } from '../useAdoptLoaded';
-import { useStockDraft } from './stockDrafts';
+import { useAfterPosting, useStockDraft } from './stockDrafts';
 import { EmptyState, LoadFailureState, Money } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
@@ -31,7 +31,7 @@ type TrackedProduct = PosProductDto & { barcodes: string[] };
 const NO_PRODUCTS: TrackedProduct[] = [];
 const NO_LINES: CountLine[] = [];
 
-type PostState = { kind: 'idle' } | { kind: 'posting' } | { kind: 'done'; count: number } | { kind: 'error'; detail: string };
+type PostState = { kind: 'idle' } | { kind: 'posting' } | { kind: 'done'; count: number } | { kind: 'error'; detail: string; stale: boolean };
 
 export function InventoryWorkspace({
   backend,
@@ -83,6 +83,11 @@ export function InventoryWorkspace({
   });
 
   const trackedCatalog = useMemo(() => catalog.filter((p) => p.trackStock), [catalog]);
+
+  useAfterPosting(post.kind === 'posting', post.kind === 'done' || (post.kind === 'error' && post.stale), useCallback(() => {
+    setReloadNonce((n) => n + 1); // свежие учётные остатки
+    onStockChanged?.(); // и метрики в шапке раздела
+  }, [onStockChanged]));
 
   const onScan = useCallback((code: string) => {
     const found = matchByBarcode(trackedCatalog, code);
@@ -151,18 +156,11 @@ export function InventoryWorkspace({
       setPost({ kind: 'done', count: posted });
       setLines(resetCounts); // пересчёт проведён, черновик пуст
       toast.info(t('op.stock.inventory.posted', { count: posted })); // переживёт сброс post-состояния при рефетче
-      setReloadNonce((n) => n + 1); // свежие учётные остатки + сброс пересчёта
-      onStockChanged?.(); // обновить метрики в шапке раздела
     } catch (error) {
       const stockChanged = error instanceof PlatformApiError && error.code === InventoryErrorCodeNames.StockChanged;
       const partial = posted > 0 ? t('op.stock.partial', { posted, total: adjustments.length }) : null;
       const reason = stockChanged || partial === null ? projectOperatorError(error, t).detail : null;
-      setPost({ kind: 'error', detail: [partial, reason].filter(Boolean).join(' ') });
-      // Остаток изменился (продажа в баре): берём свежий, такие строки просим пересчитать.
-      if (stockChanged) {
-        setReloadNonce((n) => n + 1);
-        onStockChanged?.();
-      }
+      setPost({ kind: 'error', detail: [partial, reason].filter(Boolean).join(' '), stale: stockChanged || posted > 0 });
     }
   };
 

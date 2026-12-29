@@ -714,6 +714,43 @@ label.ui-field,
 
 .ui-dropdown-list:focus-visible { outline: none; }
 
+/* Длинный список: поле поиска сверху стоит на месте, крутятся только пункты под ним. */
+.ui-dropdown-list--search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow: hidden;
+}
+
+.ui-dropdown .ui-dropdown-list--search input.ui-dropdown-search {
+  flex: none;
+  width: 100%;
+  height: var(--control-sm);
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-base);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.ui-dropdown-options {
+  position: relative;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.ui-dropdown-empty {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+}
+
 .ui-dropdown-option {
   display: flex;
   align-items: center;

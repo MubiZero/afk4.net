@@ -210,4 +210,18 @@ describe('PackagesTab', () => {
     const retireCalls = updatePackageDefinition.mock.calls as unknown as Array<[string, string, Record<string, unknown>]>;
     expect('hours' in retireCalls[0][2]).toBe(false);
   });
+
+  it('cancelled «+ Пакет» leaves the selected package form untouched', async () => {
+    wrap(<PackagesTab packageOptions={packageOptions} currencyCode="TJS" backend={backend as never} canManagePackages onReload={onReload} onFeedback={onFeedback} />);
+    fireEvent.click(screen.getByText('Ночной пакет'));
+    fireEvent.click(screen.getByRole('button', { name: '+ Пакет' }));
+    const dialog = screen.getByRole('dialog');
+    const [name, price] = within(dialog).getAllByRole('textbox');
+    fireEvent.change(name!, { target: { value: 'Дневной' } });
+    fireEvent.change(price!, { target: { value: '5' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => expect(updatePackageDefinition).toHaveBeenCalled());
+    expect(updatePackageDefinition.mock.calls[0]).toMatchObject(['b1', packageDefinitionId, { name: 'Ночной пакет', price: { minorUnits: 25000 }, includedSeconds: 18000 }]);
+  });
 });

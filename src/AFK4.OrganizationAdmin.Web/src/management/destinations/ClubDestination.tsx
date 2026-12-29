@@ -6,7 +6,6 @@ import { useI18n } from '@afk4/i18n';
 import { ManagementScreen, type SaveState } from '../ManagementScreen';
 import { ClubProfileFields, ClubProfileSkeleton, type ClubBrandForm, type ClubProfileForm } from '../../settings/club/ClubProfileFields';
 import { ClubPlayerPreview } from '../../settings/club/ClubPlayerPreview';
-import { normalizeWorkingHours } from '../../settings/club/workingHours';
 import { mapProfileToForm, buildUpdateBranchProfileRequest } from '../../settings/club/branchProfileRequest';
 import { projectOperatorError, } from '../../apiErrors';
 import {
@@ -21,7 +20,7 @@ import type { DestinationProps } from './types';
 const emptyForm: ClubProfileForm = {
   name: 'AFK4', city: 'Dushanbe', description: '', address: '', phone: '', telegram: '', website: '', instagram: '',
   logoUrl: null, logoMediaId: null, coverImageUrl: null, coverMediaId: null, photos: [], latitude: '', longitude: '',
-  timeZone: 'Asia/Dushanbe', locale: 'ru', workingHours: normalizeWorkingHours(null)
+  timeZone: 'Asia/Dushanbe', locale: 'ru', workingHours: []
 };
 
 const emptyBrand: ClubBrandForm = { logoUrl: null, accentColor: null };

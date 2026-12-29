@@ -24,6 +24,16 @@ export function defaultWorkingHours(): BranchWorkingHoursDay[] {
   }));
 }
 
+// «Круглосуточно» — все семь дней 00:00–23:59: так его читают и сервер (до полуночи, соседние дни
+// склеиваются), и приложение игрока.
+export function allDayWorkingHours(): BranchWorkingHoursDay[] {
+  return defaultWorkingHours().map((day) => ({ ...day, openTime: '00:00', closeTime: '23:59' }));
+}
+
+export function isAllDay(days: BranchWorkingHoursDay[]): boolean {
+  return days.length === 7 && days.every((day) => !day.isClosed && day.openTime === '00:00' && day.closeTime === '23:59');
+}
+
 // Всегда нормализует к 7 дням 1..7: провайдер (сервер/state) мог прислать частичный/пустой набор.
 export function normalizeWorkingHours(raw: unknown): BranchWorkingHoursDay[] {
   const byDay = new Map<number, BranchWorkingHoursDay>();

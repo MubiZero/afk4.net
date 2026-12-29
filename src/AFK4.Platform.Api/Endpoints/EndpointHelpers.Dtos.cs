@@ -120,7 +120,7 @@ internal static partial class EndpointHelpers
             branch.Longitude,
             branch.PreferredTimeZone,
             branch.PreferredLocale,
-            AFK4.Platform.Api.Branches.BranchWorkingHours.Deserialize(branch.WorkingHoursJson),
+            AFK4.Platform.Api.Branches.BranchWorkingHours.Filled(branch.WorkingHoursJson),
             branch.CreatedAtUtc);
     }
 

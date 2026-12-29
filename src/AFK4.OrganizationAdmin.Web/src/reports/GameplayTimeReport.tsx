@@ -79,7 +79,7 @@ export function GameplayTimeReport({ backend }: { backend: OperatorBackendContex
       }
       failure={error}
       onRetry={reload}
-      controls={<ReportRangeControls range={range} onChange={setRange} onRefresh={reload} onExport={() => void exportCsv()} refreshing={refreshing} />}
+      controls={<ReportRangeControls range={range} onChange={setRange} onRefresh={reload} onExport={exportCsv} refreshing={refreshing} />}
     >
       {data ? (
         <ReportBody refreshing={refreshing}>

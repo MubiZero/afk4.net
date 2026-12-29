@@ -5613,5 +5613,15 @@
   "op.cash.done.printed": "Чек отправлен на печать",
   "op.cash.done.exported": "Чек сохранён в файл",
   "op.cash.done.approved": "Заявка одобрена",
-  "op.cash.done.rejected": "Заявка отклонена"
+  "op.cash.done.rejected": "Заявка отклонена",
+  "customer.packages.refunded": "Возвращён",
+  "op.club.hours.mode": "Когда открыт",
+  "op.club.hours.unspecified": "Не указаны",
+  "op.club.hours.allDay": "Круглосуточно",
+  "op.club.hours.byDay": "По дням недели",
+  "op.club.hours.unspecifiedHint": "Приложение не показывает часы и принимает брони на любое время.",
+  "common.search": "Поиск",
+  "common.nothingFound": "Ничего не найдено",
+  "op.players.packages.refunded": "возвращён",
+  "op.players.packages.refundedOn": "возвращён {date}"
 }

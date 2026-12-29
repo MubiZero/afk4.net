@@ -251,7 +251,10 @@ internal static class BranchProfileLayoutEndpoints
             branch.Longitude = request.Longitude;
             branch.PreferredTimeZone = request.TimeZone.Trim();
             branch.PreferredLocale = request.Locale.Trim();
-            branch.WorkingHoursJson = AFK4.Platform.Api.Branches.BranchWorkingHours.Serialize(request.WorkingHours);
+            // Пустой список — «часы не указаны»: приложение их не показывает и брони по ним не отклоняет.
+            branch.WorkingHoursJson = request.WorkingHours.Count == 0
+                ? null
+                : AFK4.Platform.Api.Branches.BranchWorkingHours.Serialize(request.WorkingHours);
             await dbContext.SaveChangesAsync(cancellationToken);
 
             var response = ToBranchProfileDto(branch);

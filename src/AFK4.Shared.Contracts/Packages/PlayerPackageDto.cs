@@ -17,4 +17,6 @@ public sealed record PlayerPackageDto(
     int? AppliesFromMinuteOfDay = null,
     int? AppliesToMinuteOfDay = null,
     // Действует ли пакет в эту минуту. Пусто: не спрашивали.
-    bool? AppliesNow = null);
+    bool? AppliesNow = null,
+    // Пакет вернули: деньги отданы, часы погашены. Срок такого пакета — момент возврата.
+    bool Refunded = false);

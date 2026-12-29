@@ -118,6 +118,7 @@ export interface PlayerPackageView {
   totalRemainingMinutes: number;
   expiryLabel: string | null; // локализованная дата срока; null = бессрочно
   isExpired: boolean;
+  isRefunded: boolean; // возвращён: срок такого пакета — день возврата
   hoursLabel: string | null; // «22:00–08:00»; null = круглые сутки
   outsideNow: boolean; // часы есть, и сейчас не они
 }
@@ -142,6 +143,7 @@ export function projectPlayerPackage(pkg: PlayerPackageDto, t: TFunc, locale: st
     totalRemainingMinutes: includedMinutes + bonusMinutes,
     expiryLabel: validExpiry ? formatDateParts(expiresAt!, locale, { day: '2-digit', month: 'short', year: 'numeric' }) : null,
     isExpired: validExpiry ? expiresAt!.getTime() < Date.now() : false,
+    isRefunded: pkg.refunded === true,
     hoursLabel: packageHoursLabel(pkg),
     outsideNow: pkg.appliesNow === false
   };

@@ -39,6 +39,8 @@ public sealed class MoneyIntegrityPostgresTests
         Assert.True(full.Succeeded, full.Error);
 
         await using var verify = database.CreateDbContext();
+        // В карточке клиента такой пакет «возвращён», а не «истёк».
+        Assert.Contains(package, await LedgerBalanceProjector.GetRefundedPackageIdsAsync(verify, [package], CancellationToken.None));
         var remaining = await LedgerBalanceProjector.GetPackageRemainingSecondsAsync(verify, package, CancellationToken.None);
         Assert.Equal(new PackageRemainingSeconds(0, 0), remaining);
         Assert.True((await verify.PlayerPackages.SingleAsync()).ExpiresAtUtc <= database.Now);

@@ -193,3 +193,35 @@ describe('InventoryWorkspace: отказ загрузки', () => {
     expect(await screen.findByText('Cola 0.5')).toBeInTheDocument();
   });
 });
+
+describe('InventoryWorkspace: уход во время проведения', () => {
+  it('вернувшийся до конца проведения видит свежий каталог', async () => {
+    let finish: (value: { stockMovementId: string }) => void = () => {};
+    createStockMovement.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const first = view();
+    await screen.findByText('Cola 0.5');
+    fireEvent.change(factInput('Cola 0.5'), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Провести инвентаризацию' }));
+    await waitFor(() => expect(createStockMovement).toHaveBeenCalled());
+    first.unmount();
+
+    view();
+    await screen.findByText('Cola 0.5');
+    const before = getCatalog.mock.calls.length;
+    await act(async () => { finish({ stockMovementId: 'm1' }); });
+    await waitFor(() => expect(getCatalog.mock.calls.length).toBeGreaterThan(before));
+  });
+
+  it('отказ без связи не перечитывает каталог: причина остаётся на экране', async () => {
+    createStockMovement.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
+    view();
+    await screen.findByText('Cola 0.5');
+    fireEvent.change(factInput('Cola 0.5'), { target: { value: '10' } });
+    const before = getCatalog.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Провести инвентаризацию' }));
+    await screen.findByRole('alert');
+    await act(async () => {});
+    expect(getCatalog.mock.calls.length).toBe(before);
+    expect(factInput('Cola 0.5').value).toBe('10');
+  });
+});

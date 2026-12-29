@@ -5613,5 +5613,15 @@
   "op.cash.done.printed": "Receipt sent to the printer",
   "op.cash.done.exported": "Receipt saved to a file",
   "op.cash.done.approved": "Request approved",
-  "op.cash.done.rejected": "Request rejected"
+  "op.cash.done.rejected": "Request rejected",
+  "customer.packages.refunded": "Refunded",
+  "op.club.hours.mode": "When open",
+  "op.club.hours.unspecified": "Not specified",
+  "op.club.hours.allDay": "Open 24 hours",
+  "op.club.hours.byDay": "By day of week",
+  "op.club.hours.unspecifiedHint": "The app shows no hours and accepts bookings for any time.",
+  "common.search": "Search",
+  "common.nothingFound": "Nothing found",
+  "op.players.packages.refunded": "refunded",
+  "op.players.packages.refundedOn": "refunded {date}"
 }

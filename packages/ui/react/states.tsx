@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Alert } from './Alert';
 import { Button } from './Button';
@@ -27,6 +27,8 @@ function nextHint(next: EmptyNext): string | undefined {
   return next.kind === 'denied' || next.kind === 'elsewhere' || next.kind === 'calm' ? next.hint : undefined;
 }
 
+const endsSentence = (line: ReactNode) => typeof line !== 'string' || /[.!?…:]$/.test(line.trim());
+
 // Пустой набор — это реальность, а не ошибка. `inline` — одна строка в классе вызывающего, для
 // панелей, где под пустоту места на одну фразу; решение о следующем шаге то же самое.
 export function EmptyState({ icon, title, description, next, inline = false, className }: {
@@ -42,8 +44,12 @@ export function EmptyState({ icon, title, description, next, inline = false, cla
   if (inline) {
     return (
       <p className={className}>
-        {[title, description, hint].filter(Boolean).map((line, index) => (
-          <span key={index}>{index > 0 ? ' ' : null}{line}</span>
+        {/* Строки идут подряд в одном абзаце: заголовок без точки слипался со следующим предложением. */}
+        {[title, description, hint].filter(Boolean).map((line, index, lines) => (
+          <Fragment key={index}>
+            {index > 0 ? (endsSentence(lines[index - 1]) ? ' ' : '. ') : null}
+            <span>{line}</span>
+          </Fragment>
         ))}
         {action ? (
           <>

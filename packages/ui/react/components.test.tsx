@@ -259,3 +259,10 @@ describe('PhoneField', () => {
     expect(input).toHaveAccessibleDescription('Номер неполный');
   });
 });
+
+describe('EmptyState в строку', () => {
+  it('не слепляет заголовок без точки со следующим предложением', () => {
+    const { container } = render(<EmptyState inline title="Все уже здесь" next={{ kind: 'calm', hint: 'Добавьте нового кнопкой.' }} />);
+    expect(container.textContent).toBe('Все уже здесь. Добавьте нового кнопкой.');
+  });
+});
