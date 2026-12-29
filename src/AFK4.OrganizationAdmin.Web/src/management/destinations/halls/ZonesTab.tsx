@@ -119,7 +119,7 @@ export function ZonesTab({
 
   const openCreateZone = () => {
     zoneForm.reset();
-    setZoneName(t('op.settings.prefill.zoneName'));
+    setZoneName('');
     setZoneSortOrder(String((zones.length + 1) * 10));
     setZoneHardware('');
     setZoneModal({ mode: 'create-zone' });
@@ -161,7 +161,7 @@ export function ZonesTab({
       // Пустая строка — это «железо не указано», а не пустая строка в витрине клуба.
       const hardware = zoneHardware.trim() === '' ? null : zoneHardware.trim();
       if (!zoneForm.check({
-        name: !name && t('op.form.required'),
+        name: !name && t('op.form.nameRequired'),
         order: !Number.isInteger(sortOrder) && t('op.form.wholeNumber')
       })) {
         onFeedback(emptyFeedback);
@@ -185,7 +185,7 @@ export function ZonesTab({
       setSelectedZoneId(zone.zoneId || (zoneModal.mode === 'edit-zone' ? zoneModal.zoneId : ''));
       setZoneModal(null);
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: zoneModal.mode === 'edit-zone' ? t('op.result.zoneSaved') : t('op.result.zoneCreated', { name }) });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -212,7 +212,7 @@ export function ZonesTab({
       const name = seatName.trim();
       const sortOrder = Number(seatSortOrder);
       if (!seatForm.check({
-        name: !name && t('op.form.required'),
+        name: !name && t('op.form.nameRequired'),
         order: !Number.isInteger(sortOrder) && t('op.form.wholeNumber')
       })) {
         onFeedback(emptyFeedback);
@@ -237,7 +237,7 @@ export function ZonesTab({
       }
       setSeatModal(null);
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: seatModal.mode === 'edit-seat' ? t('op.result.seatSaved') : t('op.result.seatCreated', { name }) });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -263,7 +263,7 @@ export function ZonesTab({
         await apiClients.settings.deleteSeat(nextBackend.branchId, criticalAction.seatId, nextBackend.session.organizationId);
       }
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: criticalAction.kind === 'delete-zone' ? t('op.result.zoneDeleted') : t('op.result.seatDeleted') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -437,7 +437,7 @@ export function ZonesTab({
           <form className="mgmt-form" {...zoneForm.formProps} onSubmit={(event) => { event.preventDefault(); void submitZone(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.layout.zoneName')}
-                <input {...zoneForm.fieldProps('name')} value={zoneName} maxLength={NameLimits.ZoneNameMax} onChange={(event) => setZoneName(event.currentTarget.value)} autoFocus />{zoneForm.note('name')}
+                <input {...zoneForm.fieldProps('name')} value={zoneName} placeholder={t('op.settings.placeholder.zoneName')} maxLength={NameLimits.ZoneNameMax} onChange={(event) => setZoneName(event.currentTarget.value)} autoFocus />{zoneForm.note('name')}
               </label>
               <label>{t('op.settings.layout.zoneOrder')}
                 <input {...zoneForm.fieldProps('order')} inputMode="numeric" value={zoneSortOrder} onChange={(event) => setZoneSortOrder(event.currentTarget.value)} />{zoneForm.note('order')}

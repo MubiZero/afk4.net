@@ -301,7 +301,7 @@ internal static class PackageEndpoints
                     dbContext,
                     package.PlayerPackageId,
                     cancellationToken);
-                response.Add(package.ToDto(remaining));
+                response.Add(package.ToDto(remaining, hours: null));
             }
 
             return Results.Ok(await PackageHours.DescribeAsync(

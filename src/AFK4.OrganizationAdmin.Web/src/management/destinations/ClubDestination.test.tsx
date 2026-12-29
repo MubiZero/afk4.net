@@ -123,6 +123,7 @@ describe('ClubDestination', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
     await waitFor(() => expect(screen.getByDisplayValue('AFK4 Сомони')).toBeInTheDocument());
+    expect(await screen.findByText('Сохранено')).toBeInTheDocument();
     expect(updateBranding).not.toHaveBeenCalled();
   });
 

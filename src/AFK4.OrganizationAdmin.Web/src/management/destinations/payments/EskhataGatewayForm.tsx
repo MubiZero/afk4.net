@@ -75,7 +75,7 @@ export function EskhataGatewayForm({ backend }: Props) {
       setHashKeySet(config.hashKeySet);
       setStatus(config.status);
       setHashKey('');
-      setFeedback({ label: t('op.eskhata.feedbackLabel'), state: 'confirmed' });
+      setFeedback({ label: t('op.eskhata.feedbackLabel'), state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       setFeedback({ label: t('op.eskhata.feedbackLabel'), state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {

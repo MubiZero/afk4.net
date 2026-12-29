@@ -4,13 +4,14 @@ import { useI18n } from '@afk4/i18n';
 import { Boxes, Check, RotateCcw, Search } from 'lucide-react';
 import { useDeferredFlag, Alert, Button, useLoadable, useToast } from '@afk4/ui/react';
 import { useAdoptLoaded } from '../useAdoptLoaded';
-import { EmptyState, Money } from '../operatorPrimitives';
+import { useStockDraft } from './stockDrafts';
+import { EmptyState, LoadFailureState, Money } from '../operatorPrimitives';
 import { StockSkeleton } from './StockSkeleton';
 import { StockHero } from './StockHero';
 import { ScanSearchBar } from './ScanSearchBar';
 import { signedCount } from './stockModel';
 import { createAuthenticatedOperatorClients, requireBackend } from '../operatorHelpers';
-import { projectOperatorError } from '../apiErrors';
+import { projectOperatorError, type OperatorErrorProjection } from '../apiErrors';
 import { PlatformApiError } from '../platformApi';
 import { InventoryErrorCodeNames } from '@afk4/contracts';
 import { retryKeys } from '../unsettledKeys';
@@ -28,6 +29,7 @@ import {
 
 type TrackedProduct = PosProductDto & { barcodes: string[] };
 const NO_PRODUCTS: TrackedProduct[] = [];
+const NO_LINES: CountLine[] = [];
 
 type PostState = { kind: 'idle' } | { kind: 'posting' } | { kind: 'done'; count: number } | { kind: 'error'; detail: string };
 
@@ -56,19 +58,20 @@ export function InventoryWorkspace({
     [backend?.config, backend?.session, canManage]
   );
 
-  const [lines, setLines] = useState<CountLine[]>([]);
+  const draftKey = `inventory:${session?.staffUserId ?? ''}:${backend?.branchId ?? ''}`;
+  const [lines, setLines] = useStockDraft<CountLine[]>(`${draftKey}:lines`, NO_LINES);
   const [search, setSearch] = useState('');
-  const [post, setPost] = useState<PostState>({ kind: 'idle' });
+  const [post, setPost] = useStockDraft<PostState>(`${draftKey}:post`, { kind: 'idle' });
   const [reloadNonce, setReloadNonce] = useState(0);
   const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
 
   const enabled = canManage && clients !== null && backend !== null;
   // Пересчёт — черновик поверх каталога: свежий каталог (после списания на других вкладках, продажи в
   // баре) обновляет учётные остатки, а введённое не стирает.
-  const loaded = useLoadable<TrackedProduct[], string>(
+  const loaded = useLoadable<TrackedProduct[], OperatorErrorProjection>(
     async () => (await clients!.pos.getCatalog(backend!.branchId)).map((p) => ({ ...p, barcodes: p.barcodes ?? [] })),
     [clients, backend?.branchId],
-    { enabled, quietDeps: [reloadNonce, refreshNonce], projectError: (error) => projectOperatorError(error, t).detail }
+    { enabled, quietDeps: [reloadNonce, refreshNonce], projectError: (error) => projectOperatorError(error, t) }
   );
   const loading = enabled && loaded.status === 'loading';
   const loadError = loaded.status === 'error' ? loaded.error : null;
@@ -76,7 +79,7 @@ export function InventoryWorkspace({
   useAdoptLoaded(loaded.status === 'ready' ? loaded.data : null, (projected) => {
     setLines((current) => refreshCounts(current, projected));
     // Отказ проведения остаётся на виду: каталог перечитан именно из-за него.
-    setPost((current) => (current.kind === 'error' ? current : { kind: 'idle' }));
+    setPost((current) => (current.kind === 'error' || current.kind === 'posting' ? current : { kind: 'idle' }));
   });
 
   const trackedCatalog = useMemo(() => catalog.filter((p) => p.trackStock), [catalog]);
@@ -104,7 +107,7 @@ export function InventoryWorkspace({
       : <div className="stock-layout" />;
   }
   if (loadError) {
-    return <div className="stock-layout"><section className="stock-inventory"><Alert spaced>{loadError}</Alert></section></div>;
+    return <div className="stock-layout"><section className="stock-inventory"><LoadFailureState title={t('op.management.state.errorTitle')} failure={loadError} onRetry={loaded.retry} /></section></div>;
   }
 
   const totals = inventoryTotals(lines);
@@ -146,7 +149,7 @@ export function InventoryWorkspace({
         posted += 1;
       }
       setPost({ kind: 'done', count: posted });
-      setLines((cur) => resetCounts(cur));
+      setLines(resetCounts); // пересчёт проведён, черновик пуст
       toast.info(t('op.stock.inventory.posted', { count: posted })); // переживёт сброс post-состояния при рефетче
       setReloadNonce((n) => n + 1); // свежие учётные остатки + сброс пересчёта
       onStockChanged?.(); // обновить метрики в шапке раздела

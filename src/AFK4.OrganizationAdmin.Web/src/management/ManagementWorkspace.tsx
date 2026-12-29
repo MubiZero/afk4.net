@@ -15,12 +15,14 @@ import type {
 } from '../operatorApiClients';
 import type { Feedback, OperatorBackendContext } from '../operatorTypes';
 import type { ResourceState } from './destinations/types';
-import { CriticalActionConfirmation, EmptyState } from '../operatorPrimitives';
+import { EmptyState } from '../operatorPrimitives';
+import { UnsavedChangesDialog } from '../UnsavedChangesDialog';
 import { allowedManagementDestinations, managementGroups, type ManagementDestinationId } from './managementNav';
 import { SectionNav } from './SectionNav';
 import { useUnsavedGuard } from './useUnsavedGuard';
+import { setUnsavedChanges } from '../unsavedChanges';
 import { ClubDestination } from './destinations/ClubDestination';
-import { takeDestination, useDestinationIntent } from '../navigationIntent';
+import { peekDestination, useDestinationIntent } from '../navigationIntent';
 import { BookingIntakeDestination } from './destinations/booking/BookingIntakeDestination';
 import { ProtectionDestination } from './destinations/protection/ProtectionDestination';
 import { GoodsDestination } from './destinations/GoodsDestination';
@@ -57,10 +59,14 @@ export function ManagementWorkspace({
   const { t } = useI18n();
   const destinations = useMemo(() => allowedManagementDestinations(session), [session]);
   const [active, setActive] = useState<ManagementDestinationId | null>(() => {
-    const requested = takeDestination('management');
+    const requested = peekDestination('management');
     return destinations.find((item) => item.id === requested)?.id ?? destinations[0]?.id ?? null;
   });
   const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    setUnsavedChanges(dirty);
+    return () => setUnsavedChanges(false);
+  }, [dirty]);
 
   const navigate = useCallback((target: ManagementDestinationId) => {
     setActive(target);
@@ -283,19 +289,9 @@ export function ManagementWorkspace({
       />
 
       <div className="management-active-pane">
-        {guard.pendingTarget !== null ? (
-          <CriticalActionConfirmation
-            title={t('op.management.unsaved.title')}
-            detail={t('op.management.unsaved.body')}
-            impact=""
-            confirmLabel={t('op.management.unsaved.confirm')}
-            cancelLabel={t('common.stay')}
-            tone="warning"
-            onConfirm={guard.confirm}
-            onCancel={guard.cancel}
-          />
-        ) : (
-          renderActiveDestination()
+        {renderActiveDestination()}
+        {guard.pendingTarget !== null && (
+          <UnsavedChangesDialog onLeave={guard.confirm} onStay={guard.cancel} />
         )}
       </div>
     </div>

@@ -828,7 +828,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         throw new Error(t('op.players.error.actionNotConnected'));
       }
 
-      setFeedback({ label, state: 'confirmed', done: doneMessage(id) });
+      setFeedback({ label, state: 'confirmed', result: doneMessage(id) });
       return true;
     } catch (error) {
       setFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
@@ -898,7 +898,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
         note: t('op.players.note.createdFromCard')
       });
       setBookingDraft(null);
-      setFeedback({ label, state: 'confirmed', done: t('op.players.done.booked') });
+      setFeedback({ label, state: 'confirmed', result: t('op.players.done.booked') });
       // Обновляем кросс-контекст профиля, чтобы новая бронь сразу появилась полосой «ближайшая бронь».
       bumpLedger();
     } catch (error) {
@@ -1064,7 +1064,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
           onClose={() => setSessionModalOpen(false)}
           onStarted={(seatName) => {
             setSessionModalOpen(false);
-            setFeedback({ label: t('op.players.session.start'), state: 'confirmed', done: `${t('op.booking.done.started')}: ${seatName}` });
+            setFeedback({ label: t('op.players.session.start'), state: 'confirmed', result: `${t('op.booking.done.started')}: ${seatName}` });
             bumpLedger();
           }}
         />
@@ -1077,7 +1077,7 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient }: {
           onClose={() => setPackageModalOpen(false)}
           onPurchased={() => {
             setPackageModalOpen(false);
-            setFeedback({ label: t('op.players.packages.sellBtn'), state: 'confirmed', done: t('op.players.done.packageSold') });
+            setFeedback({ label: t('op.players.packages.sellBtn'), state: 'confirmed', result: t('op.players.done.packageSold') });
             bumpLedger();
           }}
         />

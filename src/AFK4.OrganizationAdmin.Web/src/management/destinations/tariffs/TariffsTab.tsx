@@ -90,7 +90,7 @@ export function TariffsTab({
   const editForm = useFormErrors<'name' | 'price' | 'minimum' | 'rounding' | 'schedule'>(selectedTariffVersionId);
   const [retireAction, setRetireAction] = useState<RetireTariffAction | null>(null);
   const [name, setName] = useState('');
-  const [pricePerHour, setPricePerHour] = useState('90.00');
+  const [pricePerHour, setPricePerHour] = useState('');
   const [minimumMinutes, setMinimumMinutes] = useState('15');
   const [roundingMinutes, setRoundingMinutes] = useState('5');
   const [effectiveFromUtc, setEffectiveFromUtc] = useState(() => new Date().toISOString());
@@ -128,8 +128,8 @@ export function TariffsTab({
   }, [selectedTariffVersionId]);
 
   const openCreate = () => {
-    setName(t('op.settings.prefill.tariffName'));
-    setPricePerHour('90.00');
+    setName('');
+    setPricePerHour('');
     setMinimumMinutes('15');
     setRoundingMinutes('5');
     setSchedule(ALL_HOURS);
@@ -153,8 +153,8 @@ export function TariffsTab({
       const roundingIncrementMinutes = Number(roundingMinutes);
       const schedulePayload = toSchedulePayload(schedule);
       if (!createForm.check({
-        name: !trimmedName && t('op.form.required'),
-        price: (pricePerHourMinorUnits === null || pricePerHourMinorUnits <= 0) && t('op.form.money'),
+        name: !trimmedName && t('op.form.nameRequired'),
+        price: (pricePerHourMinorUnits === null || pricePerHourMinorUnits <= 0) && t('op.form.pricePositive'),
         minimum: (!Number.isInteger(minimumBillableMinutes) || minimumBillableMinutes <= 0) && t('op.form.positiveInt'),
         rounding: (!Number.isInteger(roundingIncrementMinutes) || roundingIncrementMinutes <= 0) && t('op.form.positiveInt'),
         schedule: !schedulePayload && t('op.settings.tariffs.error.schedule')
@@ -189,7 +189,7 @@ export function TariffsTab({
       }
       setCreateOpen(false);
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.tariffCreated', { name: trimmedName }) });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -215,8 +215,8 @@ export function TariffsTab({
       const roundingIncrementMinutes = Number(roundingMinutes);
       const schedulePayload = toSchedulePayload(schedule);
       if (!editForm.check({
-        name: !trimmedName && t('op.form.required'),
-        price: (pricePerHourMinorUnits === null || pricePerHourMinorUnits <= 0) && t('op.form.money'),
+        name: !trimmedName && t('op.form.nameRequired'),
+        price: (pricePerHourMinorUnits === null || pricePerHourMinorUnits <= 0) && t('op.form.pricePositive'),
         minimum: (!Number.isInteger(minimumBillableMinutes) || minimumBillableMinutes <= 0) && t('op.form.positiveInt'),
         rounding: (!Number.isInteger(roundingIncrementMinutes) || roundingIncrementMinutes <= 0) && t('op.form.positiveInt'),
         schedule: !schedulePayload && t('op.settings.tariffs.error.schedule')
@@ -246,7 +246,7 @@ export function TariffsTab({
         isActive: true
       });
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.tariffSaved') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -286,7 +286,7 @@ export function TariffsTab({
       });
       setSelectedTariffVersionId((current) => (current === tariffVersionId ? null : current));
       await onReload(nextBackend);
-      onFeedback({ label, state: 'confirmed' });
+      onFeedback({ label, state: 'confirmed', result: t('op.result.tariffRetired') });
     } catch (error) {
       onFeedback({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -458,10 +458,10 @@ export function TariffsTab({
           <form className="mgmt-form" {...createForm.formProps} onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.tariffs.name')}
-                <input {...createForm.fieldProps('name')} value={name} maxLength={NameLimits.NameMax} onChange={(event) => setName(event.currentTarget.value)} autoFocus />{createForm.note('name')}
+                <input {...createForm.fieldProps('name')} value={name} placeholder={t('op.settings.placeholder.tariffName')} maxLength={NameLimits.NameMax} onChange={(event) => setName(event.currentTarget.value)} autoFocus />{createForm.note('name')}
               </label>
               <label>{t('op.settings.tariffs.pricePerHour')}
-                <input {...createForm.fieldProps('price')} inputMode="decimal" value={pricePerHour} onChange={(event) => setPricePerHour(event.currentTarget.value)} />{createForm.note('price')}
+                <input {...createForm.fieldProps('price')} inputMode="decimal" value={pricePerHour} placeholder={t('op.settings.placeholder.tariffPrice')} onChange={(event) => setPricePerHour(event.currentTarget.value)} />{createForm.note('price')}
               </label>
               <label>{t('op.settings.tariffs.minMinutes')}
                 <input {...createForm.fieldProps('minimum')} inputMode="numeric" value={minimumMinutes} onChange={(event) => setMinimumMinutes(event.currentTarget.value)} />{createForm.note('minimum')}

@@ -51,7 +51,10 @@ import { useOperatorRealtime } from './useOperatorRealtime';
 import { usePlayersPreload } from './usePlayersPreload';
 import { useOperatorConnection } from './useOperatorConnection';
 import { usePostAuthShiftGate } from './usePostAuthShiftGate';
-import { setNavigationGuard, subscribeNavigation } from './navigationIntent';
+import { dropNavigationRequest, setNavigationGuard, subscribeNavigation } from './navigationIntent';
+import { hasUnsavedChanges } from './unsavedChanges';
+import { clearStockDrafts } from './stock/stockDrafts';
+import { UnsavedChangesDialog } from './UnsavedChangesDialog';
 import { allowedManagementDestinations } from './management/managementNav';
 import { allowedNetworkDestinations } from './network/networkNav';
 import { allowedReportsDestinations } from './reports/reportsNav';
@@ -202,6 +205,12 @@ function AppInner() {
   };
   const [accountPanelOpen, setAccountPanelOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // Уход с несохранённой формы ждёт ответа: что сделать, если человек согласен бросить правки.
+  const [pendingLeave, setPendingLeave] = useState<{ go: () => void } | null>(null);
+  const leave = useCallback((go: () => void) => {
+    if (hasUnsavedChanges()) setPendingLeave({ go });
+    else go();
+  }, []);
   // Человек, выбранный в палитре: раздел клиентов открывается сразу на его карточке, а не на
   // первом попавшемся. Строка поиска едет вместе с ним — иначе его не оказалось бы в списке.
   const [openClient, setOpenClient] = useState<{ playerAccountId: string; search: string } | null>(null);
@@ -377,11 +386,15 @@ function AppInner() {
   // Переход из пустого экрана, «Сегодня» или списка запуска: раздел переключаем здесь, подраздел
   // забирает сам экран (navigationIntent). Нет права на раздел: остаёмся, как при клике в рейле.
   useEffect(() => subscribeNavigation((intent) => {
-    if (isWorkspaceOpen(intent.workspace)) {
+    if (!isWorkspaceOpen(intent.workspace)) return;
+    const go = () => {
       setWorkspaceFeedback(null);
       setWorkspace(intent.workspace);
-    }
-  }), [isWorkspaceOpen]);
+    };
+    // Переход внутри того же раздела спрашивает сам раздел.
+    if (intent.workspace === workspace) go();
+    else leave(go);
+  }), [isWorkspaceOpen, workspace, leave]);
 
   const handleWorkspaceNavigation = async (
     workspaceId: WorkspaceId,
@@ -426,8 +439,13 @@ function AppInner() {
     }
     const allowedItem = section.items.find((item) => isWorkspaceOpen(item.id));
     const target = allowedItem ?? section.items[0];
-    void handleWorkspaceNavigation(target.id, t(target.labelKey), allowedItem != null);
+    leave(() => void handleWorkspaceNavigation(target.id, t(target.labelKey), allowedItem != null));
   };
+
+  const signOut = () => leave(() => {
+    clearStockDrafts();
+    handleSignOut();
+  });
 
   const handleOpenSeat = (seatId: string) => {
     setSelectedSeatId(seatId);
@@ -573,7 +591,7 @@ function AppInner() {
                 name: branchDirectory[branchId]?.name ?? ''
               }))}
               activeBranchId={activeBranchId}
-              onSelect={selectBranch}
+              onSelect={(branchId) => leave(() => selectBranch(branchId))}
             />
           ) : undefined}
         />
@@ -598,36 +616,44 @@ function AppInner() {
             visibleWorkspaceIds={supportVisibleWorkspaceIds}
             backend={backendContext}
             onNavigate={(id) => {
-              setWorkspace(id);
               setPaletteOpen(false);
+              if (id !== workspace) leave(() => setWorkspace(id));
             }}
             onOpenPerson={(person) => {
-              setOpenClient(person);
-              setWorkspace('players');
               setPaletteOpen(false);
+              leave(() => {
+                setOpenClient(person);
+                setWorkspace('players');
+              });
             }}
             onOpenSeat={(seatId) => {
-              handleOpenSeat(seatId);
               setPaletteOpen(false);
+              leave(() => handleOpenSeat(seatId));
             }}
             onOpenReservation={(target) => {
-              setOpenReservation(target);
-              setWorkspace('booking');
               setPaletteOpen(false);
+              leave(() => {
+                setOpenReservation(target);
+                setWorkspace('booking');
+              });
             }}
             onOpenReceipt={(target) => {
-              // Касса открывается на одном из двух — последнем выбранном, а не на том, что
-              // выбирали раньше.
-              setOpenOrder(null);
-              setOpenReceipt(target);
-              setWorkspace('cash');
               setPaletteOpen(false);
+              leave(() => {
+                // Касса открывается на одном из двух — последнем выбранном, а не на том, что
+                // выбирали раньше.
+                setOpenOrder(null);
+                setOpenReceipt(target);
+                setWorkspace('cash');
+              });
             }}
             onOpenOrder={(target) => {
-              setOpenReceipt(null);
-              setOpenOrder(target);
-              setWorkspace('cash');
               setPaletteOpen(false);
+              leave(() => {
+                setOpenReceipt(null);
+                setOpenOrder(target);
+                setWorkspace('cash');
+              });
             }}
             onClose={() => setPaletteOpen(false)}
           />
@@ -641,7 +667,7 @@ function AppInner() {
           shift={shellShift}
           onNavigateSection={handleSectionNavigation}
           onOpenAccount={activeSupportSession === null ? () => setAccountPanelOpen(true) : undefined}
-          onSignOut={handleSignOut}
+          onSignOut={signOut}
         />
 
         <div className="workspace-content">
@@ -657,7 +683,7 @@ function AppInner() {
                     aria-selected={workspace === item.id}
                     className={workspace === item.id ? 'active' : undefined}
                     title={tabLabel}
-                    onClick={() => setWorkspace(item.id)}
+                    onClick={() => { if (item.id !== workspace) leave(() => setWorkspace(item.id)); }}
                   >
                     {tabLabel}
                   </button>
@@ -713,6 +739,13 @@ function AppInner() {
               />
             </OfflineDeskProvider>
           </ContextPanel>
+        )}
+
+        {pendingLeave !== null && (
+          <UnsavedChangesDialog
+            onLeave={() => { setPendingLeave(null); pendingLeave.go(); }}
+            onStay={() => { setPendingLeave(null); dropNavigationRequest(); }}
+          />
         )}
 
         <ShellStatusBar

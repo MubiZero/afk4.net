@@ -114,7 +114,7 @@ export function ClubDestination({ backend, currencyCode, onDirtyChange }: Destin
       setBrandBaseline(nextBrand);
       setDirty(false);
       setSaved(true);
-      setFeedback({ label: t('op.settings.profile.feedbackLabel'), state: 'confirmed' });
+      setFeedback({ label: t('op.settings.profile.feedbackLabel'), state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       setFeedback({ label: t('op.settings.profile.feedbackLabel'), state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {

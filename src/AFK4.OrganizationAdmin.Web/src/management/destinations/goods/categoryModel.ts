@@ -12,8 +12,8 @@ export interface CategoryOption {
  *
  * Главный источник — сам справочник категорий филиала. Товары остаются запасным: если у товара
  * стоит категория, которой в справочнике нет, скрыть такой товар из выбора хуже, чем показать его
- * категорию под заглушкой. Заведённые в этом же окне идут третьими — на случай, когда справочник
- * ещё не перечитан.
+ * категорию под заглушкой. Заведённые в этом же окне называют себя сами, пока справочник не
+ * перечитан: иначе вместо названия встала бы заглушка.
  *
  * Раньше справочника не существовало вовсе, и весь список собирался из товаров: категория без
  * единого товара пропадала после перезагрузки, а имя показывалось как «категория 3f2a91c4».
@@ -35,6 +35,7 @@ export function deriveCategoryOptions(
       isActive: category.isActive
     });
   }
+  const inDirectory = new Set(options.keys());
   for (const product of products) {
     const { categoryId } = product;
     if (!categoryId || options.has(categoryId)) continue;
@@ -48,8 +49,9 @@ export function deriveCategoryOptions(
       isActive: true
     });
   }
+  // Только что названная категория важнее заглушки, собранной по товару.
   for (const category of sessionCategories) {
-    if (category.categoryId && !options.has(category.categoryId)) options.set(category.categoryId, category);
+    if (category.categoryId && !inDirectory.has(category.categoryId)) options.set(category.categoryId, category);
   }
   return [...options.values()];
 }

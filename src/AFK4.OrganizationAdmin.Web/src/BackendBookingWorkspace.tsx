@@ -227,7 +227,7 @@ export function BackendBookingWorkspace({
   const dayIsTruncated = dayReservations.length >= DAY_RESERVATION_LIMIT;
   const items = mapReservationsToItems(dayReservations, t('op.booking.guest'));
 
-  const dayStartMs = bookingDayStart.getTime();
+  const dayStartMs = Date.parse(bookingFromUtc);
   const nowMs = Date.now();
   const axis = useMemo(() => computeAxis(items, dayStartMs, nowMs), [items, dayStartMs, nowMs]);
   // Сессии (активные и завершённые) приходят отдельным эндпоинтом и привязываются к строкам мест
@@ -339,7 +339,7 @@ export function BackendBookingWorkspace({
         note: t('op.booking.note.group', { count: draft.seatIds.length })
       });
       setGroupConflicts(new Set());
-      setFeedback({ label, state: 'confirmed', done: t('op.booking.done.createdGroup') });
+      setFeedback({ label, state: 'confirmed', result: t('op.booking.done.createdGroup') });
       setReloadVersion((v) => v + 1);
       setDrawerMode(null);
     } catch (error) {
@@ -707,7 +707,7 @@ export function BackendBookingWorkspace({
       const response = await retryKeys.send('reservation-session-start', [item.reservationId, request], (idempotencyKey) =>
         reservations.startSession(item.reservationId, { ...request, idempotencyKey }));
       const linkedSeatId = response.reservation.seatId || item.seatId;
-      setFeedback({ label, state: 'confirmed', done: t('op.booking.done.started') });
+      setFeedback({ label, state: 'confirmed', result: t('op.booking.done.started') });
       setReloadVersion((value) => value + 1);
       setStartDialogOpen(false);
       setDrawerMode(null);

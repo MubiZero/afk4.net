@@ -120,7 +120,7 @@ export function useReferralSettings(
       applySettings(settings);
       setDirty(false);
       setSaved(true);
-      setFeedback({ label: t('op.referral.feedbackLabel'), state: 'confirmed' });
+      setFeedback({ label: t('op.referral.feedbackLabel'), state: 'confirmed', result: t('op.result.saved') });
     } catch (error) {
       setFeedback({ label: t('op.referral.feedbackLabel'), state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {

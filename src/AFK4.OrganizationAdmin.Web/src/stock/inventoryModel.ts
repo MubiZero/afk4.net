@@ -7,7 +7,7 @@ export interface CountLine {
   name: string;
   sku: string;
   barcodes: string[];
-  systemQty: number;          // учётный остаток на момент загрузки
+  systemQty: number;          // учётный остаток, от которого считают
   avgCostMinorUnits: number;  // средняя себестоимость — для суммы расхождения
   countedText: string;
   fresh: boolean;

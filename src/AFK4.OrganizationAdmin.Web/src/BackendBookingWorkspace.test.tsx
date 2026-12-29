@@ -1,4 +1,3 @@
-import { toDateInputValue } from '@afk4/formatting';
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '@afk4/i18n';

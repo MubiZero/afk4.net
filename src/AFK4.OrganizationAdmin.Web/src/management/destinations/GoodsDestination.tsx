@@ -81,7 +81,7 @@ export function GoodsDestination({
   const [categories, setCategories] = useState<PosProductCategoryDto[]>([]);
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
-  const [price, setPrice] = useState('0,00');
+  const [price, setPrice] = useState('');
   const [trackStock, setTrackStock] = useState(true);
   const [initialStock, setInitialStock] = useState('');
   const [allowNegativeStock, setAllowNegativeStock] = useState(false);
@@ -145,7 +145,7 @@ export function GoodsDestination({
     setSelectedCategoryId(categoryOptions[0]?.categoryId ?? '');
     setName('');
     setSku('');
-    setPrice('0,00');
+    setPrice('');
     setTrackStock(true);
     setAllowNegativeStock(false);
     setAvailableInShell(false);
@@ -190,7 +190,10 @@ export function GoodsDestination({
           apiClients.settings.createProductCategory(nextBackend.branchId, { ...newCategory, idempotencyKey }));
         categoryId = category.categoryId;
         // Только что заведённая категория всегда видимая: скрытие — отдельное решение владельца.
-        if (categoryId) setSessionCategories((categories) => [...categories, { categoryId, label: trimmedCategoryName, isActive: true }]);
+        if (categoryId) {
+          setSessionCategories((categories) => [...categories, { categoryId, label: trimmedCategoryName, isActive: true }]);
+          await loadCategories();
+        }
       }
       if (!categoryId) {
         throw new Error(t('op.settings.pos.error.categoryNotConfirmed'));
@@ -238,7 +241,7 @@ export function GoodsDestination({
       setCreateOpen(false);
       // Товар уже заведён: отказ остатка не повод заводить его второй раз.
       onFeedback?.(stockFailure === null
-        ? { label, state: 'confirmed' }
+        ? { label, state: 'confirmed', result: t('op.result.productCreated', { name: trimmedName }) }
         : { label, state: 'failed', detail: t('op.management.goods.initialStockFailed', { reason: stockFailure }) });
     } catch (error) {
       onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
@@ -292,7 +295,7 @@ export function GoodsDestination({
         isActive: selectedProduct.isActive
       });
       await onReload?.(nextBackend);
-      onFeedback?.({ label, state: 'confirmed' });
+      onFeedback?.({ label, state: 'confirmed', result: t('op.result.productSaved') });
     } catch (error) {
       onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     } finally {
@@ -338,7 +341,7 @@ export function GoodsDestination({
         setSelectedProductId((current) => (current === productId ? null : current));
       }
       await onReload?.(nextBackend);
-      onFeedback?.({ label, state: 'confirmed' });
+      onFeedback?.({ label, state: 'confirmed', result: isActive ? t('op.result.productRelisted') : t('op.result.productDelisted') });
     } catch (error) {
       onFeedback?.({ label, state: 'failed', detail: projectOperatorError(error, t).detail });
     }
@@ -584,8 +587,8 @@ export function GoodsDestination({
           <form className="mgmt-form" {...createForm.formProps} onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
             <div className="mgmt-form-grid">
               {categoryOptions.length > 0 && <div className="mgmt-form-wide">
-                <label><input type="radio" name="category-mode" checked={categoryMode === 'existing'} onChange={() => setCategoryMode('existing')} />{t('op.management.goods.categoryExisting')}</label>
-                <label><input type="radio" name="category-mode" checked={categoryMode === 'new'} onChange={() => setCategoryMode('new')} />{t('op.management.goods.categoryNew')}</label>
+                <label className="mgmt-check"><input type="radio" name="category-mode" checked={categoryMode === 'existing'} onChange={() => setCategoryMode('existing')} />{t('op.management.goods.categoryExisting')}</label>
+                <label className="mgmt-check"><input type="radio" name="category-mode" checked={categoryMode === 'new'} onChange={() => setCategoryMode('new')} />{t('op.management.goods.categoryNew')}</label>
               </div>}
               {categoryMode === 'existing' && categoryOptions.length > 0 ? (
                 <label>{t('common.category')}
@@ -608,7 +611,7 @@ export function GoodsDestination({
                 <input {...createForm.fieldProps('sku')} value={sku} disabled={busy} onChange={(event) => setSku(event.currentTarget.value)} />{createForm.note('sku')}
               </label>
               <label>{t('common.price')}
-                <input {...createForm.fieldProps('price')} inputMode="decimal" value={price} disabled={busy} onChange={(event) => setPrice(event.currentTarget.value)} />{createForm.note('price')}
+                <input {...createForm.fieldProps('price')} inputMode="decimal" value={price} placeholder={t('op.settings.placeholder.productPrice')} disabled={busy} onChange={(event) => setPrice(event.currentTarget.value)} />{createForm.note('price')}
               </label>
               <label>{t('op.settings.pos.trackStock')}
                 <Select

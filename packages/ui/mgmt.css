@@ -438,6 +438,10 @@
   align-items: flex-start;
 }
 
+.mgmt-form input[type="radio"] {
+  accent-color: var(--accent);
+}
+
 .mgmt-role-text {
   display: grid;
   gap: var(--space-1);

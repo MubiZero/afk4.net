@@ -69,8 +69,8 @@ export function feedbackText(feedback: Feedback, t: TFunc) {
   }
 
   if (feedback.state === 'confirmed') {
-    if (feedback.done) {
-      return feedback.done;
+    if (feedback.result) {
+      return feedback.result;
     }
 
     if (feedback.detail) {

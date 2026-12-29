@@ -97,6 +97,8 @@ describe('TariffsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Тариф' }));
     expect(screen.getByRole('dialog', { name: 'Новый тариф' })).toBeTruthy();
 
+    fireEvent.change(screen.getByRole('textbox', { name: 'Название тарифа' }), { target: { value: 'Дневной' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Цена за час' }), { target: { value: '90' } });
     fireEvent.click(screen.getByRole('button', { name: 'Создать тариф' }));
 
     await waitFor(() => expect(createTariff).toHaveBeenCalledTimes(1));
@@ -234,5 +236,20 @@ describe('TariffsTab', () => {
     await waitFor(() => expect(updateTariff).toHaveBeenCalledWith('b1', tariffId, expect.objectContaining({
       schedule: expect.objectContaining({ appliesOnDaysMask: 0b0001111 })
     })));
+  });
+});
+
+// Одно нажатие «Создать тариф» без единого ввода заводило настоящий тариф по чужой цене.
+describe('TariffsTab: новый тариф пустой', () => {
+  it('не создаётся, пока не введены название и цена, и говорит об этом у поля', () => {
+    wrap(<TariffsTab tariffs={tariffs} currencyCode="TJS" backend={backend as never} canManageTariffs onReload={onReload} onFeedback={onFeedback} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Тариф' }));
+    const dialog = screen.getByRole('dialog', { name: 'Новый тариф' });
+    expect(within(dialog).getByRole('textbox', { name: /Название тарифа/ })).toHaveValue('');
+    expect(within(dialog).getByRole('textbox', { name: /Цена за час/ })).toHaveValue('');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Создать тариф' }));
+    expect(createTariff).not.toHaveBeenCalled();
+    expect(within(dialog).getByText('Введите название')).toBeTruthy();
+    expect(within(dialog).getByText('Введите цену больше нуля')).toBeTruthy();
   });
 });

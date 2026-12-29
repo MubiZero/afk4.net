@@ -5,6 +5,7 @@ import { chooseOption } from '@afk4/ui/react/testing';
 import { permissionNames } from '../../operatorPermissions';
 import type { PosProductDto } from '../../operatorApiClients';
 import { ToastProvider } from '@afk4/ui/react';
+import { useState } from 'react';
 
 const createProductCategory = mock(async () => ({ categoryId: 'cat-new' }));
 const createProduct = mock(async () => ({
@@ -536,5 +537,37 @@ describe('GoodsDestination view-only', () => {
   it('says nothing to someone who may change the catalog', () => {
     wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog])} currencyCode="TJS" catalog={[cola]} />);
     expect(screen.queryByText(/Только просмотр/)).toBeNull();
+  });
+});
+
+// Первый товар с новой категорией: вместо названия стояло «Категория c0e858f3».
+describe('GoodsDestination: новая категория', () => {
+  it('после создания товара показывает введённое название, а не код', async () => {
+    listProductCategories.mockImplementation(async () => (createProductCategory.mock.calls.length > 0
+      ? [{ categoryId: 'cat-new', name: 'Напитки', sortOrder: 10, isActive: true }]
+      : []));
+    const Host = () => {
+      const [catalog, setCatalog] = useState<PosProductDto[]>([]);
+      return <GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog])} currencyCode="TJS" catalog={catalog} onCatalogChange={setCatalog} />;
+    };
+    wrap(<Host />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Товар' }));
+    const dialog = screen.getByRole('dialog', { name: 'Новый товар' });
+    fireEvent.change(within(dialog).getByLabelText('Категория'), { target: { value: 'Напитки' } });
+    fireEvent.change(within(dialog).getByLabelText('Товар'), { target: { value: 'Chips' } });
+    fireEvent.change(within(dialog).getByLabelText('Артикул'), { target: { value: 'CHIPS-01' } });
+    fireEvent.change(within(dialog).getByLabelText('Цена'), { target: { value: '5' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Создать товар' }));
+    await waitFor(() => expect(createProduct).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByText(/Категория cat-new/)).toBeNull());
+    expect(screen.queryByText('Категорий пока нет')).toBeNull();
+    expect(screen.getAllByText('Напитки').length).toBeGreaterThan(0);
+    listProductCategories.mockImplementation(async () => []);
+  });
+
+  it('цена не подставлена: пустое поле с примером', () => {
+    wrap(<GoodsDestination backend={backend} session={session([permissionNames.managePosCatalog])} currencyCode="TJS" catalog={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Товар' }));
+    expect(within(screen.getByRole('dialog')).getByLabelText('Цена')).toHaveValue('');
   });
 });
