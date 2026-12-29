@@ -338,9 +338,10 @@ public sealed class OfflineJournalIngest(
             return Outcome(record.Id, rejection);
         }, null, () => Outcome(record.Id, OfflineJournalRejectionNames.NotAllowed), cancellationToken);
 
-        if (retried && result.Status == OfflineJournalStatusNames.Applied)
+        // Тот же «нет права» уже записан в прошлый раз; любой другой исход — новый.
+        if (retried && result.Code != OfflineJournalRejectionNames.NotAllowed)
         {
-            await WriteAuditAsync(organizationId, branchId, staffUserId, record, rejection: null, cancellationToken);
+            await WriteAuditAsync(organizationId, branchId, staffUserId, record, result.Code, cancellationToken);
         }
 
         return result;

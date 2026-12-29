@@ -116,6 +116,9 @@ public sealed class PowerOutage(
             return 0;
         }
 
+        // Одно сообщение на отключение: его шлют, пока ни одному ПК время ещё не вернули. Следующие ПК того же
+        // отключения могли бы сдвинуть начало и пройти мимо ключа повтора.
+        var firstConfirmation = cluster.All(loss => !loss.Compensated);
         var returned = 0;
         foreach (var loss in cluster.Where(loss => !loss.Compensated))
         {
@@ -139,8 +142,7 @@ public sealed class PowerOutage(
             }
         }
 
-        // Одно сообщение на отключение: у него свой ключ повтора по началу отключения.
-        if (telegramReports is not null)
+        if (firstConfirmation && telegramReports is not null)
         {
             await telegramReports.PowerOutageAsync(organizationId, branchId, cluster.Min(loss => loss.FromUtc), powerLostPcs, cancellationToken);
         }

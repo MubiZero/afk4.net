@@ -186,6 +186,30 @@ public sealed class OfflineJournalTests
         Assert.Equal(OfflineJournalStatusNames.Applied, (await db.OfflineJournalRecords.AsNoTracking().SingleAsync()).Status);
     }
 
+    // Управляющий досылает ждавшую его запись, а отказ уже другой: в аудите видно, чем кончилось.
+    [Fact]
+    public async Task ARecordRefusedForLackOfRight_ThenRefusedForAnotherReason_IsAuditedAgain()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        using var client = factory.CreateClient();
+        var shiftId = await SeedAsync(factory, client, OrganizationRoleNames.Operator, openedBy: Guid.NewGuid());
+        var close = new OfflineJournalUploadRequest(
+            [new OfflineJournalRecordDto("c1", OfflineJournalKindNames.ShiftClosed, Guid.Empty, Offline, shiftId, CashMinorUnits: 0)]);
+        await UploadAsync(client, close);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        (await db.Shifts.SingleAsync(row => row.ShiftId == shiftId)).State = ShiftStateNames.Closed;
+        await db.SaveChangesAsync();
+
+        var managers = await scope.ServiceProvider.GetRequiredService<OfflineJournalIngest>().IngestAsync(
+            TestIds.OrganizationId, TestIds.BranchId, Guid.NewGuid(), close.Records,
+            OfflineJournalIngest.CashPermissions.ToHashSet(), CancellationToken.None);
+
+        Assert.Equal(OfflineJournalRejectionNames.ShiftClosed, Assert.Single(managers.Results).Code);
+        var audits = await db.AuditRecords.AsNoTracking().Where(row => row.Outcome == AuditOutcome.Failed).ToListAsync();
+        Assert.Contains(audits, audit => audit.DetailsJson.Contains(OfflineJournalRejectionNames.ShiftClosed, StringComparison.Ordinal));
+    }
+
     // Смену закрыли с другого места: деньги, взятые без связи, видны списком и проводятся в открытую смену.
     [Fact]
     public async Task MoneyRefusedForAClosedShift_IsListed_AndCarriedIntoTheOpenShift_Once()
