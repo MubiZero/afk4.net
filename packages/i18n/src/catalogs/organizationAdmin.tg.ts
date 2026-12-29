@@ -2913,7 +2913,7 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "op.reports.gameplay.col.started": "Оғоз",
   "op.reports.gameplay.fromPackages": "Аз бастаҳо",
   "op.reports.gameplay.ongoing": "идома дорад",
-  "op.reports.gameplay.outsideSessions": "Бастаҳо ва нигоҳдорӣ барои наомадан",
+  "op.reports.gameplay.outsideSessions": "Бастаҳо, наомадан ва пардохтҳои рӯзҳои дигар",
   "op.reports.gameplay.player.guest": "Бе ҳисоби корбарӣ",
   "op.reports.gameplay.player.member": "Муштарии клуб",
   "op.reports.gameplay.revenue": "Даромад аз бозӣ",

@@ -341,6 +341,16 @@ public sealed class EfPosService(
                 payment.PaymentMethod,
                 new MoneyDto(payment.CurrencyCode, payment.AmountMinorUnits)))
             .ToListAsync(cancellationToken);
+        // Бар, оплаченный вместе с сессией, своих платежей не имеет. Если сервер всё же может его вернуть
+        // (вся сессия оплачена одним способом, не со счёта), карточка показывает эту оплату и даёт вернуть.
+        if (payments.Count == 0 && sale.State == PosSaleStateNames.Paid)
+        {
+            payments = (await EfPosSettlementService.LoadOriginalPaymentMixAsync(dbContext, sale, cancellationToken))
+                .Select(payment => new PaymentPartDto(
+                    payment.PaymentMethod,
+                    new MoneyDto(payment.CurrencyCode, payment.AmountMinorUnits)))
+                .ToList();
+        }
 
         return BillingCommandServiceResult<PosSaleDto>.Ok(
             ToDto(sale, lines, latestReceipt, shopOrderId, payments));

@@ -5073,7 +5073,7 @@ export const tg = {
   "op.reports.csv.source": "Манбаъ",
   "op.reports.csv.to": "То",
   "op.reports.gameplay.ongoing": "идома дорад",
-  "op.reports.gameplay.outsideSessions": "Бастаҳо ва нигоҳдорӣ барои наомадан",
+  "op.reports.gameplay.outsideSessions": "Бастаҳо, наомадан ва пардохтҳои рӯзҳои дигар",
   "op.reports.gameplay.revenueHint": "Ҳамон рақаме ки дар «Даромад»: аз рӯи рӯзи пардохт, бо бастаҳои фурӯхташуда.",
   "op.reports.revenue.mixedPayment": "Пардохти омехта",
   "op.reports.shown": "{shown} аз {total} нишон дода шуд. Тамоми давра дар файли CSV ҳаст.",

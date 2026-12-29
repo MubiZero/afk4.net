@@ -621,6 +621,49 @@ public sealed class PosEndpointTests
         Assert.Equal(PosSaleStateNames.Paid, (await verification.ServiceProvider.GetRequiredService<PlatformDbContext>().PosSales.SingleAsync()).State);
     }
 
+    // Бар, оплаченный вместе с сессией: карточка чека показывает возврат ровно тогда, когда сервер его проведёт.
+    [Theory]
+    [InlineData(PaymentMethodNames.Cash, true)]
+    [InlineData(PaymentMethodNames.Wallet, false)]
+    public async Task GetPosSale_PaidWithSession_ShowsPaymentOnlyWhenRefundable(string method, bool refundable)
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.BranchManager);
+        var saleId = await SeedDraftSaleAsync(factory, 1_200);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var sale = await db.PosSales.SingleAsync();
+            sale.State = PosSaleStateNames.Paid;
+            sale.PaidAtUtc = DateTimeOffset.UtcNow;
+            sale.SessionId = Guid.NewGuid();
+            db.Payments.Add(new PaymentEntity
+            {
+                PaymentId = Guid.NewGuid(),
+                OrganizationId = sale.OrganizationId,
+                BranchId = sale.BranchId,
+                SessionId = sale.SessionId,
+                ShiftId = sale.ShiftId,
+                CreatedByStaffUserId = TestIds.TechnicianStaffUserId,
+                PaymentKind = PaymentKindNames.Payment,
+                Provider = "manual",
+                PaymentMethod = method,
+                CurrencyCode = "TJS",
+                AmountMinorUnits = 5_400,
+                Note = "session checkout",
+                CreatedAtUtc = DateTimeOffset.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var shown = await client.GetFromJsonAsync<PosSaleDto>($"/api/organizations/{TestIds.OrganizationId:D}/pos/sales/{saleId:D}");
+        var refund = await RefundAsync(client, saleId);
+
+        Assert.Equal(refundable ? 1_200 : 0, shown!.Payments!.Sum(payment => payment.Amount.MinorUnits));
+        Assert.Equal(refundable, refund.StatusCode == HttpStatusCode.OK);
+    }
+
     private static Task<HttpResponseMessage> RefundAsync(HttpClient client, Guid saleId) =>
         client.PostAsJsonAsync(
             $"/api/organizations/{TestIds.OrganizationId:D}/pos/sales/{saleId:D}/refunds",

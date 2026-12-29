@@ -2913,7 +2913,7 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "op.reports.gameplay.col.started": "Начало",
   "op.reports.gameplay.fromPackages": "Из пакетов",
   "op.reports.gameplay.ongoing": "идёт",
-  "op.reports.gameplay.outsideSessions": "Пакеты и удержания за неявку",
+  "op.reports.gameplay.outsideSessions": "Пакеты, неявки и оплаты других дней",
   "op.reports.gameplay.player.guest": "Без учётной записи",
   "op.reports.gameplay.player.member": "Клиент клуба",
   "op.reports.gameplay.revenue": "Выручка за игру",

@@ -360,7 +360,7 @@ public sealed class EfPosSettlementService(
                 return BillingCommandServiceResult<PosSaleDto>.Invalid(snapshotError);
             }
 
-            var originalPayments = await LoadOriginalPaymentMixAsync(sale, cancellationToken);
+            var originalPayments = await LoadOriginalPaymentMixAsync(dbContext, sale, cancellationToken);
             var paymentError = ValidateOriginalPayments(sale, originalPayments);
             if (paymentError is not null)
             {
@@ -737,7 +737,12 @@ public sealed class EfPosSettlementService(
         }
     }
 
-    private async Task<IReadOnlyList<PaymentEntity>> LoadOriginalPaymentMixAsync(
+    /// <summary>
+    /// Чем оплачен чек и, значит, чем его вернут. Пусто — вернуть по чеку нечего. Карточка чека читает это же
+    /// (<c>EfPosService.GetSaleAsync</c>), чтобы кнопка возврата совпадала с тем, что проведёт сервер.
+    /// </summary>
+    internal static async Task<IReadOnlyList<PaymentEntity>> LoadOriginalPaymentMixAsync(
+        PlatformDbContext dbContext,
         PosSaleEntity sale,
         CancellationToken cancellationToken)
     {

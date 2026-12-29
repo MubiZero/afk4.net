@@ -524,6 +524,14 @@ public sealed class EfBillingCommandService(
             return null;
         }
 
+        var left = Math.Abs(original.AmountMinorUnits) - await GetAlreadyRefundedAmountAsync(original.LedgerEntryId, cancellationToken);
+        // Возвращённый пакет погашен, и без этой проверки про него отвечали «им уже пользовались».
+        if (left <= 0)
+        {
+            return BillingCommandServiceResult<LedgerEntryDto>.Invalid(
+                "Refund amount cannot exceed the remaining refundable amount.", BillingErrorCodeNames.RefundExceedsRemaining);
+        }
+
         var package = await dbContext.PlayerPackages
             .AsNoTracking()
             .SingleAsync(candidate => candidate.PlayerPackageId == packageId, cancellationToken);
@@ -534,7 +542,6 @@ public sealed class EfBillingCommandService(
                 "A used package cannot be refunded.", BillingErrorCodeNames.PackageAlreadyUsed);
         }
 
-        var left = Math.Abs(original.AmountMinorUnits) - await GetAlreadyRefundedAmountAsync(original.LedgerEntryId, cancellationToken);
         return amountMinorUnits != left
             ? BillingCommandServiceResult<LedgerEntryDto>.Invalid(
                 "A package can only be refunded in full.", BillingErrorCodeNames.PackageRefundWholeOnly)

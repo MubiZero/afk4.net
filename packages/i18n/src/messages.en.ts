@@ -5073,7 +5073,7 @@ export const en = {
   "op.reports.csv.source": "Source",
   "op.reports.csv.to": "To",
   "op.reports.gameplay.ongoing": "in progress",
-  "op.reports.gameplay.outsideSessions": "Packages and no-show fees",
+  "op.reports.gameplay.outsideSessions": "Packages, no-shows and payments from other days",
   "op.reports.gameplay.revenueHint": "The same figure as in Revenue: by payment day, including packages sold.",
   "op.reports.revenue.mixedPayment": "Mixed payment",
   "op.reports.shown": "Showing {shown} of {total}. The CSV export has the whole period.",

@@ -5073,7 +5073,7 @@ export const ru = {
   "op.reports.csv.source": "Источник",
   "op.reports.csv.to": "По",
   "op.reports.gameplay.ongoing": "идёт",
-  "op.reports.gameplay.outsideSessions": "Пакеты и удержания за неявку",
+  "op.reports.gameplay.outsideSessions": "Пакеты, неявки и оплаты других дней",
   "op.reports.gameplay.revenueHint": "Та же цифра, что в «Выручке»: по дню оплаты, вместе с проданными пакетами.",
   "op.reports.revenue.mixedPayment": "Смешанная оплата",
   "op.reports.shown": "Показано {shown} из {total}. Весь период есть в выгрузке CSV.",
