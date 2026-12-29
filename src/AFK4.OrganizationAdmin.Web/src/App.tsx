@@ -692,7 +692,7 @@ function AppInner() {
           realtimeState={realtimeState}
           realtimeError={realtimeError}
           dataSource={floorMap.source}
-          serverUnreachable={floorMap.isOffline || floorMap.loadStatus === 'failed'}
+          serverUnreachable={floorMap.isOffline || (floorMap.loadStatus === 'failed' && floorMap.serverUnreachable === true)}
           appVersion={config.appVersion ?? ''}
           workspaceFeedback={workspaceFeedback}
         />

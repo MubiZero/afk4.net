@@ -474,7 +474,7 @@
   display: grid;
   gap: var(--space-1);
   margin-bottom: var(--space-3);
-  padding: 0 var(--space-3);
+  padding: var(--space-3) var(--space-3) 0;
 }
 
 .offline-rejected h2 {

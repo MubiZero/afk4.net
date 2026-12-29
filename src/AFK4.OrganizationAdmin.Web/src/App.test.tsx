@@ -172,6 +172,24 @@ describe('App', () => {
     expect(within(footer as HTMLElement).queryByText(/Касса:/)).toBeNull();
   });
 
+  // Отказ в праве на карту (бухгалтер) это не обрыв связи: в строке состояния «Офлайн» тут было бы неправдой.
+  it('отказ в карте зала не выдаёт себя за потерю связи, а молчащий сервер выдаёт', async () => {
+    installSessionBridge();
+    let answer = 403;
+    fetchMock.mockImplementation((input, init) => new URL(String(input)).pathname.endsWith('/floor-map')
+      ? Promise.resolve(new Response('{}', { status: answer }))
+      : mockPlatformFetch(input, init));
+
+    for (const [status, offline] of [[403, false], [503, true]] as const) {
+      answer = status;
+      const { container, unmount } = render(<App />);
+      await screen.findByRole('alert');
+      const footer = container.querySelector('.signals-strip') as HTMLElement;
+      expect(within(footer).queryByText('Офлайн') !== null).toBe(offline);
+      unmount();
+    }
+  });
+
   it('exposes native window drag, maximize, and resize commands', async () => {
     const bridge = installSessionBridge();
     const { container } = render(<App />);

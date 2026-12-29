@@ -1474,6 +1474,7 @@ export const en = {
   "op.offline.refused.priceUnknown": "The price of this session was not saved, so it cannot be extended offline. Extend it when the connection is back.",
   "op.offline.syncNotAllowed": "Offline operations waiting for a manager: {count}. You are not allowed to send them; they stay in the journal.",
   "op.offline.synced": "Offline operations sent: {count}",
+  "op.offline.syncShiftRejected": "The server did not accept the shift change made without connection. Check the shift in Cash.",
   "op.offline.syncRejected": "The server did not accept {count} offline operations. See Cash, the Shift tab.",
   "op.offline.reason.noHost": "Seating guests offline works only in the Panel app on the front-desk PC.",
   "op.offline.reason.noCache": "Tariffs were not saved while online, so guests cannot be seated offline.",

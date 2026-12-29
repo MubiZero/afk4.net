@@ -2055,6 +2055,7 @@ export const organizationAdminRu: Readonly<Record<string, string>> = {
   "op.offline.sessionUntil": "Гость без связи до {time}",
   "op.offline.syncNotAllowed": "Операций без связи ждут управляющего: {count}. У вас нет права их отправить, записи остаются в журнале.",
   "op.offline.syncRejected": "Сервер не принял операций без связи: {count}. Они в «Кассе», вкладка «Смена».",
+  "op.offline.syncShiftRejected": "Сервер не принял смену без связи. Проверьте смену в «Кассе».",
   "op.offline.synced": "Досланы операции без связи: {count}",
   "op.offline.tariff": "Тариф",
   "op.offline.title": "Касса без связи",

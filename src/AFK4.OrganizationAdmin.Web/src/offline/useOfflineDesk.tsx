@@ -43,7 +43,7 @@ export interface OfflineDesk {
   isOffline: boolean;
   sessionsBySeat: Map<string, OfflineSession>;
   pendingCount: number;
-  /** Растёт после каждой досылки журнала: экраны, прочитавшие смену до неё, перечитывают. */
+  /** Растёт после каждой досылки журнала, и с отказами тоже: экраны, прочитавшие смену или отклонённое до неё, перечитывают. */
   syncedCount: number;
   tariffsNow: TariffOptionDto[];
   seatGuest: (seat: SeatSummary, tariff: TariffOptionDto, minutes: number) => Promise<void>;
@@ -238,6 +238,7 @@ export function useOfflineDesk({
     void (async () => {
       let applied = 0;
       let rejected = 0;
+      let rejectedShifts = 0;
       let waiting = held.length;
       let progressed = false;
       try {
@@ -247,7 +248,12 @@ export function useOfflineDesk({
           for (const result of refused) refusedIds.current.ids.add(result.id);
           const final = response.results.filter((result) => !refused.includes(result));
           await client.acknowledge(final.map((result) => result.id));
-          rejected += final.filter((result) => result.status === 'rejected').length;
+          // В «Кассе» видны только записи с деньгами; отказ по смене или «конец сессии» там искать незачем.
+          for (const result of final.filter((item) => item.status === 'rejected')) {
+            const kind = chunk.find((record) => record.id === result.id)?.kind;
+            if (kind === 'sale' || kind === 'session_started' || kind === 'session_extended') rejected += 1;
+            else if (kind === 'shift_opened' || kind === 'shift_closed') rejectedShifts += 1;
+          }
           applied += final.length - final.filter((result) => result.status === 'rejected').length;
           waiting += refused.length;
           progressed = true;
@@ -257,8 +263,9 @@ export function useOfflineDesk({
       } finally {
         if (applied > 0) toast.success(t('op.offline.synced', { count: applied }));
         if (rejected > 0) toast.error(t('op.offline.syncRejected', { count: rejected }));
+        if (rejectedShifts > 0) toast.error(t('op.offline.syncShiftRejected'));
         if (waiting > 0) toast.error(t('op.offline.syncNotAllowed', { count: waiting }));
-        if (applied > 0) setSyncedCount((value) => value + 1);
+        if (progressed) setSyncedCount((value) => value + 1);
         syncing.current = false;
       }
       // Перечитываем журнал и кэш только если что-то ушло: иначе сбой сети крутил бы досылку по кругу.

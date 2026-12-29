@@ -15,6 +15,8 @@ export type FloorMapLoadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 export type FloorMapSource = 'fixture' | 'backend';
 
 export interface OperatorFloorMapState {
+  /** Карта не загрузилась, потому что сервер не ответил (а не отказал в праве). */
+  serverUnreachable?: boolean;
   branchId?: string;
   branchName: string;
   seats: SeatSummary[];

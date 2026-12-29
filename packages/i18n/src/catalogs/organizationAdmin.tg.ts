@@ -2055,6 +2055,7 @@ export const organizationAdminTg: Readonly<Record<string, string>> = {
   "op.offline.sessionUntil": "Меҳмон бе пайваст то {time}",
   "op.offline.syncNotAllowed": "Амалиётҳои бе пайваст, ки менеҷерро интизоранд: {count}. Шумо ҳуқуқи фиристодани онҳоро надоред, сабтҳо дар журнал мемонанд.",
   "op.offline.syncRejected": "Сервер {count} амалиёти бе алоқаро қабул накард. Онҳо дар «Касса», ҷадвали «Смена».",
+  "op.offline.syncShiftRejected": "Сервер сменаи бе алоқаро қабул накард. Сменаро дар «Касса» санҷед.",
   "op.offline.synced": "Амалиётҳои бе пайваст фиристода шуданд: {count}",
   "op.offline.tariff": "Тариф",
   "op.offline.title": "Касса бе пайваст",

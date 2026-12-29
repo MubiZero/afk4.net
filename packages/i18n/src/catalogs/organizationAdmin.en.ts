@@ -2055,6 +2055,7 @@ export const organizationAdminEn: Readonly<Record<string, string>> = {
   "op.offline.sessionUntil": "Guest seated offline until {time}",
   "op.offline.syncNotAllowed": "Offline operations waiting for a manager: {count}. You are not allowed to send them; they stay in the journal.",
   "op.offline.syncRejected": "The server did not accept {count} offline operations. See Cash, the Shift tab.",
+  "op.offline.syncShiftRejected": "The server did not accept the shift change made without connection. Check the shift in Cash.",
   "op.offline.synced": "Offline operations sent: {count}",
   "op.offline.tariff": "Tariff",
   "op.offline.title": "Offline desk",

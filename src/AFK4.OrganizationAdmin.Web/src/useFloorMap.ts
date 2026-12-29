@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { useI18n } from '@afk4/i18n';
-import { isStaleSessionVersion, projectOperatorError } from './apiErrors';
+import { isStaleSessionVersion, projectOperatorError, isServerUnreachable } from './apiErrors';
 import { refreshOperatorSession, isUnauthorizedStaffAuthError, type OperatorAuthSession } from './authClient';
 import {
   createFixtureFloorMapState,
@@ -147,6 +147,7 @@ export function useFloorMap({
           ...current,
           branchId,
           loadStatus: 'loading',
+          serverUnreachable: false,
           error: null
         });
 
@@ -194,6 +195,7 @@ export function useFloorMap({
                 ...current,
                 branchId,
                 loadStatus: 'failed',
+                serverUnreachable: isServerUnreachable(refreshError),
                 error: projectOperatorError(refreshError, t).detail
               }));
               return;
@@ -231,6 +233,7 @@ export function useFloorMap({
           ...current,
           branchId,
           loadStatus: 'failed',
+          serverUnreachable: isServerUnreachable(error),
           error: projectOperatorError(error, t).detail
         }));
       }

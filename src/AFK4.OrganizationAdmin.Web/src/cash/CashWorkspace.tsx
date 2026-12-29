@@ -13,6 +13,8 @@ import { CashTopUpRequests } from './CashTopUpRequests';
 import { ReviewWorkspace } from '../ReviewWorkspace';
 import { useFeedbackToasts } from '../useFeedbackToasts';
 import { OfflineCashScreen } from '../offline/OfflineCashScreen';
+import { hasAnyPermission } from '../operatorPermissions';
+import { permissionNames } from '../permissionNames';
 import { RejectedOfflineRecords } from '../offline/RejectedOfflineRecords';
 import { createAuthenticatedOperatorClients } from '../operatorHelpers';
 import { useOfflineDeskContext } from '../offline/useOfflineDesk';
@@ -108,7 +110,8 @@ export function CashWorkspace({
         {activeTab === 'sales' && (
           <CashSalesWorkspace backend={backend} currencyCode={currencyCode} session={session} openOrder={openOrder} />
         )}
-        {activeTab === 'shift' && backend !== null && (
+        {/* Проводит тот, кто сажает гостей: то же право сервер проверяет у списка. */}
+        {activeTab === 'shift' && backend !== null && hasAnyPermission(session, [permissionNames.startSession]) && (
           <RejectedOfflineRecords
             client={createAuthenticatedOperatorClients(backend.config, backend.session).offlineDesk}
             branchId={backend.branchId}
