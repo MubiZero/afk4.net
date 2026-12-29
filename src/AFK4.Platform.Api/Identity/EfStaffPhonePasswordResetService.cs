@@ -65,6 +65,7 @@ public sealed class EfStaffPhonePasswordResetService(
         var issue = await codes.IssueAsync(
             db.StaffPhoneOtps,
             otp => otp.StaffUserId == staff.StaffUserId && otp.Purpose == StaffPhoneOtpPurpose.PasswordReset,
+            $"{staff.StaffUserId:N}:{StaffPhoneOtpPurpose.PasswordReset}",
             otpOptions.Lifetime,
             () => new StaffPhoneOtpEntity
             {

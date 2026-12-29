@@ -50,6 +50,7 @@ public sealed class EfStaffPasswordResetService(
         var issue = await codes.IssueAsync(
             db.PasswordResetTokens,
             token => token.StaffUserId == staff.StaffUserId,
+            $"{staff.StaffUserId:N}",
             otpOptions.EmailLifetime,
             () => new PasswordResetTokenEntity
             {

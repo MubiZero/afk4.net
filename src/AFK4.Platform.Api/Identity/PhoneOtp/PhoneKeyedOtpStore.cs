@@ -59,6 +59,7 @@ public sealed class PhoneKeyedOtpStore(
         var issue = await codes.IssueAsync(
             db.PlatformPhoneOtps,
             otp => otp.Phone == normalizedPhone && otp.Purpose == purpose,
+            $"{normalizedPhone}:{purpose}",
             options.Lifetime,
             () => new PlatformPhoneOtpEntity
             {

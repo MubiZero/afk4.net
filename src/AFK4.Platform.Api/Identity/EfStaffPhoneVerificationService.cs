@@ -32,6 +32,7 @@ public sealed class EfStaffPhoneVerificationService(
         var issue = await codes.IssueAsync(
             db.StaffPhoneOtps,
             otp => otp.StaffUserId == staffUserId && otp.Purpose == StaffPhoneOtpPurpose.PhoneVerification,
+            $"{staffUserId:N}:{StaffPhoneOtpPurpose.PhoneVerification}",
             otpOptions.Lifetime,
             () => new StaffPhoneOtpEntity
             {

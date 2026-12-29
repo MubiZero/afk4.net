@@ -1117,7 +1117,7 @@ internal static class PlayerSelfServiceEndpoints
                 platformPersonId.Value, organizationId.Value, request.IdempotencyKey, cancellationToken);
             if (repeat is not null) return Results.Ok(await claims.ToDtoAsync(repeat, cancellationToken));
 
-            var blockedUntil = await attemptGuard.BlockedUntilAsync(
+            var blockedUntil = await attemptGuard.TryBeginAsync(
                 platformPersonId.Value, organizationId.Value, cancellationToken);
             if (blockedUntil is not null)
             {
@@ -1130,9 +1130,10 @@ internal static class PlayerSelfServiceEndpoints
                 organizationId.Value, request.SeatingCode, cancellationToken);
             if (deviceId is null)
             {
-                await attemptGuard.RecordFailureAsync(platformPersonId.Value, organizationId.Value, cancellationToken);
                 return Results.BadRequest(new { error = SeatingCodeErrorCodeNames.Invalid });
             }
+
+            await attemptGuard.ReturnAsync(platformPersonId.Value, organizationId.Value, cancellationToken);
 
             var assignment = await (
                 from a in dbContext.DeviceSeatAssignments.AsNoTracking().Active()
@@ -1458,7 +1459,7 @@ internal static class PlayerSelfServiceEndpoints
 
         var attemptScope = SeatingCodeAttemptScopeId(playerContextAccessor, personContextAccessor);
         if (attemptScope is null) return (Guid.Empty, Results.Unauthorized());
-        var blockedUntil = await attemptGuard.BlockedUntilAsync(attemptScope.Value, organizationId, cancellationToken);
+        var blockedUntil = await attemptGuard.TryBeginAsync(attemptScope.Value, organizationId, cancellationToken);
         if (blockedUntil is not null)
         {
             return (Guid.Empty, Results.Json(
@@ -1469,10 +1470,10 @@ internal static class PlayerSelfServiceEndpoints
         var deviceId = await seatingCodes.FindDeviceAsync(organizationId, seatingCode, cancellationToken);
         if (deviceId is null)
         {
-            await attemptGuard.RecordFailureAsync(attemptScope.Value, organizationId, cancellationToken);
             return (Guid.Empty, Results.BadRequest(new { error = SeatingCodeErrorCodeNames.Invalid }));
         }
 
+        await attemptGuard.ReturnAsync(attemptScope.Value, organizationId, cancellationToken);
         return (deviceId.Value, null);
     }
 

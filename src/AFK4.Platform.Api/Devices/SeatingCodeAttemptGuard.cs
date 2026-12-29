@@ -18,76 +18,101 @@ public sealed class SeatingCodeAttemptGuard(PlatformDbContext dbContext, TimePro
 
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
 
-    /// <summary>До какого времени ввод кодов закрыт этому игроку в этом клубе; null — открыт.</summary>
-    public async Task<DateTimeOffset?> BlockedUntilAsync(
+    /// <summary>
+    /// Засчитывает ввод кода ДО его поиска. null — ищите; иначе до этого времени ввод закрыт этому
+    /// игроку в этом клубе. Верный код свою попытку возвращает через <see cref="ReturnAsync"/>.
+    /// </summary>
+    public async Task<DateTimeOffset?> TryBeginAsync(
         Guid playerScopeId, Guid organizationId, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
-        var counters = await dbContext.SeatingCodeAttemptCounters
-            .AsNoTracking()
-            .Where(counter =>
-                (counter.Scope == SeatingCodeAttemptScopes.Player && counter.ScopeId == playerScopeId)
-                || (counter.Scope == SeatingCodeAttemptScopes.Organization && counter.ScopeId == organizationId))
-            .ToListAsync(cancellationToken);
-
-        DateTimeOffset? blockedUntil = null;
-        foreach (var counter in counters)
+        var blockedUntil = await CountAsync(
+            SeatingCodeAttemptScopes.Player, playerScopeId, MaxPlayerFailures, now, cancellationToken);
+        if (blockedUntil is not null)
         {
-            var limit = counter.Scope == SeatingCodeAttemptScopes.Player ? MaxPlayerFailures : MaxOrganizationFailures;
-            var windowEnds = counter.WindowStartedAtUtc.Add(Window);
-            if (windowEnds > now && counter.FailedCount >= limit && (blockedUntil is null || windowEnds > blockedUntil))
-            {
-                blockedUntil = windowEnds;
-            }
+            return blockedUntil;
+        }
+
+        blockedUntil = await CountAsync(
+            SeatingCodeAttemptScopes.Organization, organizationId, MaxOrganizationFailures, now, cancellationToken);
+        if (blockedUntil is not null)
+        {
+            await ReturnAsync(SeatingCodeAttemptScopes.Player, playerScopeId, cancellationToken);
         }
 
         return blockedUntil;
     }
 
-    public async Task RecordFailureAsync(Guid playerScopeId, Guid organizationId, CancellationToken cancellationToken)
+    /// <summary>Код оказался верным: засчитанная попытка не была промахом.</summary>
+    public async Task ReturnAsync(Guid playerScopeId, Guid organizationId, CancellationToken cancellationToken)
     {
-        var now = timeProvider.GetUtcNow();
-        await CountAsync(SeatingCodeAttemptScopes.Player, playerScopeId, now, cancellationToken);
-        await CountAsync(SeatingCodeAttemptScopes.Organization, organizationId, now, cancellationToken);
-        try
+        await ReturnAsync(SeatingCodeAttemptScopes.Player, playerScopeId, cancellationToken);
+        await ReturnAsync(SeatingCodeAttemptScopes.Organization, organizationId, cancellationToken);
+    }
+
+    private async Task ReturnAsync(string scope, Guid scopeId, CancellationToken cancellationToken)
+    {
+        var counter = await FindAsync(scope, scopeId, cancellationToken);
+        if (counter is not null)
         {
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException)
-        {
-            // Два первых промаха разом завели одну и ту же строку — один из них не засчитан. Это
-            // счёт попыток, а не деньги: промах на единицу лучше пятисотки человеку, который ошибся
-            // в цифре.
-            foreach (var entry in dbContext.ChangeTracker.Entries<SeatingCodeAttemptCounterEntity>().ToList())
+            await AttemptCounter.ChangeAsync(dbContext, counter, row =>
             {
-                entry.State = EntityState.Detached;
-            }
+                row.FailedCount = Math.Max(0, row.FailedCount - 1);
+                return true;
+            }, cancellationToken);
         }
     }
 
-    private async Task CountAsync(string scope, Guid scopeId, DateTimeOffset now, CancellationToken cancellationToken)
+    /// <returns>Конец окна, если предел выбран; null, если попытка засчитана.</returns>
+    private async Task<DateTimeOffset?> CountAsync(
+        string scope, Guid scopeId, int limit, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var counter = await dbContext.SeatingCodeAttemptCounters
-            .SingleOrDefaultAsync(candidate => candidate.Scope == scope && candidate.ScopeId == scopeId, cancellationToken);
+        var counter = await FindAsync(scope, scopeId, cancellationToken);
         if (counter is null)
         {
-            dbContext.SeatingCodeAttemptCounters.Add(new SeatingCodeAttemptCounterEntity
+            counter = new SeatingCodeAttemptCounterEntity
             {
                 Scope = scope,
                 ScopeId = scopeId,
-                FailedCount = 1,
                 WindowStartedAtUtc = now
-            });
-            return;
+            };
+            dbContext.SeatingCodeAttemptCounters.Add(counter);
+            try
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException)
+            {
+                // Строку разом завёл соседний запрос — считаем в ней.
+                dbContext.Entry(counter).State = EntityState.Detached;
+                counter = await FindAsync(scope, scopeId, cancellationToken);
+                if (counter is null)
+                {
+                    throw;
+                }
+            }
         }
 
-        if (now - counter.WindowStartedAtUtc >= Window)
+        var counted = await AttemptCounter.ChangeAsync(dbContext, counter, row =>
         {
-            counter.FailedCount = 1;
-            counter.WindowStartedAtUtc = now;
-            return;
-        }
+            if (row.FailedCount == 0 || now - row.WindowStartedAtUtc >= Window)
+            {
+                row.FailedCount = 0;
+                row.WindowStartedAtUtc = now;
+            }
 
-        counter.FailedCount++;
+            if (row.FailedCount >= limit)
+            {
+                return false;
+            }
+
+            row.FailedCount++;
+            return true;
+        }, cancellationToken);
+        return counted ? null : counter.WindowStartedAtUtc.Add(Window);
     }
+
+    private Task<SeatingCodeAttemptCounterEntity?> FindAsync(string scope, Guid scopeId, CancellationToken cancellationToken) =>
+        dbContext.SeatingCodeAttemptCounters
+            .SingleOrDefaultAsync(candidate => candidate.Scope == scope && candidate.ScopeId == scopeId, cancellationToken);
 }
