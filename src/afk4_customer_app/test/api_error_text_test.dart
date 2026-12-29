@@ -19,6 +19,13 @@ void main() {
     fallback: 'общий',
   );
 
+  test('встреча двух действий: не «занято», и ключ повтора остаётся', () {
+    const race = PlayerApiException(409, CommonErrorCodeNames.concurrentChange);
+
+    expect(describe(race), l.customerErrorConcurrentChange);
+    expect(race.isOutcomeUnknown, isTrue);
+  });
+
   test('обрыв связи важнее всего остального', () {
     expect(describe(const PlayerApiException(null, 'network')), l.customerErrorOffline);
   });

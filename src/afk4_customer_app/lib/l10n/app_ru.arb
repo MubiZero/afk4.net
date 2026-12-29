@@ -360,6 +360,7 @@
       }
     }
   },
+  "customerErrorConcurrentChange": "Не получилось. Попробуйте ещё раз.",
   "customerErrorFeatureOff": "Клуб отключил эту возможность",
   "customerErrorOffline": "Нет связи с сервером. Проверьте интернет.",
   "customerEventsCancel": "Не пойду",

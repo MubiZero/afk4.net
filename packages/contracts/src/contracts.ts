@@ -365,6 +365,14 @@ export const CommonErrorCodeNames = {
   VersionConflict: 'version_conflict',
   /** Ссылка ведёт в другую организацию. */
   OrganizationMismatch: 'organization_mismatch',
+  /** Два действия встретились: это не принято, а первое могло пройти. Повтор с тем же ключом безопасен. */
+  ConcurrentChange: 'concurrent_change',
+  /** Строка длиннее, чем вмещает поле. */
+  TooLong: 'too_long',
+  /** Запрос нельзя разобрать: не тот тип, пустое обязательное поле, непригодный символ или дата. */
+  InvalidRequest: 'invalid_request',
+  /** Сбой сервера: в ответе есть traceId, по нему его находят в журнале. */
+  ServerError: 'server_error',
 } as const;
 export type CommonErrorCodeName = (typeof CommonErrorCodeNames)[keyof typeof CommonErrorCodeNames];
 
@@ -3210,6 +3218,12 @@ export const NameLimits = {
   NameMax: 160,
   /** Логин сотрудника. */
   UserNameMax: 256,
+  /** Название зала. */
+  ZoneNameMax: 120,
+  /** Название ПК или места. */
+  SeatNameMax: 80,
+  /** Заголовок турнира и новости. */
+  TitleMax: 200,
 } as const;
 
 /**

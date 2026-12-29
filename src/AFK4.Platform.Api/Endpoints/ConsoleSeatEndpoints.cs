@@ -47,43 +47,56 @@ internal static class ConsoleSeatEndpoints
                 && candidate.OrganizationId == request.OrganizationId, cancellationToken);
             if (seat is null) return Results.NotFound(new { Error = "Seat was not found.", Code = ConsoleSeatErrorCodeNames.SeatNotFound });
 
-            // Место с ПК консольным не становится: две машины на одном месте — две правды о сессии.
-            var taken = await (
-                    from assignment in dbContext.DeviceSeatAssignments.Active()
-                    join device in dbContext.Devices on assignment.DeviceId equals device.DeviceId
-                    where assignment.SeatId == seat.SeatId
-                          && device.EnrollmentState != DeviceEnrollmentStateNames.Removed
-                          && device.EnrollmentState != DeviceEnrollmentStateNames.Rejected
-                    select assignment.DeviceSeatAssignmentId)
-                .AnyAsync(cancellationToken);
-            if (taken) return Results.Conflict(new { Error = "The seat already has a device.", Code = ConsoleSeatErrorCodeNames.SeatTaken });
-
             var now = timeProvider.GetUtcNow();
-            var console = new DeviceEntity
-            {
-                DeviceId = Guid.NewGuid(),
-                OrganizationId = seat.OrganizationId,
-                BranchId = branchId,
-                MachineName = name,
-                DisplayName = name,
-                // Ключа у консоли нет — она не входит в систему. Строка уникальна и ключом не является.
-                DevicePublicKey = $"console:{Guid.NewGuid():N}",
-                Role = DeviceRoleNames.Console,
-                EnrollmentState = DeviceEnrollmentStateNames.Approved,
-                IsLocked = true,
-                EnrolledAtUtc = now
-            };
-            dbContext.Devices.Add(console);
-            dbContext.DeviceSeatAssignments.Add(new DeviceSeatAssignmentEntity
-            {
-                DeviceSeatAssignmentId = Guid.NewGuid(),
-                OrganizationId = seat.OrganizationId,
-                BranchId = branchId,
-                SeatId = seat.SeatId,
-                DeviceId = console.DeviceId,
-                AttachedAtUtc = now
-            });
-            await dbContext.SaveChangesAsync(cancellationToken);
+            // «Свободно ли место» и вставка одной транзакцией: двойное нажатие ставило на место две консоли.
+            var taken = () => Results.Conflict(new { Error = "The seat already has a device.", Code = ConsoleSeatErrorCodeNames.SeatTaken });
+            DeviceEntity console = null!;
+            var refusal = await SerializableTransaction.RunAsync<IResult>(
+                dbContext,
+                async () =>
+                {
+                    // Место с ПК консольным не становится: две машины на одном месте — две правды о сессии.
+                    var occupied = await (
+                            from assignment in dbContext.DeviceSeatAssignments.Active()
+                            join device in dbContext.Devices on assignment.DeviceId equals device.DeviceId
+                            where assignment.SeatId == seat.SeatId
+                                  && device.EnrollmentState != DeviceEnrollmentStateNames.Removed
+                                  && device.EnrollmentState != DeviceEnrollmentStateNames.Rejected
+                            select assignment.DeviceSeatAssignmentId)
+                        .AnyAsync(cancellationToken);
+                    if (occupied) return taken();
+
+                    console = new DeviceEntity
+                    {
+                        DeviceId = Guid.NewGuid(),
+                        OrganizationId = seat.OrganizationId,
+                        BranchId = branchId,
+                        MachineName = name,
+                        DisplayName = name,
+                        // Ключа у консоли нет — она не входит в систему. Строка уникальна и ключом не является.
+                        DevicePublicKey = $"console:{Guid.NewGuid():N}",
+                        Role = DeviceRoleNames.Console,
+                        EnrollmentState = DeviceEnrollmentStateNames.Approved,
+                        IsLocked = true,
+                        EnrolledAtUtc = now
+                    };
+                    dbContext.Devices.Add(console);
+                    dbContext.DeviceSeatAssignments.Add(new DeviceSeatAssignmentEntity
+                    {
+                        DeviceSeatAssignmentId = Guid.NewGuid(),
+                        OrganizationId = seat.OrganizationId,
+                        BranchId = branchId,
+                        SeatId = seat.SeatId,
+                        DeviceId = console.DeviceId,
+                        AttachedAtUtc = now
+                    });
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                    return Results.Empty;
+                },
+                recoverStoredResultAsync: null,
+                whenExhausted: taken,
+                cancellationToken);
+            if (refusal != Results.Empty) return refusal;
 
             await WriteAuditAsync(auditRecordWriter, seat.OrganizationId, branchId, authorization.StaffContext.StaffUserId,
                 AuditActionNames.CreateConsoleSeat, "Device", console.DeviceId.ToString("D"), AuditOutcome.Succeeded,

@@ -1,3 +1,4 @@
+import { NameLimits } from '@afk4/contracts';
 import { formatMoneyInput } from '@afk4/money';
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@afk4/formatting';
 import { useEffect, useState } from 'react';
@@ -401,7 +402,7 @@ export function TariffsTab({
             <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitEdit(); }}>
               <div className="mgmt-form-grid">
                 <label>{t('op.settings.tariffs.name')}
-                  <input value={name} disabled={!canManageTariffs || busy} onChange={(event) => setName(event.currentTarget.value)} />
+                  <input value={name} maxLength={NameLimits.NameMax} disabled={!canManageTariffs || busy} onChange={(event) => setName(event.currentTarget.value)} />
                 </label>
                 <label>{t('op.settings.tariffs.pricePerHour')}
                   <input inputMode="decimal" value={pricePerHour} disabled={!canManageTariffs || busy} onChange={(event) => setPricePerHour(event.currentTarget.value)} />
@@ -446,7 +447,7 @@ export function TariffsTab({
           <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.tariffs.name')}
-                <input value={name} onChange={(event) => setName(event.currentTarget.value)} autoFocus />
+                <input value={name} maxLength={NameLimits.NameMax} onChange={(event) => setName(event.currentTarget.value)} autoFocus />
               </label>
               <label>{t('op.settings.tariffs.pricePerHour')}
                 <input inputMode="decimal" value={pricePerHour} onChange={(event) => setPricePerHour(event.currentTarget.value)} />

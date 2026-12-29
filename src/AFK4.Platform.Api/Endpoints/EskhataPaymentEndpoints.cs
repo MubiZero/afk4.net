@@ -34,7 +34,13 @@ internal static class EskhataPaymentEndpoints
             try
             {
                 using var doc = JsonDocument.Parse(raw);
-                if (!doc.RootElement.TryGetProperty("data", out var dataElement))
+                if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                {
+                    return Results.BadRequest();
+                }
+
+                if (!doc.RootElement.TryGetProperty("data", out var dataElement)
+                    || dataElement.ValueKind != JsonValueKind.Object)
                 {
                     return Results.Ok();
                 }
@@ -45,9 +51,9 @@ internal static class EskhataPaymentEndpoints
                 return Results.BadRequest();
             }
 
-            var orderStatus = data.TryGetProperty("orderStatus", out var s) ? s.GetString() : null;
-            var invoiceId = data.TryGetProperty("invoiceId", out var i) ? i.GetString() : null;
-            var orderId = data.TryGetProperty("orderId", out var o) ? o.GetString() : null;
+            var orderStatus = Text(data, "orderStatus");
+            var invoiceId = Text(data, "invoiceId");
+            var orderId = Text(data, "orderId");
             if (orderStatus != "COMPLETED" || string.IsNullOrEmpty(invoiceId) || string.IsNullOrEmpty(orderId))
             {
                 return Results.Ok(); // ack, не наш случай
@@ -95,4 +101,7 @@ internal static class EskhataPaymentEndpoints
                 : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }).RequireRateLimiting("payment-webhook");
     }
+
+    private static string? Text(JsonElement data, string name) =>
+        data.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }

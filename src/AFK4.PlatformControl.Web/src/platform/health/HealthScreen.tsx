@@ -34,7 +34,8 @@ const INCIDENT_LABEL_KEYS: Record<string, MessageKey> = {
   notification_queue_stuck: 'platform.health.incident.notification_queue_stuck',
   billing_outbox_stuck: 'platform.health.incident.billing_outbox_stuck',
   notification_queue_failing: 'platform.health.incident.notification_queue_failing',
-  billing_outbox_failing: 'platform.health.incident.billing_outbox_failing'
+  billing_outbox_failing: 'platform.health.incident.billing_outbox_failing',
+  server_errors: 'platform.health.incident.server_errors'
 };
 
 const QUEUE_LABEL_KEYS: Record<string, MessageKey> = {

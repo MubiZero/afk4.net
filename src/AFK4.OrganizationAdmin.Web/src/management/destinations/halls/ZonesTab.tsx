@@ -1,3 +1,4 @@
+import { NameLimits } from '@afk4/contracts';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { Button, Dialog } from '@afk4/ui/react';
@@ -420,7 +421,7 @@ export function ZonesTab({
           <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitZone(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.layout.zoneName')}
-                <input value={zoneName} onChange={(event) => setZoneName(event.currentTarget.value)} autoFocus />
+                <input value={zoneName} maxLength={NameLimits.ZoneNameMax} onChange={(event) => setZoneName(event.currentTarget.value)} autoFocus />
               </label>
               <label>{t('op.settings.layout.zoneOrder')}
                 <input inputMode="numeric" value={zoneSortOrder} onChange={(event) => setZoneSortOrder(event.currentTarget.value)} />
@@ -454,7 +455,7 @@ export function ZonesTab({
           <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitSeat(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.layout.seatName')}
-                <input value={seatName} onChange={(event) => setSeatName(event.currentTarget.value)} autoFocus />
+                <input value={seatName} maxLength={NameLimits.SeatNameMax} onChange={(event) => setSeatName(event.currentTarget.value)} autoFocus />
               </label>
               <label>{t('op.settings.layout.seatOrder')}
                 <input inputMode="numeric" value={seatSortOrder} onChange={(event) => setSeatSortOrder(event.currentTarget.value)} />

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@afk4/formatting';
 import { Newspaper } from 'lucide-react';
-import { MediaPurposeNames } from '@afk4/contracts';
+import { MediaPurposeNames, NameLimits } from '@afk4/contracts';
 import { MgmtTable } from './management/kit/MgmtTable';
 import { MgmtDrawer } from './management/kit/MgmtDrawer';
 import { ScreenAction } from './management/ManagementScreen';
@@ -300,7 +300,7 @@ export function NewsWorkspace({
           <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); if (canManage && !saving) void save(); }}>
             <label>
               {t('op.news.fieldTitle')}
-              <input value={form.title} disabled={!canManage} onChange={(event) => setForm({ ...form, title: event.target.value })} />
+              <input value={form.title} maxLength={NameLimits.TitleMax} disabled={!canManage} onChange={(event) => setForm({ ...form, title: event.target.value })} />
             </label>
             <label>
               {t('common.branch')}

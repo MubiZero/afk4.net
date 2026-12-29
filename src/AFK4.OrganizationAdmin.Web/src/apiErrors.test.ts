@@ -306,3 +306,16 @@ describe('accessHint', () => {
     expect(projectOperatorError(new PlatformApiError(status, 'failed'), t).accessHint).toBeUndefined();
   });
 });
+
+describe('код обращения', () => {
+  // Сбой сервера называет номер, по которому его находят в журнале.
+  it('показывает начало traceId в тексте необработанного сбоя', () => {
+    const failure = new PlatformApiError(500, 'x', { body: '{"code":"server_error","traceId":"1aed8e2852271bd8dfc7488b785dd92d"}' });
+    expect(projectOperatorError(failure, t).detail).toBe('Сервер вернул ошибку. Повторите позже. Код обращения: 1aed8e28');
+  });
+
+  it('слишком длинное название называет причину, а не «повторите позже»', () => {
+    const failure = new PlatformApiError(400, 'x', { body: '{"error":"too_long","code":"too_long","traceId":"abc","field":"Name","maxLength":120}' });
+    expect(projectOperatorError(failure, t)).toMatchObject({ detail: 'Слишком длинно. Сократите и сохраните ещё раз.', retryCanHelp: false });
+  });
+});

@@ -11,4 +11,13 @@ public static class NameLimits
 
     /// <summary>Логин сотрудника.</summary>
     public const int UserNameMax = 256;
+
+    /// <summary>Название зала.</summary>
+    public const int ZoneNameMax = 120;
+
+    /// <summary>Название ПК или места.</summary>
+    public const int SeatNameMax = 80;
+
+    /// <summary>Заголовок турнира и новости.</summary>
+    public const int TitleMax = 200;
 }

@@ -1,5 +1,7 @@
 using AFK4.Platform.Api;
+using System.Buffers;
 using System.Globalization;
+using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Options;
 using AFK4.Platform.Api.AntiFraud;
 using AFK4.Platform.Api.Payments.Eskhata;
@@ -161,12 +163,23 @@ builder.Services.AddCors(options =>
 });
 builder.Services.AddDbContext<PlatformDbContext>(options =>
 {
+    // Запасная строка — только для разработки: вне неё пустую настройку останавливает StartupSettingsCheck.
     var connectionString = builder.Configuration.GetConnectionString("PlatformDatabase")
         ?? "Host=localhost;Port=5432;Database=afk4_dev;Username=postgres";
 
     options.UseNpgsql(connectionString);
 });
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<ServerErrorCounter>();
+// Негодный запрос (не тот тип, null в обязательном поле) отвечает тем же телом с traceId, что и любой отказ.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.RespectNullableAnnotations = true;
+    options.SerializerOptions.TypeInfoResolver =
+        (options.SerializerOptions.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
+        .WithAddedModifier(RequestNullability.Apply);
+});
 builder.Services.AddScoped<IDeviceCredentialValidator, EfDeviceCredentialValidator>();
 builder.Services.AddScoped<EfSeatingCodeService>();
 builder.Services.AddScoped<DevicePlayerSignInService>();
@@ -643,6 +656,12 @@ if (!allowDeveloperCorsOrigins && organizationAdminBrowserOrigins.Length + platf
 // staging, где инстанс один. Включать это там, где контейнеров несколько, нельзя: одновременный
 // Migrate из двух процессов конфликтует, и такой установке нужен отдельный шаг миграции.
 var migrateAndExit = args.Contains("--migrate", StringComparer.Ordinal);
+// До миграций: без ключей этот контейнер работать не будет, и схему под него менять незачем.
+if (!migrateAndExit)
+{
+    StartupSettingsCheck.Run(app.Configuration, app.Environment, app.Logger);
+}
+
 if (migrateAndExit || app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 {
     await using var migrationScope = app.Services.CreateAsyncScope();
@@ -683,6 +702,34 @@ app.Services.GetRequiredService<EmbeddedTemplateProvider>().EnsureKeysPresent(No
 app.UseForwardedHeaders();
 
 app.UseCors(CombinedWebCorsPolicyName);
+// После CORS, чтобы браузер прочитал и ответ об ошибке; раньше всего остального, чтобы поймать всё.
+app.UseMiddleware<ApiErrorMiddleware>();
+// Тело "null" привязка отдала бы обработчику как есть, и он упал бы на первом же поле.
+app.Use(async (httpContext, next) =>
+{
+    if (httpContext.Request.HasJsonContentType())
+    {
+        var reader = httpContext.Request.BodyReader;
+        var read = await reader.ReadAtLeastAsync(1, httpContext.RequestAborted);
+        var isNull = StartsWithNull(read.Buffer);
+        reader.AdvanceTo(read.Buffer.Start);
+        // Кто читает тело потоком (вебхук банка), должен увидеть и уже взятые из соединения байты.
+        httpContext.Request.Body = reader.AsStream(leaveOpen: true);
+        if (isNull)
+        {
+            throw new BadHttpRequestException("The request body must not be null.");
+        }
+    }
+
+    await next(httpContext);
+
+    static bool StartsWithNull(ReadOnlySequence<byte> buffer)
+    {
+        var bytes = new SequenceReader<byte>(buffer);
+        bytes.AdvancePastAny((byte)' ', (byte)'\t', (byte)'\r', (byte)'\n');
+        return bytes.TryPeek(out var first) && first == (byte)'n';
+    }
+});
 app.Use(async (httpContext, next) =>
 {
     if (httpContext.Request.Path.StartsWithSegments("/api/install") &&

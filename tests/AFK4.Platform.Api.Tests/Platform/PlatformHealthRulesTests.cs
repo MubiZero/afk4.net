@@ -13,6 +13,16 @@ public sealed class PlatformHealthRulesTests
         new(jobs, 0, 0, 0, 0, processStartedAtUtc);
 
     [Fact]
+    public void ServerErrorBurst_OpensAnIncident()
+    {
+        var problem = Assert.Single(PlatformHealthRules.Evaluate(Snapshot() with { ServerErrorBurst = 12 }, Now));
+
+        Assert.Equal(PlatformIncidentKindNames.ServerErrors, problem.Kind);
+        Assert.Contains("12", problem.DetailsJson);
+        Assert.Contains(problem.Kind, PlatformHealthRules.EvaluatedKinds);
+    }
+
+    [Fact]
     public void FreshSuccess_ProducesNoProblem()
     {
         var problems = PlatformHealthRules.Evaluate(

@@ -1,3 +1,4 @@
+import { NameLimits } from '@afk4/contracts';
 import { formatMoneyInput } from '@afk4/money';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@afk4/i18n';
@@ -341,7 +342,7 @@ export function PackagesTab({
             <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitEdit(); }}>
               <div className="mgmt-form-grid">
                 <label>{t('op.settings.packages.name')}
-                  <input value={name} disabled={!canManagePackages || busy} onChange={(event) => setName(event.currentTarget.value)} />
+                  <input value={name} maxLength={NameLimits.NameMax} disabled={!canManagePackages || busy} onChange={(event) => setName(event.currentTarget.value)} />
                 </label>
                 <label>{t('common.price')}
                   <input inputMode="decimal" value={price} disabled={!canManagePackages || busy} onChange={(event) => setPrice(event.currentTarget.value)} />
@@ -367,7 +368,7 @@ export function PackagesTab({
           <form className="mgmt-form" onSubmit={(event) => { event.preventDefault(); void submitCreate(); }}>
             <div className="mgmt-form-grid">
               <label>{t('op.settings.packages.name')}
-                <input value={name} onChange={(event) => setName(event.currentTarget.value)} autoFocus />
+                <input value={name} maxLength={NameLimits.NameMax} onChange={(event) => setName(event.currentTarget.value)} autoFocus />
               </label>
               <label>{t('common.price')}
                 <input inputMode="decimal" value={price} onChange={(event) => setPrice(event.currentTarget.value)} />

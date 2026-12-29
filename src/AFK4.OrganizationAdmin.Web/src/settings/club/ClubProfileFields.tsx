@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { BRAND_COLORS, BRAND_COLOR_LABEL_KEYS, Select } from '@afk4/ui/react';
 import { useI18n } from '@afk4/i18n';
 import type { MessageKey } from '@afk4/i18n';
-import { MediaPurposeNames, SupportedLocales } from '@afk4/contracts';
+import { MediaPurposeNames, SupportedLocales, NameLimits } from '@afk4/contracts';
 import { MediaUpload } from '../../components/MediaUpload';
 import { GalleryUpload, type GalleryPhoto } from '../../components/GalleryUpload';
 import type { OperatorBackendContext } from '../../operatorTypes';
@@ -77,7 +77,7 @@ export function ClubProfileFields({ form, brand, currencyCode, backend, disabled
           <div className="mgmt-section-title"><span>{t('op.club.section.identity')}</span></div>
           <div className="club-identity-grid">
             <label className="club-identity-name">{t('op.settings.profile.clubName')}
-              <input value={form.name} disabled={disabled} onChange={(e) => onField('name', e.currentTarget.value)} />
+              <input value={form.name} maxLength={NameLimits.NameMax} disabled={disabled} onChange={(e) => onField('name', e.currentTarget.value)} />
             </label>
             <label className="club-identity-desc">{t('common.description')}
               <textarea value={form.description} placeholder={t('op.club.ph.description')} disabled={disabled} onChange={(e) => onField('description', e.currentTarget.value)} />

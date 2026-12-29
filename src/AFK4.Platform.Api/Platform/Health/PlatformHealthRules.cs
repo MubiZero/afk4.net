@@ -15,7 +15,8 @@ public sealed record HealthSnapshot(
     int NotificationStuck,
     int BillingOutboxFailed,
     int BillingOutboxStuck,
-    DateTimeOffset ProcessStartedAtUtc);
+    DateTimeOffset ProcessStartedAtUtc,
+    int ServerErrorBurst = 0);
 
 public sealed record DetectedProblem(string Kind, string DedupKey, string Severity, string DetailsJson);
 
@@ -47,7 +48,8 @@ public static class PlatformHealthRules
         PlatformIncidentKindNames.NotificationQueueStuck,
         PlatformIncidentKindNames.BillingOutboxStuck,
         PlatformIncidentKindNames.NotificationQueueFailing,
-        PlatformIncidentKindNames.BillingOutboxFailing
+        PlatformIncidentKindNames.BillingOutboxFailing,
+        PlatformIncidentKindNames.ServerErrors
     ];
 
     /// <summary>Задания, чья остановка стоит денег: счета не выставляются, письма не уходят.</summary>
@@ -118,6 +120,11 @@ public static class PlatformHealthRules
         if (snapshot.BillingOutboxFailed > 0)
         {
             problems.Add(Queue(PlatformIncidentKindNames.BillingOutboxFailing, "failed", snapshot.BillingOutboxFailed));
+        }
+
+        if (snapshot.ServerErrorBurst > 0)
+        {
+            problems.Add(Queue(PlatformIncidentKindNames.ServerErrors, "errors", snapshot.ServerErrorBurst));
         }
 
         return problems;

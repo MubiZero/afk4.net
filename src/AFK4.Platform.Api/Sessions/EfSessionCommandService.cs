@@ -168,7 +168,17 @@ public sealed class EfSessionCommandService(
             cancellationToken);
     }
 
-    public async Task<SessionCommandServiceResult> ExtendSessionAsync(
+    public Task<SessionCommandServiceResult> ExtendSessionAsync(
+        Guid sessionId,
+        Guid actorStaffUserId,
+        ExtendSessionRequest request,
+        CancellationToken cancellationToken) =>
+        ReplayIfRacedAsync(
+            sessionId, "extend", request.IdempotencyKey, request,
+            () => ExtendSessionOnceAsync(sessionId, actorStaffUserId, request, cancellationToken),
+            cancellationToken);
+
+    private async Task<SessionCommandServiceResult> ExtendSessionOnceAsync(
         Guid sessionId,
         Guid actorStaffUserId,
         ExtendSessionRequest request,
@@ -356,7 +366,17 @@ public sealed class EfSessionCommandService(
             : (null, null);
     }
 
-    public async Task<SessionCommandServiceResult> TransferSessionAsync(
+    public Task<SessionCommandServiceResult> TransferSessionAsync(
+        Guid sessionId,
+        Guid actorStaffUserId,
+        TransferSessionRequest request,
+        CancellationToken cancellationToken) =>
+        ReplayIfRacedAsync(
+            sessionId, "transfer", request.IdempotencyKey, request,
+            () => TransferSessionOnceAsync(sessionId, actorStaffUserId, request, cancellationToken),
+            cancellationToken);
+
+    private async Task<SessionCommandServiceResult> TransferSessionOnceAsync(
         Guid sessionId,
         Guid actorStaffUserId,
         TransferSessionRequest request,
@@ -506,7 +526,17 @@ public sealed class EfSessionCommandService(
         return result;
     }
 
-    public async Task<SessionCommandServiceResult> PauseSessionAsync(
+    public Task<SessionCommandServiceResult> PauseSessionAsync(
+        Guid sessionId,
+        Guid actorStaffUserId,
+        PauseSessionRequest request,
+        CancellationToken cancellationToken) =>
+        ReplayIfRacedAsync(
+            sessionId, "pause", request.IdempotencyKey, request,
+            () => PauseSessionOnceAsync(sessionId, actorStaffUserId, request, cancellationToken),
+            cancellationToken);
+
+    private async Task<SessionCommandServiceResult> PauseSessionOnceAsync(
         Guid sessionId,
         Guid actorStaffUserId,
         PauseSessionRequest request,
@@ -597,7 +627,17 @@ public sealed class EfSessionCommandService(
         return result;
     }
 
-    public async Task<SessionCommandServiceResult> ResumeSessionAsync(
+    public Task<SessionCommandServiceResult> ResumeSessionAsync(
+        Guid sessionId,
+        Guid actorStaffUserId,
+        ResumeSessionRequest request,
+        CancellationToken cancellationToken) =>
+        ReplayIfRacedAsync(
+            sessionId, "resume", request.IdempotencyKey, request,
+            () => ResumeSessionOnceAsync(sessionId, actorStaffUserId, request, cancellationToken),
+            cancellationToken);
+
+    private async Task<SessionCommandServiceResult> ResumeSessionOnceAsync(
         Guid sessionId,
         Guid actorStaffUserId,
         ResumeSessionRequest request,
@@ -769,7 +809,17 @@ public sealed class EfSessionCommandService(
         return new PowerRestore(session.SessionId, returnedMinutes, paused);
     }
 
-    public async Task<SessionCommandServiceResult> EndSessionAsync(
+    public Task<SessionCommandServiceResult> EndSessionAsync(
+        Guid sessionId,
+        Guid actorStaffUserId,
+        EndSessionRequest request,
+        CancellationToken cancellationToken) =>
+        ReplayIfRacedAsync(
+            sessionId, "end", request.IdempotencyKey, request,
+            () => EndSessionOnceAsync(sessionId, actorStaffUserId, request, cancellationToken),
+            cancellationToken);
+
+    private async Task<SessionCommandServiceResult> EndSessionOnceAsync(
         Guid sessionId,
         Guid actorStaffUserId,
         EndSessionRequest request,
@@ -895,6 +945,51 @@ public sealed class EfSessionCommandService(
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Двойное нажатие и повтор после обрыва приходят, пока первый запрос ещё пишется: оба не видят ответа по
+    /// ключу, и проигравший получает отмену транзакции, занятый ключ или уже изменённую сессию. Его честный
+    /// ответ — записанный победителем, а не «ошибка сервера» и не «сессию уже изменили».
+    /// </summary>
+    private async Task<SessionCommandServiceResult> ReplayIfRacedAsync<TRequest>(
+        Guid sessionId,
+        string operation,
+        string idempotencyKey,
+        TRequest request,
+        Func<Task<SessionCommandServiceResult>> attempt,
+        CancellationToken cancellationToken)
+    {
+        SessionCommandServiceResult result;
+        try
+        {
+            result = await attempt();
+        }
+        catch (Exception exception) when (
+            exception is DbUpdateException || RelationalFailureClassifier.IsSerializationFailure(exception))
+        {
+            dbContext.ChangeTracker.Clear();
+            if (await RecordedAsync() is { } recorded)
+            {
+                return recorded;
+            }
+
+            throw;
+        }
+
+        return result.Succeeded ? result : await RecordedAsync() ?? result;
+
+        async Task<SessionCommandServiceResult?> RecordedAsync()
+        {
+            var session = await dbContext.Sessions.AsNoTracking()
+                .Where(candidate => candidate.SessionId == sessionId)
+                .Select(candidate => new { candidate.OrganizationId, candidate.BranchId })
+                .SingleOrDefaultAsync(cancellationToken);
+            return session is null || string.IsNullOrWhiteSpace(idempotencyKey)
+                ? null
+                : await GetExistingIdempotencyAsync(
+                    session.OrganizationId, session.BranchId, operation, idempotencyKey, request, cancellationToken);
+        }
     }
 
     private async Task<IReadOnlyList<DeviceCommandDto>> GetPendingEndCommandsAsync(
