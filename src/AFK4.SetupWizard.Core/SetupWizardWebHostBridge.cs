@@ -1,4 +1,5 @@
-﻿using System.Net.Http;
+﻿using System.Net;
+using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -93,6 +94,15 @@ public sealed class SetupWizardWebHostBridge(
                 ok: false,
                 payload: null,
                 new SetupWizardWebBridgeError(exception.Code, exception.Message, exception.RemainingAttempts));
+        }
+        catch (Exception exception) when (TransportCodeFor(exception) is not null)
+        {
+            // Обрыв связи не должен читаться как неверный ПИН или отказ шага: код общий для всех запросов.
+            return CreateResponse(
+                request.RequestId,
+                ok: false,
+                payload: null,
+                new SetupWizardWebBridgeError(TransportCodeFor(exception)!, exception.Message));
         }
         catch (Exception exception) when (exception is InvalidOperationException or HttpRequestException or JsonException)
         {
@@ -543,6 +553,18 @@ public sealed class SetupWizardWebHostBridge(
         return payload.Deserialize(typeInfo)
             ?? throw new InvalidOperationException("Host bridge payload is invalid.");
     }
+
+    /// <summary>Сервер не дозвались, не дождались или он отказал сам. null — это не про связь.</summary>
+    private static string? TransportCodeFor(Exception exception) => exception switch
+    {
+        // Так HttpClient сообщает о своём пределе ожидания.
+        OperationCanceledException { InnerException: TimeoutException } => "wizard_server_timeout",
+        HttpRequestException { StatusCode: null } => "wizard_no_connection",
+        HttpRequestException { StatusCode: HttpStatusCode.RequestTimeout or HttpStatusCode.GatewayTimeout } => "wizard_server_timeout",
+        HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } => "wizard_rate_limited",
+        HttpRequestException { StatusCode: >= HttpStatusCode.InternalServerError } => "wizard_server_error",
+        _ => null
+    };
 
     private static string ErrorCodeFor(string? requestType) => requestType switch
     {

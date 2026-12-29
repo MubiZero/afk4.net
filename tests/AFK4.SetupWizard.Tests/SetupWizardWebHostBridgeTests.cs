@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Net;
+using System.Text.Json;
 using AFK4.SetupWizard.Core;
 using AFK4.SetupWizard.Core.Kiosk;
 using AFK4.SetupWizard.Tests.Kiosk;
@@ -903,6 +904,33 @@ public sealed class SetupWizardWebHostBridgeTests
         Assert.NotNull(dependencies.Bootstrap.Written);
     }
 
+    // --- нет связи ------------------------------------------------------------------------
+
+    // Обрыв связи не должен читаться как неверный ПИН: человек перебирает пароли и запирает вход.
+    public static TheoryData<Exception, string> TransportFailures() => new()
+    {
+        { new HttpRequestException("no such host"), "wizard_no_connection" },
+        { new TaskCanceledException("timeout", new TimeoutException()), "wizard_server_timeout" },
+        { new HttpRequestException("504", null, HttpStatusCode.GatewayTimeout), "wizard_server_timeout" },
+        { new HttpRequestException("503", null, HttpStatusCode.ServiceUnavailable), "wizard_server_error" },
+        { new HttpRequestException("429", null, HttpStatusCode.TooManyRequests), "wizard_rate_limited" },
+        // Неверный ПИН-код остаётся отказом входа.
+        { new HttpRequestException("401", null, HttpStatusCode.Unauthorized), "wizard_phone_sign_in_failed" },
+    };
+
+    [Theory]
+    [MemberData(nameof(TransportFailures))]
+    public async Task PhoneSignIn_NamesTransportFailuresApartFromABadPin(Exception failure, string code)
+    {
+        var bridge = CreateBridge(out var deps);
+        deps.Api.PhoneSignInThrows = failure;
+
+        var response = await Send(bridge, "wizard:phoneSignIn", """{"phone":"+992900000000","password":"246813"}""");
+
+        Assert.False(response.GetProperty("ok").GetBoolean());
+        Assert.Equal(code, response.GetProperty("error").GetProperty("code").GetString());
+    }
+
     private static async Task<JsonElement> Send(SetupWizardWebHostBridge bridge, string type, string payloadJson)
     {
         var message = $$"""{"type":"{{type}}","requestId":"r-1","payload":{{payloadJson}}}""";
@@ -971,9 +999,12 @@ public sealed class SetupWizardWebHostBridgeTests
         public SetupWizardApiException? ResetByPhoneThrows { get; set; }
         public IReadOnlyList<InstallBranchDto> Branches { get; set; } = [];
 
+        public Exception? PhoneSignInThrows { get; set; }
+
         public Task<StaffSignInResponse> SignInByPhoneAsync(string phoneNumber, string password, CancellationToken cancellationToken)
         {
             PhoneSignIn = (phoneNumber, password);
+            if (PhoneSignInThrows is not null) return Task.FromException<StaffSignInResponse>(PhoneSignInThrows);
             return Task.FromResult(SignInResponse());
         }
 

@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text;
 using System.Text.Json;
 using AFK4.SetupWizard.Core;
@@ -173,6 +173,18 @@ public sealed class SetupWizardApiClientTests
 
         Assert.Equal("invalid_code", exception.Code);
         Assert.Equal(2, exception.RemainingAttempts);
+    }
+
+    // Прокси отдал 502 без тела с кодом: это сбой связи, а не отказ сброса.
+    [Fact]
+    public async Task ForgotPasswordByPhoneAsync_OnServerFailure_ThrowsHttpFailureWithStatus()
+    {
+        var client = CreateClient(new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.BadGateway)));
+
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(
+            () => client.ForgotPasswordByPhoneAsync("+992937380070", CancellationToken.None));
+
+        Assert.Equal(HttpStatusCode.BadGateway, exception.StatusCode);
     }
 
     [Fact]

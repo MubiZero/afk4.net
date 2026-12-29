@@ -11,6 +11,7 @@ import {
 import { HostBridgeRequestError, isHostBridgeUnavailableError } from './hostBridge';
 import { fullPhoneDigits, isCompleteLocalPhone, isIncompleteLocalPhone, localPhoneDigits } from '@afk4/formatting';
 import { WizardStepLayout } from './WizardStepLayout';
+import { isConnectionError, wizardErrorMessage } from './wizardErrors';
 
 export type ResetChannel = 'email' | 'phone';
 
@@ -204,7 +205,7 @@ export function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenProps) {
 }
 
 function requestError(channel: ResetChannel, cause: unknown, t: (key: MessageKey) => string): string {
-  if (channel === 'email' && !isHostBridgeUnavailableError(cause)) {
+  if (channel === 'email' && !isHostBridgeUnavailableError(cause) && !isConnectionError(cause)) {
     return t('auth.forgot.email.error');
   }
   return projectResetError(cause, t);
@@ -213,6 +214,9 @@ function requestError(channel: ResetChannel, cause: unknown, t: (key: MessageKey
 function projectResetError(cause: unknown, t: (key: MessageKey) => string): string {
   if (isHostBridgeUnavailableError(cause)) {
     return t('setup.wizard.phoneLogin.error.bridgeMissing');
+  }
+  if (isConnectionError(cause)) {
+    return wizardErrorMessage(cause, t, 'auth.forgot.phone.error.generic');
   }
   if (cause instanceof HostBridgeRequestError) {
     return describePasswordResetError(cause.code, cause.remainingAttempts, t);

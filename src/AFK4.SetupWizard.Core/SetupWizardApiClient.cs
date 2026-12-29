@@ -350,6 +350,12 @@ public sealed class SetupWizardApiClient(HttpClient httpClient) : ISetupWizardAp
         var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
         var failure = ReadFailure(errorBody);
 
+        // Без кода и с 5xx/429 это не отказ сброса, а сбой связи: мост назовёт его своим кодом.
+        if (failure.Code is null && ((int)response.StatusCode >= 500 || response.StatusCode == HttpStatusCode.TooManyRequests))
+        {
+            throw HttpFailure.For(response.StatusCode, $"Platform API returned {(int)response.StatusCode} for {path}.");
+        }
+
         throw new SetupWizardApiException(
             failure.Code ?? "reset_failed",
             $"Platform API returned {(int)response.StatusCode} for {path}.",
