@@ -20,7 +20,7 @@ import {
   mapMovementsToRows, filterByType, filterByPeriod, groupByDay, clubDayKey, summarize, buildCsv, movementStatusTone,
   type JournalTypeFilter, type JournalPeriod, type MovementType,
 } from './journalModel';
-import { formatDateParts } from '@afk4/formatting';
+import { formatDateParts, toDateInputValue } from '@afk4/formatting';
 
 const TYPE_FILTERS: JournalTypeFilter[] = ['all', 'purchase', 'sale', 'refund', 'adjustment'];
 const PERIODS: JournalPeriod[] = ['today', 'week', 'all'];
@@ -136,7 +136,7 @@ export function JournalWorkspace({
       formatMoney: (minor) => minorToMajor(minor).toFixed(2),
       formatDateTime: (iso) => new Date(iso).toISOString().replace('T', ' ').slice(0, 16),
     });
-    downloadTextFile(`stock-journal-${new Date(nowMs).toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
+    downloadTextFile(`stock-journal-${toDateInputValue(new Date(nowMs))}.csv`, csv, 'text/csv;charset=utf-8');
   };
 
   const capReached = movements.length >= MOVEMENT_LIMIT;
