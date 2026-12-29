@@ -20,6 +20,7 @@ import { Button, Money, SectionHeader, Dialog, useLoadable } from '@afk4/ui/reac
 import { UserRoundPlus } from 'lucide-react';
 import { useFeedbackToasts } from './useFeedbackToasts';
 import { useOnReconnect } from './useOnReconnect';
+import { realtimeRetryDelayMs } from './operatorRealtime';
 import { useClubSuspended } from './billing/clubStatus';
 import { ViewOnlyNotice } from './management/ViewOnlyNotice';
 import { WifiOff } from 'lucide-react';
@@ -113,6 +114,10 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient, isO
   const [ledgerError, setLedgerError] = useState<string | null>(null);
   const [loadedAtMs, setLoadedAtMs] = useState<number | null>(cachedSnapshot?.loadedAtMs ?? null);
   const clubSuspended = useClubSuspended();
+  // Сколько раз подряд список не пришёл: от этого зависит пауза перед следующей попыткой.
+  const [loadFailures, setLoadFailures] = useState(0);
+  const loadFailuresRef = useRef(loadFailures);
+  loadFailuresRef.current = loadFailures;
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [correctionAccount, setCorrectionAccount] = useState<CorrectionAccount>('wallet');
   const [correctionDirection, setCorrectionDirection] = useState<CorrectionDirection>('credit');
@@ -166,7 +171,8 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient, isO
       if (!cachedSnapshot) {
         // Холодный вход (данных ещё нет) → показываем скелетон. Тёплый возврат/поиск при уже
         // показанных данных ревалидируем молча, не сбрасывая экран в загрузку.
-        setLoadStatus('loading');
+        // Повтор после неудачи идёт молча: иначе полоса и запрет действий мигали бы на каждой попытке.
+        setLoadStatus((current) => current === 'failed' ? current : 'loading');
       }
       try {
         const { clients: nextClients, hasMore: nextHasMore } = await fetchPlayersData(backend, t, clientSearch, { segment: segmentParam });
@@ -191,10 +197,15 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient, isO
           return resolved;
         });
         setLoadStatus('backend');
+        setLoadFailures(0);
       } catch (error) {
         if (!disposed) {
           setLoadStatus('failed');
-          setFeedback({ label: t('op.players.error.loadFailed'), state: 'failed', detail: projectOperatorError(error, t).detail });
+          // О повторной неудаче уже сказано полосой: всплывающее окно на каждую попытку не нужно.
+          if (loadFailuresRef.current === 0) {
+            setFeedback({ label: t('op.players.error.loadFailed'), state: 'failed', detail: projectOperatorError(error, t).detail });
+          }
+          setLoadFailures((count) => count + 1);
         }
       }
     };
@@ -463,8 +474,15 @@ export function BackendPlayersWorkspace({ currencyCode, backend, openClient, isO
     setWalletReloadNonce((nonce) => nonce + 1);
     setLedgerReloadNonce((nonce) => nonce + 1);
   };
-  useOnReconnect(isOffline, reloadAll);
   const stale = backend !== null && (isOffline || loadStatus === 'failed');
+  useOnReconnect(stale, reloadAll);
+  // Список не пришёл, а карта связи не теряла (одиночный обрыв): «вернулась» сказать некому,
+  // поэтому раздел пробует снова сам, с нарастающей паузой.
+  useEffect(() => {
+    if (loadFailures === 0) return undefined;
+    const timer = window.setTimeout(() => setReloadTick((tick) => tick + 1), realtimeRetryDelayMs(loadFailures - 1));
+    return () => window.clearTimeout(timer);
+  }, [loadFailures]);
   // Одна причина на все действия раздела: приостановленному клубу сервер откажет, а без связи
   // деньги приняли бы по старым цифрам.
   const writeBlockedReason = clubSuspended ? t('op.shell.club.blocked') : stale ? t('op.players.offlineBlocked') : null;

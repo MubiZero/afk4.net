@@ -111,6 +111,16 @@ describe('BackendPlayersWorkspace · заход из палитры', () => {
     expect(screen.getByRole('button', { name: 'Повторить' })).toBeDefined();
   });
 
+  // Одиночный обрыв: карта связи не теряла, и «вернулась» сказать некому.
+  it('после неудачной загрузки перечитывает список сам', async () => {
+    searchPlayers.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
+    renderWorkspace();
+
+    await screen.findByRole('button', { name: 'Повторить' });
+    await screen.findByText('Фаррух Азизов', { selector: '.ui-inspector-title' }, { timeout: 5000 });
+    expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull();
+  }, 10_000);
+
   // Приостановленному клубу сервер откажет после того, как администратор возьмёт наличные.
   it('приостановленному клубу не даёт завести клиента и говорит почему', async () => {
     const before = backend.session.permissions;
