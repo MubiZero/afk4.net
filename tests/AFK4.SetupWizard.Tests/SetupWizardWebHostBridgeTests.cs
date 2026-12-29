@@ -914,6 +914,8 @@ public sealed class SetupWizardWebHostBridgeTests
         { new HttpRequestException("504", null, HttpStatusCode.GatewayTimeout), "wizard_server_timeout" },
         { new HttpRequestException("503", null, HttpStatusCode.ServiceUnavailable), "wizard_server_error" },
         { new HttpRequestException("429", null, HttpStatusCode.TooManyRequests), "wizard_rate_limited" },
+        // Вошёл, но ставить ПК этой роли нельзя: повтор не поможет.
+        { new HttpRequestException("403", null, HttpStatusCode.Forbidden), "wizard_forbidden" },
         // Неверный ПИН-код остаётся отказом входа.
         { new HttpRequestException("401", null, HttpStatusCode.Unauthorized), "wizard_phone_sign_in_failed" },
     };

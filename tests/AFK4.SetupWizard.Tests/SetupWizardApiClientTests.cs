@@ -187,6 +187,21 @@ public sealed class SetupWizardApiClientTests
         Assert.Equal(HttpStatusCode.BadGateway, exception.StatusCode);
     }
 
+    // Страница оплаты интернета или заглушка провайдера: 200, но не ответ платформы. ПИН тут ни при чём.
+    [Fact]
+    public async Task SignInByPhoneAsync_OnForeignPage_ThrowsServerFailure()
+    {
+        var client = CreateClient(new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("<html>pay for internet</html>", Encoding.UTF8, "text/html")
+        }));
+
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(
+            () => client.SignInByPhoneAsync("+992937380070", "246813", CancellationToken.None));
+
+        Assert.Equal(HttpStatusCode.BadGateway, exception.StatusCode);
+    }
+
     [Fact]
     public async Task EnrollAuthenticatedAsync_AttachesBearerToken_PostsToAuthEnroll()
     {

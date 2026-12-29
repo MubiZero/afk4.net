@@ -563,6 +563,8 @@ public sealed class SetupWizardWebHostBridge(
         HttpRequestException { StatusCode: HttpStatusCode.RequestTimeout or HttpStatusCode.GatewayTimeout } => "wizard_server_timeout",
         HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } => "wizard_rate_limited",
         HttpRequestException { StatusCode: >= HttpStatusCode.InternalServerError } => "wizard_server_error",
+        // Не про связь, но и не про этот шаг: у роли нет права ставить ПК, повтор не поможет.
+        HttpRequestException { StatusCode: HttpStatusCode.Forbidden } => "wizard_forbidden",
         _ => null
     };
 

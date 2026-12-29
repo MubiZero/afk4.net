@@ -434,7 +434,17 @@ public sealed class SetupWizardApiClient(HttpClient httpClient) : ISetupWizardAp
     private static async Task<T> ReadRequiredAsync<T>(
         HttpResponseMessage response, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken)
     {
-        var value = await response.Content.ReadFromJsonAsync(typeInfo, cancellationToken);
+        T? value;
+        try
+        {
+            value = await response.Content.ReadFromJsonAsync(typeInfo, cancellationToken);
+        }
+        catch (JsonException)
+        {
+            // 200 с чужой страницей (оплата интернета, заглушка провайдера): это не ответ платформы.
+            throw HttpFailure.For(HttpStatusCode.BadGateway, "The response is not a platform API answer.");
+        }
+
         return value ?? throw new InvalidOperationException($"Response body did not contain {typeof(T).Name}.");
     }
 }

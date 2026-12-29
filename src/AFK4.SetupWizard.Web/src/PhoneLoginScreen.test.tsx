@@ -206,6 +206,7 @@ describe('PhoneLoginScreen · отказ входа', () => {
     ['wizard_server_error', /сервер вернул ошибку/i],
     ['wizard_rate_limited', /подождите минуту/i],
     ['too_many_password_attempts', /15 минут/i],
+    ['wizard_forbidden', /нет права ставить ПК/i],
     ['wizard_phone_sign_in_failed', /проверьте данные и пин-код/i],
   ])('%s', async (code, expected) => {
     expect(await submitAndReadAlert(code)).toMatch(expected);

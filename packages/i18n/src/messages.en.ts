@@ -4689,6 +4689,7 @@ export const en = {
   "setup.wizard.device.seat.willCreate": "No free seats in the hall. A new one will be created: “{name}”.",
   "setup.wizard.error.bridgeMissing": "The wizard screen lost its connection to the program. Restart the setup wizard.",
   "setup.wizard.error.discover": "You are signed in, but the club data did not load. Try again.",
+  "setup.wizard.error.forbidden": "This account may not set up PCs. Sign in as the club owner, a branch manager or a technician.",
   "setup.wizard.error.invalidPhone": "Check the number: the invite is sent by SMS, and this one cannot receive it.",
   "setup.wizard.error.planLimitReached": "The club's plan does not allow adding more PCs: the free plan has up to 10 PCs for the whole club. The owner lifts the limit in the AFK4.NET Panel (Network → Subscription) with a trial or the per-PC plan.",
   "setup.wizard.error.rateLimited": "Too many requests in a row. Wait a minute and try again.",

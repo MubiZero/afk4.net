@@ -32,6 +32,7 @@ const CODE_KEYS = {
   wizard_server_error: 'error.status.server',
   wizard_rate_limited: 'setup.wizard.error.rateLimited',
   wizard_discover_failed: 'setup.wizard.error.discover',
+  wizard_forbidden: 'setup.wizard.error.forbidden',
   wizard_create_seat_failed: 'setup.wizard.device.error.createSeat',
   wizard_enroll_failed: 'setup.wizard.device.error.enroll',
   // Регистрация прошла, а настройка на эту машину не легла — почти всегда права. Под общим
