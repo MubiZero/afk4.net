@@ -3,6 +3,8 @@ using AFK4.Platform.Api.Identity;
 using AFK4.Platform.Api.Sessions;
 using AFK4.Shared.Contracts.Devices;
 using AFK4.Shared.Contracts.Install;
+using AFK4.Shared.Contracts.Sessions;
+using Microsoft.EntityFrameworkCore;
 using static AFK4.Platform.Api.Endpoints.EndpointHelpers;
 
 namespace AFK4.Platform.Api.Devices;
@@ -134,6 +136,22 @@ public sealed class DeviceCommandService(
 
         var targetDeviceId = deviceId;
         var commandRequest = request with { IdempotencyKey = idempotencyKey };
+        // «Блокировать» посреди сессии закрывает экран, а не заканчивает визит. Решает это сервер:
+        // присланное клиентом значение не в счёт.
+        if (request.Type == DeviceCommandTypeNames.Lock)
+        {
+            var payload = new Dictionary<string, string>(request.Payload);
+            payload.Remove(DeviceCommandPayloadNames.KeepSession);
+            if (await dbContext.Sessions.AnyAsync(
+                session => session.DeviceId == deviceId && SessionStateNames.Live.Contains(session.State),
+                cancellationToken))
+            {
+                payload[DeviceCommandPayloadNames.KeepSession] = "true";
+            }
+
+            commandRequest = commandRequest with { Payload = payload };
+        }
+
         if (request.Type == DeviceCommandTypeNames.Unlock)
         {
             commandRequest = commandRequest with

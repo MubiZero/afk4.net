@@ -413,6 +413,16 @@ abstract final class DeviceCommandOutcomeNames {
   static const String protectionUnavailable = 'protection-unavailable';
 }
 
+/// Ключи тела команды ПК, о которых договариваются сервер и агент.
+///
+/// Словарь: Devices/DeviceCommandTypeNames.cs
+abstract final class DeviceCommandPayloadNames {
+  /// DeviceCommandTypeNames.Lock с этим ключом и значением "true" только закрывает
+  /// экран: сессия жива (пауза, блокировка администратором, лимит долга), программы и входы гостя
+  /// остаются на месте. Агент, не знающий ключа, запирает по-старому.
+  static const String keepSession = 'keepSession';
+}
+
 /// Где команда: ждёт, отдана агенту, устарела или агент уже ответил.
 ///
 /// Словарь: Devices/DeviceCommandStatusNames.cs

@@ -428,6 +428,7 @@ public sealed class EfHeartbeatSessionCommandPlannerTests
         Assert.Equal(DeviceCommandTypeNames.Lock, plan.Command.Type);
         Assert.Equal(SessionId.ToString("D"), plan.Command.Payload["sessionId"]);
         Assert.Equal("heartbeat-session-paused", plan.Command.Payload["reason"]);
+        Assert.Equal("true", plan.Command.Payload[DeviceCommandPayloadNames.KeepSession]);
         Assert.Empty(db.SessionLeases);
     }
 
