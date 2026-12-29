@@ -346,6 +346,7 @@ export const ru = {
   "customer.packages.mine": "Мои пакеты",
   "customer.packages.none": "Клуб не продаёт пакеты часов",
   "customer.packages.offers": "Пакеты клуба",
+  "customer.packages.refunded": "Возвращён",
   "customer.packages.spent": "Использованные",
   "customer.packages.title": "Пакеты часов",
   "customer.packages.usedUp": "Время потрачено",

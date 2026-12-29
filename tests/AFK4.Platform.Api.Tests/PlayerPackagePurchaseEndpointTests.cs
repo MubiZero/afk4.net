@@ -139,6 +139,25 @@ public class PlayerPackagePurchaseEndpointTests
 
         var mine = await client.GetFromJsonAsync<List<PlayerPackageDto>>("/api/me/packages");
         Assert.Equal((0, 480), (mine![0].AppliesFromMinuteOfDay, mine[0].AppliesToMinuteOfDay));
+        Assert.False(mine[0].Refunded);
+
+        // Клуб вернул пакет: часы погашены встречной записью. Игроку это «возвращён», а не «потрачено».
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var grant = await db.LedgerEntries.AsNoTracking()
+                .FirstAsync(entry => entry.PlayerPackageId == bought.PlayerPackageId && entry.QuantitySeconds > 0);
+            var quantity = grant.QuantitySeconds;
+            grant.LedgerEntryId = Guid.NewGuid();
+            grant.EntryType = LedgerEntryTypeNames.Refund;
+            grant.AmountMinorUnits = 0;
+            grant.QuantitySeconds = -quantity;
+            db.LedgerEntries.Add(grant);
+            await db.SaveChangesAsync();
+        }
+
+        var after = await client.GetFromJsonAsync<List<PlayerPackageDto>>("/api/me/packages");
+        Assert.True(after![0].Refunded);
     }
 
     // Повтор с тем же ключом — обычное дело на телефоне: связь оборвалась, игрок нажал ещё раз.

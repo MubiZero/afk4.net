@@ -107,11 +107,16 @@ internal static class PlayerCatalogEndpoints
             var hours = await PackageHours.ByDefinitionAsync(
                 dbContext, packages.Select(package => package.PackageDefinitionId).ToList(), ct);
 
+            // Возвращённый пакет пуст, но время из него не тратили: приложение называет это своими словами.
+            var refunded = await LedgerBalanceProjector.GetRefundedPackageIdsAsync(
+                dbContext, packages.Select(package => package.PlayerPackageId).ToList(), ct);
+
             var response = new List<PlayerPackageDto>(packages.Count);
             foreach (var package in packages)
             {
                 response.Add(package.ToDto(
-                    remainingByPackage[package.PlayerPackageId], hours.GetValueOrDefault(package.PackageDefinitionId)));
+                    remainingByPackage[package.PlayerPackageId], hours.GetValueOrDefault(package.PackageDefinitionId))
+                    with { Refunded = refunded.Contains(package.PlayerPackageId) });
             }
 
             return Results.Ok(response);

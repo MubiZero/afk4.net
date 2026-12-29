@@ -346,6 +346,7 @@ export const en = {
   "customer.packages.mine": "My packages",
   "customer.packages.none": "This club does not sell hour packages",
   "customer.packages.offers": "Club packages",
+  "customer.packages.refunded": "Refunded",
   "customer.packages.spent": "Used up",
   "customer.packages.title": "Hour packages",
   "customer.packages.usedUp": "All hours used",

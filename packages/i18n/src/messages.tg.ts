@@ -346,6 +346,7 @@ export const tg = {
   "customer.packages.mine": "Бастаҳои ман",
   "customer.packages.none": "Клуб бастаҳои соатӣ намефурӯшад",
   "customer.packages.offers": "Бастаҳои клуб",
+  "customer.packages.refunded": "Баргардонида шуд",
   "customer.packages.spent": "Истифодашуда",
   "customer.packages.title": "Бастаҳои соатӣ",
   "customer.packages.usedUp": "Вақт сарф шуд",

@@ -609,6 +609,7 @@
   "customerPackagesMine": "My packages",
   "customerPackagesNone": "This club does not sell hour packages",
   "customerPackagesOffers": "Club packages",
+  "customerPackagesRefunded": "Refunded",
   "customerPackagesSpent": "Used up",
   "customerPackagesTitle": "Hour packages",
   "customerPackagesUsedUp": "All hours used",
