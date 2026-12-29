@@ -314,6 +314,8 @@ class _SignInScreenState extends State<SignInScreen> {
     ],
     _Step.profile => [
       TextField(
+        // Свой ключ: без него поле имени достаётся от поля телефона, и в вебе курсор в него не встаёт.
+        key: const ValueKey('signin-name'),
         controller: _name,
         enabled: !_busy,
         autofocus: true,
