@@ -39,6 +39,7 @@ public sealed class PlayerShellHost : IDisposable
     private readonly EmptyScreenGuard emptyScreen = new(EmptyScreenGuard.DefaultSettle);
     private readonly LocalizationService localization = LocalizationService.LoadEmbedded("ru");
     private readonly WindowsSystemControls systemControls = new();
+    private readonly PlayerPreferences preferences;
     private readonly KioskKeyboardHook keyboard = new();
     private readonly WindowBlocker windows = new();
     private WebHostWindow? window;
@@ -69,8 +70,11 @@ public sealed class PlayerShellHost : IDisposable
         agentPipe = new ShellPipeClient(options);
         apiHttp = ClubTls.CreateClient(options.ApiRequestTimeout);
         session = new DevicePlayerSession(apiHttp, ApiBaseUrl, TimeProvider.System);
-        bridge = new ShellBridgeHost(agentPipe, session, () => latestState, systemControls, appWindows);
+        // «Мои настройки» игрока: хост помнит, как было у клуба, и возвращает сам (§2 дизайна пути игрока).
+        preferences = new PlayerPreferences(systemControls, new WindowsMouseSettings());
+        bridge = new ShellBridgeHost(agentPipe, session, () => latestState, systemControls, appWindows, preferences);
         bridge.AuthChanged += auth => PostToPage(ShellBridgeEventTypeNames.AuthChanged, auth);
+        bridge.SystemChanged += system => PostToPage(ShellBridgeEventTypeNames.SystemChanged, system);
         bridge.AppLaunched += () => WebHostWindow.RunOnUiThread(BeginLaunchFocus);
         keyboard.AppsHotkeyPressed += () => WebHostWindow.RunOnUiThread(() => _ = ShowAppsPanelAsync());
     }
@@ -145,6 +149,16 @@ public sealed class PlayerShellHost : IDisposable
         }
 
         disposed = true;
+        // Хост закрывается (обновление, перезапуск агентом): следующему гостю — мышь и звук клуба.
+        try
+        {
+            bridge.RestorePreferences();
+        }
+        catch (Exception exception)
+        {
+            PlayerShellStartupLog.Write("Player preferences were not restored on exit.", exception);
+        }
+
         keyboard.Dispose();
         windows.Dispose();
         overlay?.Close();
@@ -274,6 +288,17 @@ public sealed class PlayerShellHost : IDisposable
     private void PostToPage(string eventType, object? payload) =>
         window?.PostMessageAsJson(ShellBridgeHost.Event(eventType, payload));
 
+    /// <summary>Кто за ПК поменялся. Игрок вышел — его «Мои настройки» уходят вместе с ним.</summary>
+    private void PostAuth(ShellAuthStateDto auth)
+    {
+        if (!auth.SignedIn)
+        {
+            bridge.RestorePreferences();
+        }
+
+        PostToPage(ShellBridgeEventTypeNames.AuthChanged, auth);
+    }
+
     /// <summary>
     /// Кадры агента без запроса: вход игрока (ПИН-код или QR) и команды клуба. Сообщение клуба
     /// показывает окно поверх игры.
@@ -286,7 +311,7 @@ public sealed class PlayerShellHost : IDisposable
             {
                 if (frame is { Type: ShellPipeMessageTypeNames.Auth, Auth: { } signedIn })
                 {
-                    PostToPage(ShellBridgeEventTypeNames.AuthChanged, session.Accept(signedIn));
+                    PostAuth(session.Accept(signedIn));
                 }
                 else if (frame is { Type: ShellPipeMessageTypeNames.Command, Command: { } command })
                 {
@@ -294,7 +319,7 @@ public sealed class PlayerShellHost : IDisposable
                     {
                         // Сервер уже погасил токены — идти к нему незачем, только забыть и сказать странице.
                         session.Forget();
-                        PostToPage(ShellBridgeEventTypeNames.AuthChanged, session.Current);
+                        PostAuth(session.Current);
                     }
                     else if (command.Type == DeviceCommandTypeNames.Message && !string.IsNullOrWhiteSpace(command.Text))
                     {
@@ -321,6 +346,7 @@ public sealed class PlayerShellHost : IDisposable
                     latestState = state;
                     stateReceivedAt = Stopwatch.GetTimestamp();
                     ApplyWindowLayer(state);
+                    bridge.ObserveState(state);
                 });
             }
         }
@@ -516,7 +542,7 @@ public sealed class PlayerShellHost : IDisposable
                 // Без этого события страница рисовала бы вошедшего, чьи запросы сыплют 401.
                 if (await session.EnsureFreshAsync(ct))
                 {
-                    PostToPage(ShellBridgeEventTypeNames.AuthChanged, session.Current);
+                    PostAuth(session.Current);
                 }
             }
         }

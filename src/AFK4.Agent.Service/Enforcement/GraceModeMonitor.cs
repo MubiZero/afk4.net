@@ -81,7 +81,7 @@ public sealed class GraceModeMonitor(
     {
         if (sessionCleanup is not null && ended.SessionRuns)
         {
-            await sessionCleanup.RunAsync(ended.SessionStartedAtUtc, cancellationToken);
+            await sessionCleanup.RunAsync(ended.ActiveSessionId, ended.SessionStartedAtUtc, cancellationToken);
         }
     }
 

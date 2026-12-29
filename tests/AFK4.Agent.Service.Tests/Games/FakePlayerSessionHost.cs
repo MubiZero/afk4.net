@@ -36,4 +36,12 @@ internal sealed class FakePlayerSessionHost : IPlayerSessionHost
     public bool DeleteUserValue(PlayerSessionUser user, string subKey, string valueName) => false;
 
     public bool SetUserDword(PlayerSessionUser user, string subKey, string valueName, int value) => false;
+
+    public string? ReadUserString(PlayerSessionUser user, string subKey, string valueName) => null;
+
+    public int? ReadUserDword(PlayerSessionUser user, string subKey, string valueName) => null;
+
+    public bool WriteUserString(PlayerSessionUser user, string subKey, string valueName, string value) => false;
+
+    public bool WriteUserDword(PlayerSessionUser user, string subKey, string valueName, int value) => false;
 }

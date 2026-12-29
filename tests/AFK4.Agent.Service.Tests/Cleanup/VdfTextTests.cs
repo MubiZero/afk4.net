@@ -71,4 +71,51 @@ public sealed class VdfTextTests
         Assert.Equal(1, removed);
         Assert.Equal("\"A\"\n{\n\t\"Keep\"\t\"1\"\n}\n", trimmed);
     }
+
+    // Вход игрока в Steam снимается одним блоком: ключи входа, без настроек клиента клуба.
+    [Fact]
+    public void TheLoginCache_IsExtractedAsOneBlock()
+    {
+        var block = VdfText.ExtractBlock(Config, "ConnectCache");
+
+        Assert.NotNull(block);
+        Assert.StartsWith("\"ConnectCache\"", block, StringComparison.Ordinal);
+        Assert.EndsWith("}", block, StringComparison.Ordinal);
+        Assert.Contains("a1b2c3", block, StringComparison.Ordinal);
+        Assert.DoesNotContain("CellID", block, StringComparison.Ordinal);
+        Assert.Null(VdfText.ExtractBlock("\"Steam\"\n{\n\t\"ConnectCache\"\t\"x\"\n}\n", "ConnectCache"));
+    }
+
+    // На другом ПК вход вклеивается в config.vdf этого клуба: его настройки остаются как были.
+    [Fact]
+    public void TheLoginCache_GoesBackIntoAnotherClubsConfig_KeepingItsSettings()
+    {
+        var block = VdfText.ExtractBlock(Config, "ConnectCache")!;
+        var otherClub = VdfText.RemoveBlocks(Config, "ConnectCache", out _).Replace("\"52\"", "\"7\"", StringComparison.Ordinal);
+
+        var merged = VdfText.UpsertBlock(otherClub, "Steam", "ConnectCache", block);
+
+        Assert.NotNull(merged);
+        Assert.Equal(block, VdfText.ExtractBlock(merged, "ConnectCache"));
+        Assert.Equal(otherClub, VdfText.RemoveBlocks(merged, "ConnectCache", out _));
+        Assert.Equal(merged.Count(character => character == '{'), merged.Count(character => character == '}'));
+    }
+
+    [Fact]
+    public void AnOldLoginCache_IsReplaced_NotDoubled()
+    {
+        const string text = "\"Steam\"\n{\n\t\"ConnectCache\"\n\t{\n\t\t\"old\"\t\"1\"\n\t}\n\t\"CellID\"\t\"52\"\n}\n";
+        const string block = "\"ConnectCache\"\n\t{\n\t\t\"new\"\t\"2\"\n\t}";
+
+        var merged = VdfText.UpsertBlock(text, "Steam", "ConnectCache", block);
+
+        Assert.Equal("\"Steam\"\n{\n\t\"CellID\"\t\"52\"\n\t\"ConnectCache\"\n\t{\n\t\t\"new\"\t\"2\"\n\t}\n}\n", merged);
+    }
+
+    // Без блока Steam вклеивать некуда: файл не дописывается наугад.
+    [Fact]
+    public void WithoutTheParent_NothingIsMerged()
+    {
+        Assert.Null(VdfText.UpsertBlock("\"Other\"\n{\n}\n", "Steam", "ConnectCache", "\"ConnectCache\"\n{\n}"));
+    }
 }

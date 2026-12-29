@@ -2,7 +2,7 @@ import { ProtectionProfileLimits } from '@afk4/contracts';
 import { useEffect, useState } from 'react';
 import { useAdoptLoaded } from '../../../useAdoptLoaded';
 import { Select, Alert, Button, useLoadable } from '@afk4/ui/react';
-import { AppWindow, Eraser, Globe, HardDrive, Power } from 'lucide-react';
+import { AppWindow, DoorOpen, Eraser, Globe, HardDrive, Power } from 'lucide-react';
 import { formatDuration } from '@afk4/formatting';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { ManagementScreen, type SaveState } from '../../ManagementScreen';
@@ -16,13 +16,17 @@ import { useFeedbackToasts } from '../../../useFeedbackToasts';
 import type { Feedback, LoadStatus } from '../../../operatorTypes';
 import type { BranchProtectionProfileDto } from '../../../api/clients/settings';
 import {
+  afterSessionActions,
   buildProtectionRequest,
   hideableDrives,
   idleShutdownOptions,
+  launcherSignIns,
+  playerSettingGroups,
   protectionDefaults,
   protectionToForm,
   sessionTraces,
   toggleDrive,
+  toggleIn,
   toggleTrace,
   type ProtectionForm
 } from './protectionModel';
@@ -140,6 +144,13 @@ export function ProtectionDestination({ backend, onDirtyChange }: DestinationPro
             </SetupSectionSkeleton>
             <SetupSectionSkeleton lead={t('op.protection.zone.afterSession.lead')}>
               {sessionTraces.map((item) => <SetupRuleSkeleton key={item} hint={t(traceLabels[item].hint)} />)}
+            </SetupSectionSkeleton>
+            <SetupSectionSkeleton lead={t('op.protection.zone.leave.lead')}>
+              {afterSessionActions.map((action) => <SetupRuleSkeleton key={action} hint={t(afterActionLabels[action].hint)} />)}
+              <div className="payset-divider" />
+              {launcherSignIns.map((launcher) => <SetupRuleSkeleton key={launcher} hint={t(signInLabels[launcher].hint)} />)}
+              <div className="payset-divider" />
+              {playerSettingGroups.map((group) => <SetupRuleSkeleton key={group} hint={t(playerSettingLabels[group].hint)} />)}
             </SetupSectionSkeleton>
             <SetupSectionSkeleton lead={t('op.protection.zone.screen.lead')}>
               <SetupFieldsSkeleton hints={[t('op.protection.idle.hint'), t('op.protection.rules.hint')]} />
@@ -281,6 +292,66 @@ export function ProtectionDestination({ backend, onDirtyChange }: DestinationPro
           </div>
         </SetupSection>
 
+        {/* §4 и §6 дизайна пути игрока: что ПК делает после уборки и что игрок забирает с собой. */}
+        <SetupSection Icon={DoorOpen} title={t('op.protection.zone.leave')} lead={t('op.protection.zone.leave.lead')}>
+          <div className="payset-subhead" id="protection-after-action">{t('op.protection.afterAction')}</div>
+          <div className="payset-rules" role="radiogroup" aria-labelledby="protection-after-action">
+            {afterSessionActions.map((action) => (
+              <label key={action} className={`payset-rule payset-mode${form.afterSessionAction === action ? ' is-on' : ''}`}>
+                <div className="payset-rule-top">
+                  <input
+                    type="radio"
+                    name="protection-after-action"
+                    className="payset-mode-radio"
+                    value={action}
+                    checked={form.afterSessionAction === action}
+                    disabled={disabled}
+                    onChange={() => onField('afterSessionAction', action)}
+                  />
+                  <div className="payset-rule-text">
+                    <div className="payset-rule-name">{t(afterActionLabels[action].name)}</div>
+                    <div className="payset-rule-hint">{t(afterActionLabels[action].hint)}</div>
+                  </div>
+                </div>
+              </label>
+            ))}
+          </div>
+
+          <div className="payset-divider" />
+
+          <div className="payset-subhead">{t('op.protection.keepSignIns')}</div>
+          <div className="payset-rules">
+            {launcherSignIns.map((launcher) => (
+              <RuleSwitch
+                key={launcher}
+                checked={form.keepLauncherSignIns.includes(launcher)}
+                disabled={disabled}
+                name={t(signInLabels[launcher].name)}
+                hint={t(signInLabels[launcher].hint)}
+                onChange={(value) => onField('keepLauncherSignIns', toggleIn(launcherSignIns, form.keepLauncherSignIns, launcher, value))}
+              />
+            ))}
+          </div>
+          <p className="payset-field-hint">{t('op.protection.keepSignIns.note')}</p>
+
+          <div className="payset-divider" />
+
+          <div className="payset-subhead">{t('op.protection.playerSettings')}</div>
+          <div className="payset-rules">
+            {playerSettingGroups.map((group) => (
+              <RuleSwitch
+                key={group}
+                checked={form.playerSettings.includes(group)}
+                disabled={disabled}
+                name={t(playerSettingLabels[group].name)}
+                hint={t(playerSettingLabels[group].hint)}
+                onChange={(value) => onField('playerSettings', toggleIn(playerSettingGroups, form.playerSettings, group, value))}
+              />
+            ))}
+          </div>
+          <p className="payset-field-hint">{t('op.protection.playerSettings.note')}</p>
+        </SetupSection>
+
         <SetupSection Icon={Power} title={t('op.protection.zone.screen')} lead={t('op.protection.zone.screen.lead')}>
           <div className="payset-field">
             <label htmlFor="protection-idle">{t('op.protection.idle')}</label>
@@ -354,6 +425,21 @@ const traceLabels = {
   launchers: { name: 'op.protection.clear.launchers', hint: 'op.protection.clear.launchers.hint' },
   messengers: { name: 'op.protection.clear.messengers', hint: 'op.protection.clear.messengers.hint' }
 } as const satisfies Record<(typeof sessionTraces)[number], { name: MessageKey; hint: MessageKey }>;
+
+const afterActionLabels = {
+  none: { name: 'op.protection.afterAction.none', hint: 'op.protection.afterAction.none.hint' },
+  restart: { name: 'op.protection.afterAction.restart', hint: 'op.protection.afterAction.restart.hint' }
+} as const satisfies Record<(typeof afterSessionActions)[number], { name: MessageKey; hint: MessageKey }>;
+
+const signInLabels = {
+  steam: { name: 'op.protection.keepSignIns.steam', hint: 'op.protection.keepSignIns.steam.hint' }
+} as const satisfies Record<(typeof launcherSignIns)[number], { name: MessageKey; hint: MessageKey }>;
+
+const playerSettingLabels = {
+  mouse: { name: 'op.protection.playerSettings.mouse', hint: 'op.protection.playerSettings.mouse.hint' },
+  sound: { name: 'op.protection.playerSettings.sound', hint: 'op.protection.playerSettings.sound.hint' },
+  keyboard: { name: 'op.protection.playerSettings.keyboard', hint: 'op.protection.playerSettings.keyboard.hint' }
+} as const satisfies Record<(typeof playerSettingGroups)[number], { name: MessageKey; hint: MessageKey }>;
 
 function ListField({ id, label, hint, placeholder, value, disabled, onChange }: {
   id: string;

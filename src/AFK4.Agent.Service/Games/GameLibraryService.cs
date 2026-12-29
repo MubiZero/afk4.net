@@ -19,7 +19,13 @@ public sealed record LauncherEntry(
     bool AllowWithoutSession,
     string? IconUri,
     int? MinAge,
-    bool LaunchOnSessionStart = false);
+    bool LaunchOnSessionStart = false,
+    // Ключ для «Избранного» и «Недавних»: игра каталога узнаётся в любом клубе сети.
+    string? GameKey = null,
+    string LaunchKind = GameLaunchKindNames.Executable,
+    bool HasAntiCheat = false,
+    // Решённый режим (InGameAccessNames): как игрок из этой игры попадает в оболочку.
+    string InGameAccess = InGameAccessNames.ClubOverlay);
 
 /// <summary>
 /// Один список на «что показать игроку» и «что ему разрешено запустить»: два разных списка
@@ -105,7 +111,13 @@ public sealed class GameLibraryService(
                     game.AvailableWithoutSession,
                     covers.CoverUri(game.AppId),
                     game.MinAge,
-                    game.LaunchOnSessionStart);
+                    game.LaunchOnSessionStart,
+                    game.CatalogGameId?.ToString("N") ?? game.AppId,
+                    game.LaunchKind,
+                    game.HasAntiCheat,
+                    // Сервер присылает решённый режим; правило ещё раз — на случай старого сервера
+                    // без поля: окно клуба поверх игры с античитом не рисуется никогда.
+                    AFK4.Shared.Contracts.Games.InGameAccess.Resolve(game.LaunchKind, game.HasAntiCheat, game.InGameAccess));
             }).ToList();
         }
 
@@ -119,7 +131,8 @@ public sealed class GameLibraryService(
                 app.Arguments,
                 app.AllowWithoutSession,
                 IconUri: null,
-                MinAge: null))
+                MinAge: null,
+                GameKey: app.AppId))
             .ToList();
     }
 

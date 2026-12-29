@@ -32,7 +32,8 @@ public sealed class PlayerShellStateBuilder(
     ILauncherCatalog? catalog = null,
     AFK4.Agent.Service.Power.IdleShutdownMonitor? idleShutdown = null,
     AFK4.Agent.Service.Showcase.IShowcaseSource? showcase = null,
-    LaunchedApps? launchedApps = null) : IPlayerShellStateBuilder
+    LaunchedApps? launchedApps = null,
+    AFK4.Agent.Service.LauncherSignIns.LauncherSignInService? launcherSignIns = null) : IPlayerShellStateBuilder
 {
     /// <summary>Последняя минута сессии — отдельное состояние: экран готовит игрока к концу.</summary>
     public const int EndingThresholdSeconds = 60;
@@ -62,6 +63,8 @@ public sealed class PlayerShellStateBuilder(
 
         // Предупреждение живёт ровно столько, сколько сессия, к которой оно пришло.
         shellWarningStore.ForgetUnless(sessionId);
+        var entries = catalog?.Entries();
+        var profile = protection?.Profile;
 
         return new PlayerShellStateDto(
             OrganizationId: agentOptions.OrganizationId,
@@ -75,10 +78,10 @@ public sealed class PlayerShellStateBuilder(
             IsGraceMode: isGraceMode,
             WarningThresholdSeconds: threshold,
             Message: CreateMessage(state),
-            LauncherApps: catalog is null
+            LauncherApps: entries is null
                 ? CreateLauncherApps(agentOptions)
-                : CreateLauncherApps(catalog, sessionOwner?.PlayerAge),
-            ClubRules: protection?.Profile.ClubRules,
+                : CreateLauncherApps(entries, sessionOwner?.PlayerAge),
+            ClubRules: profile?.ClubRules,
             IdleShutdownAtUtc: idleShutdown?.ShutdownAtUtc,
             Showcase: ShowcaseFor(state),
             Locale: agentOptions.PreferredLocale,
@@ -106,21 +109,38 @@ public sealed class PlayerShellStateBuilder(
             BlockedWindows: inMaintenance || protection is null ? [] : protection.BlockedWindows,
             SessionStartedAtUtc: lease is null ? null : liveSession?.StartedAtUtc,
             SessionEndsAtUtc: lease is null ? null : liveSession?.EndsAtUtc,
-            LaunchedApps: LaunchedFor(state),
+            LaunchedApps: LaunchedFor(state, entries),
             // Только у запертого на связи ПК: без связи экран честнее скажет «нет связи», а не
             // пересказ того, что сервер знал минуту назад.
             HoldKind: string.Equals(state, PlayerShellStateNames.Locked, StringComparison.Ordinal)
                 ? heartbeatSnapshot.LiveSession?.Hold
-                : null);
+                : null,
+            // «Мои настройки» и входы в лаунчеры — как решил клуб в профиле ПК (§2, §3 дизайна пути игрока).
+            PlayerSettings: profile?.PlayerSettings,
+            KeepLauncherSignIns: profile is null ? null : profile.KeepLauncherSignIns ?? [],
+            RestoredLauncherSignIns: launcherSignIns?.RestoredFor(sessionId));
     }
 
-    /// <summary>Запущенное игроком — только пока идёт сессия: следующему игроку чужие запуски не показываются.</summary>
-    private IReadOnlyList<LaunchedAppDto>? LaunchedFor(string state) =>
+    /// <summary>
+    /// Запущенное игроком — только пока идёт сессия: следующему игроку чужие запуски не показываются.
+    /// Режим игры едет с запуском: хост по нему решает, рисовать ли окно клуба поверх неё.
+    /// </summary>
+    private IReadOnlyList<LaunchedAppDto>? LaunchedFor(string state, IReadOnlyList<LauncherEntry>? entries) =>
         launchedApps is null
             ? null
             : state is PlayerShellStateNames.Active or PlayerShellStateNames.Grace or PlayerShellStateNames.Ending
                 ? launchedApps.Running()
-                    .Select(app => new LaunchedAppDto(app.LaunchId, app.AppId, app.DisplayName, app.ProcessIds))
+                    .Select(app =>
+                    {
+                        var entry = entries?.FirstOrDefault(candidate => string.Equals(candidate.AppId, app.AppId, StringComparison.OrdinalIgnoreCase));
+                        return new LaunchedAppDto(
+                            app.LaunchId,
+                            app.AppId,
+                            app.DisplayName,
+                            app.ProcessIds,
+                            InGameAccess: entry?.InGameAccess,
+                            HasAntiCheat: entry?.HasAntiCheat ?? false);
+                    })
                     .ToList()
                 : [];
 
@@ -229,15 +249,16 @@ public sealed class PlayerShellStateBuilder(
                 DisplayName: string.IsNullOrWhiteSpace(app.DisplayName) ? app.AppId : app.DisplayName,
                 Category: app.Category?.Trim() ?? string.Empty,
                 IconUri: null,
-                IsAvailable: File.Exists(app.ExecutablePath)))
+                IsAvailable: File.Exists(app.ExecutablePath),
+                GameKey: app.AppId))
             .ToList();
 
     /// <summary>
     /// Библиотека клуба: лаунчера на ПК нет — плитка видна недоступной, а не пропадает. Игра старше
     /// игрока видна запертой: он знает, что она есть, и почему не для него.
     /// </summary>
-    private static IReadOnlyList<LauncherAppDto> CreateLauncherApps(ILauncherCatalog catalog, int? playerAge) =>
-        catalog.Entries()
+    private static IReadOnlyList<LauncherAppDto> CreateLauncherApps(IReadOnlyList<LauncherEntry> entries, int? playerAge) =>
+        entries
             .Select(entry => new LauncherAppDto(
                 AppId: entry.AppId,
                 DisplayName: entry.DisplayName,
@@ -245,7 +266,11 @@ public sealed class PlayerShellStateBuilder(
                 IconUri: entry.IconUri,
                 IsAvailable: entry.ExecutablePath is not null && File.Exists(entry.ExecutablePath),
                 MinAge: entry.MinAge,
-                AgeLocked: GameAgeGate.IsLocked(entry.MinAge, playerAge)))
+                AgeLocked: GameAgeGate.IsLocked(entry.MinAge, playerAge),
+                GameKey: entry.GameKey ?? entry.AppId,
+                LaunchKind: entry.LaunchKind,
+                HasAntiCheat: entry.HasAntiCheat,
+                InGameAccess: entry.InGameAccess))
             .ToList();
 
     private static string CreateMessage(string state) => state switch

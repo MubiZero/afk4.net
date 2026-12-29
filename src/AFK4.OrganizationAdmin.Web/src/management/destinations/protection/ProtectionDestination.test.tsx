@@ -107,7 +107,10 @@ describe('ProtectionDestination', () => {
       idleShutdownMinutes: null,
       clubRules: null,
       wakeAtMinuteOfDay: null,
-      shutdownAtMinuteOfDay: null
+      shutdownAtMinuteOfDay: null,
+      afterSessionAction: 'none',
+      keepLauncherSignIns: [],
+      playerSettings: ['mouse', 'sound', 'keyboard']
     });
     expect(await screen.findByRole('button', { name: 'Диск D' })).toHaveAttribute('aria-pressed', 'true');
   });
@@ -136,6 +139,41 @@ describe('ProtectionDestination', () => {
 
     await waitFor(() => expect(updateProtectionProfile).toHaveBeenCalledTimes(1));
     expect(updateProtectionProfile.mock.calls[0][1].clearAfterSession).toEqual(['steam', 'browsers', 'launchers']);
+  });
+
+  // Когда игрок уходит: витрина или перезагрузка, вход в Steam за игроком, его настройки на ПК.
+  it('сохраняет, что происходит, когда игрок уходит', async () => {
+    renderScreen();
+
+    expect(await screen.findByRole('radio', { name: /Остаётся на витрине/ })).toBeChecked();
+    expect(screen.getByLabelText('Помнить вход в Steam')).not.toBeChecked();
+    expect(screen.getByText(/Steam может спросить код Steam Guard/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Мышь')).toBeChecked();
+
+    fireEvent.click(screen.getByRole('radio', { name: /Перезагружается/ }));
+    fireEvent.click(screen.getByLabelText('Помнить вход в Steam'));
+    fireEvent.click(screen.getByLabelText('Звук'));
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    await waitFor(() => expect(updateProtectionProfile).toHaveBeenCalledTimes(1));
+    expect(updateProtectionProfile.mock.calls[0][1]).toMatchObject({
+      afterSessionAction: 'restart',
+      keepLauncherSignIns: ['steam'],
+      playerSettings: ['mouse', 'keyboard']
+    });
+    expect(await screen.findByRole('radio', { name: /Перезагружается/ })).toBeChecked();
+  });
+
+  it('называет отказ сервера по действию после сессии своей фразой', async () => {
+    updateProtectionProfile.mockImplementationOnce(async () => {
+      throw new PlatformApiError(400, 'Platform API returned 400', { body: JSON.stringify({ error: 'Unknown after-session action.', code: 'protection_profile_invalid_session_policy' }) });
+    });
+    renderScreen();
+
+    fireEvent.click(await screen.findByRole('radio', { name: /Перезагружается/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    expect(await screen.findByText(/Сервер не знает выбранное действие после сессии/)).toBeInTheDocument();
   });
 
   it('чужая правка поверх открытой — просит обновить, а не затирает', async () => {

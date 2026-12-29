@@ -41,6 +41,24 @@ public sealed class ShellHeartbeatSnapshotTests
         Assert.Null(snapshot.Branding);
     }
 
+    // Команда «Запереть» приходит, когда сервер уже говорит «сессии нет»: владелец кончившейся
+    // сессии нужен уборке, чтобы решить, сохранять ли вход игрока в Steam.
+    [Fact]
+    public void TheOwnerOfAnEndedSession_IsStillKnown()
+    {
+        var sessionId = Guid.NewGuid();
+        var player = new DeviceSessionOwnerDto(DeviceSessionOwnerKindNames.Player, Guid.NewGuid());
+        var snapshot = new ShellHeartbeatSnapshot();
+        snapshot.RecordPlace(null, player, null);
+        snapshot.RecordLiveSession(new DeviceLiveSessionDto(sessionId, DateTimeOffset.UtcNow, null));
+
+        snapshot.RecordPlace(null, new DeviceSessionOwnerDto(DeviceSessionOwnerKindNames.None), null);
+        snapshot.RecordLiveSession(null);
+
+        Assert.Equal(player, snapshot.LastOwnerOf(sessionId));
+        Assert.Null(snapshot.LastOwnerOf(Guid.NewGuid()));
+    }
+
     private sealed class TemporaryDirectory : IDisposable
     {
         public string Path { get; } = Directory.CreateTempSubdirectory("afk4-shell-place-").FullName;

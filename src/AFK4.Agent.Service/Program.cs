@@ -3,6 +3,7 @@ using AFK4.Agent.Service.Cleanup;
 using AFK4.Agent.Service.Commands;
 using AFK4.Agent.Service.Enforcement;
 using AFK4.Agent.Service.Games;
+using AFK4.Agent.Service.LauncherSignIns;
 using AFK4.Agent.Service.Logging;
 using AFK4.Agent.Service.Network;
 using AFK4.Agent.Service.Protection;
@@ -178,6 +179,12 @@ else
 
 // Что игрок запустил из библиотеки: «Мои приложения» и уборка в конце сессии.
 builder.Services.AddSingleton<LaunchedApps>();
+// Вход игрока в Steam — за его аккаунтом: снимается до уборки, возвращается в начале его сессии
+// (docs/design/2026-12-20-player-shell-journey.md, §3). Потом — действие после сессии (§4).
+builder.Services.AddSingleton<ILauncherSignInClient, HttpLauncherSignInClient>();
+builder.Services.AddSingleton<LauncherSignInService>();
+builder.Services.AddSingleton<ILauncherSignInHandoff>(services => services.GetRequiredService<LauncherSignInService>());
+builder.Services.AddSingleton<AFK4.Agent.Service.Power.IAfterSessionAction, AFK4.Agent.Service.Power.AfterSessionRestart>();
 builder.Services.AddSingleton<ISessionCleanup, SessionCleanup>();
 
 // Библиотека игр филиала (спека оболочки, §6.6): список, лаунчеры этого ПК и обложки.

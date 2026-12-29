@@ -30,6 +30,14 @@ public sealed class UnsupportedPlayerSessionHost : IPlayerSessionHost
     public bool DeleteUserValue(PlayerSessionUser user, string subKey, string valueName) => false;
 
     public bool SetUserDword(PlayerSessionUser user, string subKey, string valueName, int value) => false;
+
+    public string? ReadUserString(PlayerSessionUser user, string subKey, string valueName) => null;
+
+    public int? ReadUserDword(PlayerSessionUser user, string subKey, string valueName) => null;
+
+    public bool WriteUserString(PlayerSessionUser user, string subKey, string valueName, string value) => false;
+
+    public bool WriteUserDword(PlayerSessionUser user, string subKey, string valueName, int value) => false;
 }
 
 /// <summary>
@@ -192,6 +200,36 @@ public sealed class WindowsPlayerSessionHost(IOptions<AgentOptions> options) : I
             return false;
         }
 
+        key.SetValue(valueName, value, RegistryValueKind.DWord);
+        return true;
+    }
+
+    public string? ReadUserString(PlayerSessionUser user, string subKey, string valueName)
+    {
+        using var key = Registry.Users.OpenSubKey($@"{user.Sid}\{subKey}");
+        // REG_SZ и REG_EXPAND_SZ приходят строкой, остальные виды — другими типами.
+        return key?.GetValue(valueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
+    }
+
+    public int? ReadUserDword(PlayerSessionUser user, string subKey, string valueName)
+    {
+        using var key = Registry.Users.OpenSubKey($@"{user.Sid}\{subKey}");
+        // REG_DWORD приходит int, REG_QWORD — long: второй сюда не подходит.
+        return key?.GetValue(valueName) is int value ? value : null;
+    }
+
+    public bool WriteUserString(PlayerSessionUser user, string subKey, string valueName, string value)
+    {
+        // Куст игрока загружен, пока он вошёл в Windows: ключа Steam может ещё не быть, если Steam
+        // ни разу не запускали под этой учёткой.
+        using var key = Registry.Users.CreateSubKey($@"{user.Sid}\{subKey}", writable: true);
+        key.SetValue(valueName, value, RegistryValueKind.String);
+        return true;
+    }
+
+    public bool WriteUserDword(PlayerSessionUser user, string subKey, string valueName, int value)
+    {
+        using var key = Registry.Users.CreateSubKey($@"{user.Sid}\{subKey}", writable: true);
         key.SetValue(valueName, value, RegistryValueKind.DWord);
         return true;
     }

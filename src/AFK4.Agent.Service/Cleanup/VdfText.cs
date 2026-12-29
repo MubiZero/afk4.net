@@ -54,6 +54,78 @@ public static class VdfText
         return output.ToString();
     }
 
+    /// <summary>
+    /// Первый блок <c>"key" { … }</c> на любой глубине — от кавычки ключа до закрывающей скобки.
+    /// null — такого блока нет. Отступы внутри блока остаются как в файле.
+    /// </summary>
+    public static string? ExtractBlock(string text, string key) =>
+        FindBlock(text, key) is { } block ? text[block.KeyStart..block.End] : null;
+
+    /// <summary>
+    /// Вклеить блок <paramref name="blockText"/> (как его отдал <see cref="ExtractBlock"/>) в первый
+    /// блок <paramref name="parentKey"/>: прежние блоки с тем же ключом уходят, остальное в файле
+    /// остаётся байт в байт. null — родителя в файле нет.
+    /// </summary>
+    public static string? UpsertBlock(string text, string parentKey, string key, string blockText)
+    {
+        var trimmed = RemoveBlocks(text, key, out _);
+        if (FindBlock(trimmed, parentKey) is not { } parent)
+        {
+            return null;
+        }
+
+        var newLine = trimmed.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        var closeBrace = parent.End - 1;
+        if (trimmed[closeBrace] != '}')
+        {
+            // Файл оборван посреди родителя: вклеивать некуда.
+            return null;
+        }
+
+        var lineStart = trimmed.LastIndexOf('\n', closeBrace) + 1;
+        var closingIndent = trimmed[lineStart..closeBrace];
+        if (!string.IsNullOrWhiteSpace(closingIndent))
+        {
+            // Скобка не в начале строки ("Steam" { }): блок встаёт перед ней на своей строке.
+            return string.Concat(trimmed[..closeBrace], newLine, "\t", blockText, newLine, trimmed[closeBrace..]);
+        }
+
+        return string.Concat(trimmed[..lineStart], closingIndent, "\t", blockText, newLine, trimmed[lineStart..]);
+    }
+
+    private static (int KeyStart, int End)? FindBlock(string text, string key)
+    {
+        var index = 0;
+        while (index < text.Length)
+        {
+            var character = text[index];
+            if (character == '/' && index + 1 < text.Length && text[index + 1] == '/')
+            {
+                var lineEnd = text.IndexOf('\n', index);
+                index = lineEnd < 0 ? text.Length : lineEnd;
+                continue;
+            }
+
+            if (character != '"')
+            {
+                index++;
+                continue;
+            }
+
+            var tokenEnd = QuotedEnd(text, index);
+            var token = tokenEnd - 1 > index ? text[(index + 1)..(tokenEnd - 1)] : string.Empty;
+            var afterToken = SkipWhitespace(text, tokenEnd);
+            if (string.Equals(token, key, StringComparison.OrdinalIgnoreCase) && afterToken < text.Length && text[afterToken] == '{')
+            {
+                return (index, BlockEnd(text, afterToken));
+            }
+
+            index = tokenEnd;
+        }
+
+        return null;
+    }
+
     private static int QuotedEnd(string text, int start)
     {
         var index = start + 1;

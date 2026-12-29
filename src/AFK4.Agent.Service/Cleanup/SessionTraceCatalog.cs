@@ -91,6 +91,8 @@ public static class SessionTraceCatalog
                         targets.Add(new(item, TraceTargetKind.FilesMatching, steamDirectory, "ssfn*"));
                     }
 
+                    // Новые клиенты держат токен входа (ConnectCache) здесь, а не в config.vdf.
+                    targets.Add(new(item, TraceTargetKind.File, Path.Combine(local, "Steam", "local.vdf")));
                     // Куки магазина и сообщества во встроенном браузере Steam.
                     targets.Add(new(item, TraceTargetKind.Directory, Path.Combine(local, "Steam", "htmlcache")));
                     break;
