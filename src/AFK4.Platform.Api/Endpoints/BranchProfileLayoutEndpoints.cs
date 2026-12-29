@@ -506,7 +506,12 @@ internal static class BranchProfileLayoutEndpoints
                 async () =>
                 {
                     // Повтор после гонки читает всё заново: запись из прошлой попытки уже не отслеживается.
-                    var current = await dbContext.Zones.SingleAsync(candidate => candidate.ZoneId == zoneId, cancellationToken);
+                    var current = await dbContext.Zones.SingleOrDefaultAsync(candidate => candidate.ZoneId == zoneId, cancellationToken);
+                    if (current is null)
+                    {
+                        return Results.NotFound();
+                    }
+
                     var duplicateName = await dbContext.Zones.AnyAsync(
                         candidate =>
                             candidate.OrganizationId == request.OrganizationId &&
@@ -840,7 +845,12 @@ internal static class BranchProfileLayoutEndpoints
                 async () =>
                 {
                     // Повтор после гонки читает всё заново: запись из прошлой попытки уже не отслеживается.
-                    var current = await dbContext.Seats.SingleAsync(candidate => candidate.SeatId == seatId, cancellationToken);
+                    var current = await dbContext.Seats.SingleOrDefaultAsync(candidate => candidate.SeatId == seatId, cancellationToken);
+                    if (current is null)
+                    {
+                        return Results.NotFound();
+                    }
+
                     var duplicateName = await dbContext.Seats.AnyAsync(
                         candidate =>
                             candidate.OrganizationId == request.OrganizationId &&

@@ -101,6 +101,8 @@ Install__UpdatePackageSigningPublicKeyPem=<public PEM from deploy/coolify/update
 Cors__PlatformWebOrigins__0=https://platform.staging.afk4.net
 ConnectionStrings__PlatformDatabase=<Coolify PostgreSQL connection string>
 Sessions__SigningPrivateKeyPem=<Coolify secret PEM>
+Secrets__EncryptionKeyBase64=<Coolify secret, 32 bytes in base64>
+Sms__ApiToken=<Coolify secret payom token>
 Cors__OperatorWebOrigins__0=https://panel.staging.afk4.net
 SupportAccess__OrganizationAdminBaseUrl=https://panel.staging.afk4.net
 ```
