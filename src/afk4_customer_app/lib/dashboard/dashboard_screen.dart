@@ -349,11 +349,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final l = L.of(context);
     final seatName = await Navigator.of(context).push<String>(
       MaterialPageRoute(
-        builder: (_) => PcSignInScreen(
-          api: widget.api,
-          branchId: _branchId,
-          canTopUp: _canTopUpHere,
-        ),
+        builder: (_) =>
+            PcSignInScreen(api: widget.api, branchId: _branchId, canTopUp: _canTopUpHere),
       ),
     );
     if (!mounted) return;

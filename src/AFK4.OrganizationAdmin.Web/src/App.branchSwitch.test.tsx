@@ -113,13 +113,8 @@ function mockFetch(input: RequestInfo | URL): Promise<Response> {
     return Promise.resolve(jsonResponse({ branchId, branchName: BRANCH_NAMES[branchId] ?? branchId, seats: [] }));
   }
 
-  if (pathname.endsWith('/profile')) {
-    return Promise.resolve(jsonResponse({
-      organizationId: ORG_ID,
-      branchId,
-      name: BRANCH_NAMES[branchId] ?? branchId,
-      city: 'Dushanbe'
-    }));
+  if (pathname.endsWith('/name')) {
+    return Promise.resolve(jsonResponse({ branchId, name: BRANCH_NAMES[branchId] ?? branchId }));
   }
 
   return Promise.resolve(new Response('not found', { status: 404 }));

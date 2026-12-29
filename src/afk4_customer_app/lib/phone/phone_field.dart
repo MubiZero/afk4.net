@@ -112,7 +112,9 @@ class _PhoneMask extends TextInputFormatter {
     if (isForeignPhone(text)) {
       return TextEditingValue(
         text: text,
-        selection: TextSelection.collapsed(offset: end < 0 || end > text.length ? text.length : end),
+        selection: TextSelection.collapsed(
+          offset: end < 0 || end > text.length ? text.length : end,
+        ),
       );
     }
     var digits = end < 0 ? 9 : localPhoneDigits(newValue.text.substring(0, end)).length;

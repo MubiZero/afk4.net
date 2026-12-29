@@ -526,13 +526,17 @@ void main() {
   });
 
   // Свой пакет ещё помещается, а тарифы — нет: это не «не хватает денег».
-  testWidgets('бронь срезала все цены тарифа: выбранный тариф не жалуется на деньги', (tester) async {
-    final offers = jsonDecode(
-      _offersJson(
-        tariffs: [_offerTariff('v1', 'Дневной', minutes: const [])],
-        packages: [_package('p1', 'Пакет 5 часов', usable: 30)],
-      ),
-    ) as Map<String, dynamic>;
+  testWidgets('бронь срезала все цены тарифа: выбранный тариф не жалуется на деньги', (
+    tester,
+  ) async {
+    final offers =
+        jsonDecode(
+              _offersJson(
+                tariffs: [_offerTariff('v1', 'Дневной', minutes: const [])],
+                packages: [_package('p1', 'Пакет 5 часов', usable: 30)],
+              ),
+            )
+            as Map<String, dynamic>;
     offers['reservedFromUtc'] = '2026-10-01T05:00:00Z';
     offers['utcOffsetMinutes'] = 300;
     final http = _serve(
