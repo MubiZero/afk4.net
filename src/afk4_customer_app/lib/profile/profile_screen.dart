@@ -212,7 +212,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// Язык принадлежит человеку, а не клубу: выбрав его в одном заведении, игрок не должен
   /// выбирать заново в соседнем.
   Future<void> _chooseLanguage(String code) async {
-    final l = L.of(context);
     widget.onLocaleChanged(Locale(code));
 
     final person = widget.person;
@@ -225,9 +224,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       await widget.api.updateMe(preferredLocale: code);
       await widget.onPersonChanged?.call();
-      if (mounted) showToast(context, l.customerProfileSaved);
+      // Строки берутся заново: ответ обязан прозвучать уже на выбранном языке.
+      if (mounted) showToast(context, L.of(context).customerProfileSaved);
     } on PlayerApiException catch (error) {
-      if (mounted) showToast(context, _saveProblem(l, error));
+      if (mounted) showToast(context, _saveProblem(L.of(context), error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -395,7 +395,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final person = widget.person;
 
     // Имя и номер — человека, а не клубной карточки: в соседнем заведении они те же самые.
-    final displayName = person?.displayName ?? profile?.displayName ?? '';
+    // У заведённого клубом игрока имя аккаунта бывает пустым — тогда то, под которым его знает клуб.
+    final ownName = person?.displayName ?? '';
+    final displayName = ownName.isNotEmpty ? ownName : profile?.displayName ?? '';
     final phoneNumber = person?.phoneNumber ?? profile?.phoneNumber;
     final phoneVerified = person?.phoneVerified ?? profile?.phoneVerified ?? false;
     final pinSet = person?.pinSet ?? false;

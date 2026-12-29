@@ -121,6 +121,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // Вместо пустого заголовка — имя из клубной карточки.
+    expect(find.text('Иван'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Тоҷикӣ'), 200);
     await Scrollable.ensureVisible(tester.element(find.text('Тоҷикӣ')), alignment: 0.5);
