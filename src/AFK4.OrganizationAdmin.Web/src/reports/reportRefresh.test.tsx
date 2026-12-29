@@ -84,6 +84,13 @@ const reports: { name: string; ui: () => ReactNode; oldText: string; newText: st
   { name: 'operator actions', ui: () => <OperatorActionsReport backend={backend} />, oldText: '7', newText: '42' }
 ];
 
+// waitFor под поддельными часами bun не проверяет повторно (его интервал тоже подделан): если запрос
+// уходил на тик позже первой проверки и экран больше не менялся, тест висел до своего таймаута.
+// Поэтому ждём микрозадачами, без часов.
+async function flushUntil(done: () => boolean) {
+  for (let turn = 0; turn < 100 && !done(); turn += 1) await act(async () => { await Promise.resolve(); });
+}
+
 describe('changing the report period refreshes quietly over the data on screen', () => {
   for (const report of reports) {
     it(`${report.name}: keeps the date fields and the old figures until the new ones arrive`, async () => {
@@ -98,7 +105,8 @@ describe('changing the report period refreshes quietly over the data on screen',
       jest.useFakeTimers();
       try {
         fireEvent.change(fromField, { target: { value: '2026-07-01' } });
-        await waitFor(() => expect(pending).toHaveLength(1));
+        await flushUntil(() => pending.length > 0);
+        expect(pending).toHaveLength(1);
 
         // Тот же самый элемент поля — не заглушка на его месте и не новое поле после перемонтирования.
         expect(dateInputs(container)).toHaveLength(2);
