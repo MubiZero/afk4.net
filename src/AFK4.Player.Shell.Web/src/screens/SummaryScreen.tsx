@@ -69,14 +69,16 @@ export function SummaryScreen({ state, visit, baseUrl, activity, onPlayMore, onL
     return () => window.clearTimeout(timer);
   }, [onLeave, visit.endedAtMs]);
 
-  const currency = receipt?.currencyCode ?? visit.selfEnd?.refunded.currencyCode ?? 'TJS';
+  // Ответ «ждёт расчёта» чисел не несёт: после оплаты у кассы итог берётся из чека.
+  const selfEnd = visit.selfEnd?.awaitingCheckout ? null : visit.selfEnd;
+  const currency = receipt?.currencyCode ?? selfEnd?.refunded.currencyCode ?? 'TJS';
   const money = (minorUnits: number, code = currency) => formatMinorUnits(minorUnits, code);
   const duration = (minutes: number) => formatDuration(minutes, t);
 
   const played = playedMinutes(receipt, visit);
-  const billed = visit.selfEnd?.billedMinutes ?? null;
-  const refunded = visit.selfEnd?.refunded;
-  const packageMinutes = visit.selfEnd?.packageMinutesReturned ?? 0;
+  const billed = selfEnd?.billedMinutes ?? null;
+  const refunded = selfEnd?.refunded;
+  const packageMinutes = selfEnd?.packageMinutesReturned ?? 0;
 
   const sendRating = async () => {
     if (!baseUrl || rating === 0) return;

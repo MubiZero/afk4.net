@@ -520,6 +520,47 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('неоплаченная сессия не выдаётся за законченную', (tester) async {
+    final requests = <String>[];
+    final http = FakeHttpClient((request) {
+      requests.add('${request.method} ${request.url.path}');
+      return switch (request.url.path) {
+        '/api/me/dashboard' => (
+          _dashboardJson(session: _fixedSession(remainingSeconds: 3540)),
+          200,
+        ),
+        '/api/me/features' => ('{"features":["online_topup"]}', 200),
+        '/api/me/sessions/s1/end' => (
+          jsonEncode({
+            'billedMinutes': 0,
+            'refunded': {'currencyCode': 'TJS', 'minorUnits': 0},
+            'awaitingCheckout': true,
+          }),
+          200,
+        ),
+        _ => ('[]', 200),
+      };
+    });
+
+    await tester.pumpWidget(harness(clientWith(http)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Закончить и встать'));
+    await tester.pumpAndSettle();
+
+    // Подтверждение обязательно: место освобождается сразу, и случайное нажатие выгоняет
+    // человека из-за ПК.
+    expect(find.text('Закончить сессию?'), findsOneWidget);
+    await tester.tap(find.text('Закончить'));
+    await tester.pumpAndSettle();
+
+    expect(requests, contains('POST /api/me/sessions/s1/end'));
+    expect(find.text('Не оплачено: подойдите к администратору'), findsOneWidget);
+    expect(find.text('Сессия закончена'), findsNothing);
+
+    await unmount(tester);
+  });
+
   testWidgets('отказ от подтверждения оставляет сессию идти', (tester) async {
     final requests = <String>[];
     final http = FakeHttpClient((request) {

@@ -3,6 +3,7 @@ import type { OfflineRejectedRecordDto } from '@afk4/contracts';
 import { useI18n, type MessageKey } from '@afk4/i18n';
 import { Button, Dialog, Money, useLoadable, useToast } from '@afk4/ui/react';
 import { projectOperatorError } from '../apiErrors';
+import { PlatformApiError } from '../platformApi';
 import { formatDateTime } from '../operatorHelpers';
 import { PartialLoadFailure } from '../operatorPrimitives';
 
@@ -91,7 +92,14 @@ export function RejectedOfflineRecords({
       setDismissing(null);
       loaded.retry();
     } catch (failure) {
-      toast.error(projectOperatorError(failure, t).detail);
+      // Запись уже провели или убрали с другого места: говорим это и перечитываем список.
+      if (failure instanceof PlatformApiError && failure.status === 409) {
+        toast.error(t('op.offline.rejected.handled'));
+        setDismissing(null);
+        loaded.retry();
+      } else {
+        toast.error(projectOperatorError(failure, t).detail);
+      }
     } finally {
       setBusy(false);
     }

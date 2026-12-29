@@ -1144,6 +1144,7 @@
     }
   },
   "customerSessionEndTitle": "Закончить сессию?",
+  "customerSessionEndUnpaid": "Не оплачено: подойдите к администратору",
   "customerSessionErrDuration": "Столько времени взять нельзя, выберите другое",
   "customerSessionExtendAction": "Продлить",
   "customerSessionExtendConfirm": "Продлить на {duration}",

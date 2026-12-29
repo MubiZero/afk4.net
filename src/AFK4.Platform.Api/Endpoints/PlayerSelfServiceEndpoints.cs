@@ -1312,7 +1312,8 @@ internal static class PlayerSelfServiceEndpoints
             return Results.Ok(new PlayerSelfEndSessionResponse(
                 quote.BilledMinutes,
                 new MoneyDto(quote.CurrencyCode, quote.Money.RefundMinorUnits),
-                quote.PackageSecondsReturned / 60));
+                quote.PackageSecondsReturned / 60,
+                AwaitingCheckout: endResult.Response?.Session.State == SessionStateNames.Paused));
         }).RequireRateLimiting("player-me").WorksWhenClubSuspended();
 
         // «Сколько вернётся, если встать сейчас» — до нажатия (спека оболочки, §5.5). Тот же

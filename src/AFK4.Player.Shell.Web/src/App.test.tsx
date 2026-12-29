@@ -70,6 +70,30 @@ describe('оболочка выбирает экран по состоянию �
     expect(screen.queryByText(/Подвиньте мышь/)).not.toBeInTheDocument();
   });
 
+  it('сам закончил без оплаты — зовёт на кассу, а не «администратор снимет паузу»', async () => {
+    const session = devScenarioState('session')!;
+    const host = installFakeHost({ state: session, auth: { signedIn: true, playerAccountId: session.sessionOwnerPlayerAccountId } });
+    const realFetch = globalThis.fetch;
+    const money = { currencyCode: 'TJS', minorUnits: 0 };
+    globalThis.fetch = (async (input: RequestInfo | URL) => new Response(JSON.stringify(
+      String(input).endsWith('/end-quote') ? { billedMinutes: 35, refund: money, packageMinutesReturned: 0 }
+        : String(input).endsWith('/end') ? { billedMinutes: 0, refunded: money, packageMinutesReturned: 0, awaitingCheckout: true }
+          : {}), { status: 200 })) as unknown as typeof fetch;
+    try {
+      renderShell();
+      fireEvent.click(await screen.findByRole('button', { name: 'Встать раньше' }));
+      await screen.findByText(/Оплачено за/);
+      await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Встать и освободить ПК' })));
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Встать и освободить ПК' })).toBeNull());
+      await act(async () => host.send(ShellBridgeEventTypeNames.StateChanged,
+        { ...devScenarioState('idle')!, holdKind: DeviceLiveSessionHoldNames.Paused }));
+      expect(await screen.findByText('Оплатите у администратора')).toBeInTheDocument();
+      expect(screen.queryByText(/Вернитесь к администратору/)).not.toBeInTheDocument();
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
   it('заперт администратором посреди сессии — так и пишет, без витрины', async () => {
     installFakeHost({ state: { ...devScenarioState('idle')!, holdKind: DeviceLiveSessionHoldNames.Operator } });
     renderShell();

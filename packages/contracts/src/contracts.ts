@@ -8210,6 +8210,8 @@ export interface PlayerSelfEndSessionResponse {
   refunded: MoneyDto;
   /** Сколько минут вернулось в пакет — у сессии, начатой по пакету. */
   packageMinutesReturned?: number;
+  /** За сессию или бар не заплачено: она не закрылась, а ждёт расчёта на кассе. */
+  awaitingCheckout?: boolean;
 }
 
 /** Контракт: Players/PlayerSelfExtendRequest.cs */

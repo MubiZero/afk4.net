@@ -16727,6 +16727,7 @@ class PlayerSelfEndSessionResponse {
     required this.billedMinutes,
     required this.refunded,
     this.packageMinutesReturned,
+    this.awaitingCheckout,
   });
 
   final int billedMinutes;
@@ -16737,16 +16738,21 @@ class PlayerSelfEndSessionResponse {
   /// Сколько минут вернулось в пакет — у сессии, начатой по пакету.
   final int? packageMinutesReturned;
 
+  /// За сессию или бар не заплачено: она не закрылась, а ждёт расчёта на кассе.
+  final bool? awaitingCheckout;
+
   factory PlayerSelfEndSessionResponse.fromJson(Map<String, dynamic> json) => PlayerSelfEndSessionResponse(
         billedMinutes: (json['billedMinutes'] as num).toInt(),
         refunded: MoneyDto.fromJson(json['refunded'] as Map<String, dynamic>),
         packageMinutesReturned: json['packageMinutesReturned'] == null ? null : (json['packageMinutesReturned'] as num).toInt(),
+        awaitingCheckout: json['awaitingCheckout'] == null ? null : json['awaitingCheckout'] as bool,
       );
 
   Map<String, dynamic> toJson() => {
         'billedMinutes': billedMinutes,
         'refunded': refunded.toJson(),
         'packageMinutesReturned': packageMinutesReturned,
+        'awaitingCheckout': awaitingCheckout,
       };
 }
 

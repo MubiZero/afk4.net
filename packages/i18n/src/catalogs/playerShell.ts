@@ -334,6 +334,8 @@ export const playerShellCatalog: Catalog = {
     "playerShell.topUp.qrLabel": "QR для оплаты {amount}",
     "playerShell.topUp.scan": "Наведите камеру телефона на код, и оплата откроется в приложении банка.",
     "playerShell.topUp.title": "Пополнить баланс",
+    "playerShell.unpaid.body": "Сессия не оплачена. Время остановлено, подойдите к стойке.",
+    "playerShell.unpaid.title": "Оплатите у администратора",
     "playerShell.warning.creditLimit": "Достигнут предел долга: продлить можно только после оплаты у стойки.",
     "playerShell.warning.lowBalance": "На балансе почти не осталось денег. Пополните, чтобы продлить сессию."
   },
@@ -669,6 +671,8 @@ export const playerShellCatalog: Catalog = {
     "playerShell.topUp.qrLabel": "QR to pay {amount}",
     "playerShell.topUp.scan": "Point your phone camera at the code. The payment opens in your bank app.",
     "playerShell.topUp.title": "Top up your balance",
+    "playerShell.unpaid.body": "The session is not paid. The time is stopped, please go to the desk.",
+    "playerShell.unpaid.title": "Pay at the desk",
     "playerShell.warning.creditLimit": "The debt limit is reached. You can extend only after paying at the desk.",
     "playerShell.warning.lowBalance": "Your balance is almost empty. Top up to extend the session."
   },
@@ -1004,6 +1008,8 @@ export const playerShellCatalog: Catalog = {
     "playerShell.topUp.qrLabel": "QR барои пардохти {amount}",
     "playerShell.topUp.scan": "Камераи телефонро ба рамз равона кунед. Пардохт дар барномаи бонк кушода мешавад.",
     "playerShell.topUp.title": "Пур кардани баланс",
+    "playerShell.unpaid.body": "Сессия пардохт нашудааст. Вақт боз дошта шуд, ба стойка равед.",
+    "playerShell.unpaid.title": "Ба администратор пардохт кунед",
     "playerShell.warning.creditLimit": "Ҳадди қарз расид. Дароз кардан танҳо пас аз пардохт дар назди маъмур мумкин аст.",
     "playerShell.warning.lowBalance": "Дар баланс қариб пул намонд. Барои дароз кардани сессия пур кунед."
   }
