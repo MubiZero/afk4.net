@@ -1,8 +1,7 @@
 import { useI18n } from '@afk4/i18n';
 import { Printer } from 'lucide-react';
-import { formatTime } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
-import type { ShiftReportData } from './shiftReport';
+import { cashSalesSplit, shiftMoment, shiftPeopleRows, type ShiftReportData } from './shiftReport';
 import { Button, Dialog } from '@afk4/ui/react';
 
 // Презентационная форма отчёта по смене: X (промежуточный, смена открыта) или Z (итог закрытия).
@@ -30,9 +29,14 @@ export function ShiftReportModal({
     <Dialog title={title} subtitle={subtitle} onClose={onClose}>
       <div className="cash-report">
         <p className="cash-report-time">
-          {t('op.cash.report.opened')}: {formatTime(data.openedAtUtc)}
-          {data.closedAtUtc ? ` · ${t('op.cash.report.closed')}: ${formatTime(data.closedAtUtc)}` : ''}
+          {t('op.cash.report.opened')}: {shiftMoment(data.openedAtUtc)}
+          {data.closedAtUtc ? ` · ${t('op.cash.report.closed')}: ${shiftMoment(data.closedAtUtc)}` : ''}
         </p>
+        <div className="cash-report-section">
+          {shiftPeopleRows(data, t).map(([label, value]) => (
+            <div key={label} className="cash-shift-row"><span>{label}</span><strong>{value}</strong></div>
+          ))}
+        </div>
 
         <section className="cash-report-section">
           <h3>{t('op.cash.report.revenueSection')}</h3>
@@ -54,7 +58,8 @@ export function ShiftReportModal({
         <section className="cash-report-section">
           <h3>{t('op.cash.report.reconcileSection')}</h3>
           <div className="cash-shift-row"><span>{t('op.cash.shift.starting')}</span><strong>{money(data.cash.starting)}</strong></div>
-          <div className="cash-shift-row"><span>{t('op.cash.report.cashSales')}</span><strong>{money(data.cash.cashSales)}</strong></div>
+          <div className="cash-shift-row"><span>{t('op.cash.report.cashSales')}</span><strong>{money(cashSalesSplit(data.cash).bar)}</strong></div>
+          <div className="cash-shift-row"><span>{t('op.cash.report.gameCash')}</span><strong>{money(cashSalesSplit(data.cash).game)}</strong></div>
           <div className="cash-shift-row"><span>{t('op.cash.report.topUps')}</span><strong>{money(data.cash.topUps)}</strong></div>
           <div className="cash-shift-row"><span>{t('op.cash.report.debts')}</span><strong>{money(data.cash.debtPayments)}</strong></div>
           <div className="cash-shift-row"><span>{t('op.cash.report.cashIn')}</span><strong>{money(data.cash.cashIn)}</strong></div>
@@ -66,10 +71,13 @@ export function ShiftReportModal({
           </div>
         </section>
 
-        <Button variant="primary" size="lg" block onClick={onPrint}>
-          <Printer size={15} aria-hidden="true" />
-          {t('op.cash.report.print')}
-        </Button>
+        <div className="critical-confirmation-actions">
+          <Button onClick={onClose}>{t('common.close')}</Button>
+          <Button variant="primary" onClick={onPrint}>
+            <Printer size={15} aria-hidden="true" />
+            {t('op.cash.report.print')}
+          </Button>
+        </div>
       </div>
     </Dialog>
   );

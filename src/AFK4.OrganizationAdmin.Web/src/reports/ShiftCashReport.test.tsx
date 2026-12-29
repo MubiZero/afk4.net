@@ -20,7 +20,9 @@ const backend = {
 // Список смен — один запрос, операции выбранной смены — другой.
 function serve(report: object, operations: object[], totalRows = operations.length) {
   globalThis.fetch = (async (input: RequestInfo | URL) => new Response(JSON.stringify(
-    String(input instanceof Request ? input.url : input).includes('/cash-operations') ? { rows: operations, totalRows } : report
+    String(input instanceof Request ? input.url : input).includes('/cash-operations')
+      ? { rows: operations, totalRows, cashInTotal: money(30000), cashOutTotal: money(-500) }
+      : report
   ), { status: 200, headers: { 'Content-Type': 'application/json' } })) as unknown as typeof fetch;
 }
 
@@ -51,7 +53,31 @@ describe('ShiftCashReport', () => {
     expect(rows[0].textContent).toContain('VIP клиент');
     expect(rows[0].textContent).toContain('+100');
     expect(rows[1].textContent).not.toContain('cash_out');
-    expect(screen.getByText(/За весь период: приход 100/)).toBeInTheDocument();
+    // Под списком смены — её же итоги, а не отфильтрованные по датам итоги периода.
+    expect(screen.getByText(/По этой смене: приход 300.*расход 5/)).toBeInTheDocument();
+    expect(screen.queryByText(/приход 100/)).not.toBeInTheDocument();
+  });
+
+  // Владелец открывает отчёт после недостачи: чья смена, кто закрыл, кто и почему подписал.
+  it('names whose shift it is, who closed it, the starting cash and the signature', async () => {
+    serve({
+      period: { fromDate: '2026-07-29', toDate: '2026-07-29', timeZone: 'Asia/Dushanbe' },
+      shifts: [{
+        shiftId: 'shift-1', state: 'closed', startingCash: money(20000), expectedCash: money(30000), countedCash: money(29000),
+        difference: money(-1000), openedAtUtc: '2026-07-29T05:00:00Z', closedAtUtc: '2026-07-29T17:00:00Z',
+        openedByStaffUserId: 'a', closedByStaffUserId: 'b', openedByName: 'Фаррух', closedByName: 'Мадина',
+        signOffStaffUserId: 'b', signOffName: 'Мадина', signOffReason: 'недостача'
+      }],
+      cashOperations: [], cashInTotal: money(0), cashOutTotal: money(0), netCashTotal: money(0)
+    }, []);
+
+    render(<I18nProvider initialLocale="ru"><ShiftCashReport backend={backend as never} currencyCode="TJS" /></I18nProvider>);
+
+    expect((await screen.findByRole('button', { name: /Фаррух/ })).textContent).toMatch(/29 июл.* - 29 июл/);
+    expect(screen.getByText('Открыл смену').nextSibling?.textContent).toBe('Фаррух');
+    expect(screen.getByText('Мадина (подписал сам)')).toBeInTheDocument();
+    expect(screen.getByText('недостача')).toBeInTheDocument();
+    expect(screen.getByText('Старт наличных').nextSibling?.textContent).toContain('200');
   });
 
   it('says how many operations of the shift are not on the screen', async () => {

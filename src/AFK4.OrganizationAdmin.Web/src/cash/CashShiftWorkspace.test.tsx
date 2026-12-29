@@ -12,7 +12,7 @@ const m = (minorUnits: number) => ({ currencyCode: 'TJS', minorUnits });
 function openShift(): ShiftRevenueDto {
   return {
     shiftId: 's1', organizationId: 'o', branchId: 'b1',
-    openedByStaffUserId: 'u1', closedByStaffUserId: null, state: 'open',
+    openedByStaffUserId: 'u1', openedByName: 'Фаррух С.', closedByStaffUserId: null, state: 'open',
     earned: { time: m(310000), goods: m(115000), noShow: m(6000), tournaments: m(0), total: m(431000) },
     inflow: { cash: m(200000), nonCash: m(180000), walletTopUps: m(90000), directTotal: m(380000) },
     cash: { starting: m(1000000), expected: m(1380000), counted: null, difference: null, cashSales: m(0), topUps: m(0), debtPayments: m(0), cashIn: m(0), cashOut: m(0) },
@@ -92,7 +92,9 @@ describe('CashShiftWorkspace', () => {
   it('не повторяет шапку раздела: без сверки ящика, итога выручки и кнопок смены', async () => {
     renderWs(openShift());
     expect(await screen.findByText('Смена открыта')).toBeInTheDocument();
-    expect(screen.getByText('Зарина Н.')).toBeInTheDocument();
+    // Вошла Зарина, а смену открывал другой: имя берётся из смены, не из входа.
+    expect(screen.getByText('Фаррух С.')).toBeInTheDocument();
+    expect(screen.queryByText('Зарина Н.')).toBeNull();
     expect(screen.getByText('Выручка смены')).toBeInTheDocument();
     expect(screen.queryByText('4 310 с.')).toBeNull();
     expect(screen.queryByText('13 800 с.')).toBeNull();

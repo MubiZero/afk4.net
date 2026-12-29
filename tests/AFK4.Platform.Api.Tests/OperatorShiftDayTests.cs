@@ -80,7 +80,7 @@ public sealed class OperatorShiftDayTests
         }
 
         var fired = await client.PostAsJsonAsync($"{Org}/shifts/{shift.ShiftId:D}/close",
-            new CloseShiftRequest(TestIds.OrganizationId, Tjs(1_000), "недостача", "day-fired", firedId, "подпись уволенного"));
+            new CloseShiftRequest(TestIds.OrganizationId, Tjs(1_000), "недостача", "day-fired", firedId, "подпись уволенного", "246810"));
         Assert.Equal(HttpStatusCode.BadRequest, fired.StatusCode);
 
         await PostAsync<ShiftDto>(client, $"{Org}/shifts/{shift.ShiftId:D}/close",
@@ -169,6 +169,7 @@ public sealed class OperatorShiftDayTests
         {
             StaffUserId = staffUserId, OrganizationId = TestIds.OrganizationId, UserName = $"{staffUserId:N}@afk4.test",
             NormalizedUserName = $"{staffUserId:N}@AFK4.TEST", DisplayName = name, IsActive = active,
+            PasswordHash = new Microsoft.AspNetCore.Identity.PasswordHasher<StaffUserEntity>().HashPassword(null!, "246810"),
             CreatedAtUtc = DateTimeOffset.Parse("2026-05-12T00:00:00Z")
         });
         db.StaffRoleAssignments.Add(new StaffRoleAssignmentEntity

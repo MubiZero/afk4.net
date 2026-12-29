@@ -49,10 +49,13 @@ export function NewClientModal({
           inputMode="tel"
           onChange={(event) => onChangePhone(event.currentTarget.value)}
         />
-        <Button type="submit" variant="primary">
-          <UserRoundPlus size={15} aria-hidden="true" />
-          {t('common.create')}
-        </Button>
+        <div className="critical-confirmation-actions">
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" variant="primary">
+            <UserRoundPlus size={15} aria-hidden="true" />
+            {t('common.create')}
+          </Button>
+        </div>
       </form>
     </Dialog>
   );

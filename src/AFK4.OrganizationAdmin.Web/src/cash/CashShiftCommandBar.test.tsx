@@ -134,6 +134,7 @@ describe('CashShiftCommandBar', () => {
     renderBar({ isOpen: true, actions });
     fireEvent.click(screen.getByRole('button', { name: 'Изъять' }));
     fireEvent.change(screen.getByLabelText('Сумма'), { target: { value: '50.00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Инкассация' }));
     const submit = within(screen.getByRole('dialog')).getByRole('button', { name: 'Изъять' });
     fireEvent.click(submit);
     await waitFor(() => expect(keys).toHaveLength(1));
@@ -181,6 +182,18 @@ describe('CashShiftCommandBar', () => {
 
   // Гейт после входа ЗАСТАВЛЯЕТ кассира открыть смену, а закрыть её он не мог: в шесть утра он
   // один. Узкое право закрывает ровно свою смену и сверку кассы не отменяет.
+  // Кнопки денег в чужой смене исчезали молча, и новичок не знал, кого звать.
+  it('чужая смена: вместо исчезнувших кнопок сказано, чья она и кто может', () => {
+    renderBar({ isOpen: true, perms: ['organization.shifts.close_own'], openedByStaffUserId: 'other', revenue: { openedByName: 'Фаррух' } as never });
+    expect(screen.getByText(/Смену открыл Фаррух/).textContent).toContain('старший смены');
+    expect(screen.queryByRole('button', { name: 'Внести' })).toBeNull();
+  });
+
+  it('своя смена такой строки не показывает', () => {
+    renderBar({ isOpen: true, revenue: { openedByName: 'Фаррух' } as never });
+    expect(screen.queryByText(/Смену открыл/)).toBeNull();
+  });
+
   it('кассир закрывает свою смену', () => {
     renderBar({
       isOpen: true,

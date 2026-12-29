@@ -19,6 +19,8 @@ function renderModal(overrides: Partial<Parameters<typeof CloseShiftModal>[0]> =
         signOffCandidates={[{ staffUserId: 'staff-2', displayName: 'Мадина К.' }]}
         signOffStaffUserId=""
         signOffReason=""
+        signOffPin=""
+        onChangeSignOffPin={() => {}}
         signOffDemanded={false}
         onChangeCounted={() => {}}
         onChangeNote={() => {}}
@@ -57,6 +59,17 @@ describe('CloseShiftModal', () => {
     expect(screen.getByText('5 с.')).toBeInTheDocument();
   });
 
+  // Подписать некому только тогда, когда единственный старший и есть открывший смену: совет один.
+  it('когда подписать некому, велит закрыть смену тому, кто её открыл', () => {
+    renderModal({ counted: '0', signOffCandidates: [] });
+    expect(screen.getByText(/Пусть он закроет смену сам/)).toBeInTheDocument();
+  });
+
+  it('пока состав подписантов не прочитан, не говорит, что подписать некому', () => {
+    renderModal({ counted: '0', signOffCandidates: [], toleranceMinorUnits: null, signOffDemanded: true });
+    expect(screen.queryByText(/Подписать некому/)).toBeNull();
+  });
+
   it('submit вызывает onSubmit', () => {
     const { onSubmit } = renderModal();
     fireEvent.click(screen.getByRole('button', { name: 'Закрыть смену' }));
@@ -93,8 +106,25 @@ describe('CloseShiftModal', () => {
     expect(optionLabels(picker)).toContain('Мадина К.');
   });
 
-  it('с выбранным подписантом кнопка снова доступна', () => {
+  // Одного имени из списка мало: кассир выбрал бы старшего за него самого.
+  it('выбранный подписант вводит свой ПИН-код, и только тогда кнопка доступна', () => {
     renderModal({ counted: '150.00', signOffStaffUserId: 'staff-2' });
+    expect(screen.getByRole('button', { name: /Закрыть смену/ })).toBeDisabled();
+    expect(screen.getByLabelText('ПИН-код подписывающего')).toHaveAttribute('type', 'password');
+    cleanup();
+
+    renderModal({ counted: '150.00', signOffStaffUserId: 'staff-2', signOffPin: '246810' });
+    expect(screen.getByRole('button', { name: /Закрыть смену/ })).not.toBeDisabled();
+  });
+
+  it('свою подпись без причины не принимает', () => {
+    const own = { counted: '150.00', selfSigner: { staffUserId: 'me', displayName: 'Фаррух' }, signOffCandidates: [], signOffStaffUserId: 'me', signOffPin: '246810' };
+    renderModal(own);
+    expect(screen.getByRole('button', { name: /Закрыть смену/ })).toBeDisabled();
+    expect(screen.getByLabelText('Ваш ПИН-код')).toBeInTheDocument();
+    cleanup();
+
+    renderModal({ ...own, signOffReason: 'обсчитался' });
     expect(screen.getByRole('button', { name: /Закрыть смену/ })).not.toBeDisabled();
   });
 

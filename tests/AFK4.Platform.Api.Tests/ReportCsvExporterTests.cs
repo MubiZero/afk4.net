@@ -125,14 +125,21 @@ public sealed class ReportCsvExporterTests
                     null,
                     null,
                     DateTimeOffset.Parse("2026-05-14T09:00:00Z"),
-                    null)
+                    null,
+                    // Из 24 наличными за игру 15: бар в выгрузке, как на экране, получает остаток.
+                    GameCashTotal: new MoneyDto("TJS", 1500),
+                    SignOffStaffUserId: ManagerId,
+                    SignOffReason: "недостача")
             ],
             Limit: 50);
 
         var csv = ReportCsvExporter.ExportShiftReport(report, Russian);
 
         Assert.StartsWith("Открыта,Закрыта,Открыл,Закрыл,Статус,", csv);
-        Assert.Contains("2026-05-14 14:00,,Фаррух,,Открыта,500.00,15.00,24.00,-5.00,100.00,634.00,,,TJS\r\n", csv);
+        Assert.Contains("Бар наличными,Игра наличными,", csv);
+        Assert.DoesNotContain("op.", csv);
+        Assert.Contains("2026-05-14 14:00,,Фаррух,,Открыта,500.00,15.00,9.00,15.00,-5.00,100.00,634.00,,,", csv);
+        Assert.Contains(",недостача,TJS\r\n", csv);
     }
 
     [Fact]

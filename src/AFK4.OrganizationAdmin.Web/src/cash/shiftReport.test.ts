@@ -67,3 +67,23 @@ describe('buildShiftReportText', () => {
     expect(text).toContain('−50 с.');
   });
 });
+
+it('бар и игра наличными стоят двумя строками, а в печати видно, кто открыл, закрыл и подписал', () => {
+  const money = (minorUnits: number) => ({ currencyCode: 'TJS', minorUnits });
+  const data = buildShiftReportData({
+    openedByStaffUserId: 'a', closedByStaffUserId: 'b', signOffStaffUserId: 'b',
+    openedByName: 'Фаррух', closedByName: 'Мадина', signOffName: 'Мадина', signOffReason: 'недостача',
+    openedAtUtc: '2026-12-29T04:00:00Z', closedAtUtc: '2026-12-29T16:00:00Z',
+    earned: { time: money(0), goods: money(0), noShow: money(0), tournaments: money(0), total: money(0) },
+    inflow: { cash: money(0), nonCash: money(0), walletTopUps: money(0), directTotal: money(0) },
+    cash: { starting: money(0), expected: money(16450), counted: money(0), difference: money(-16450), cashSales: money(16450), gameSales: money(13650), topUps: money(0), debtPayments: money(0), cashIn: money(0), cashOut: money(0) }
+  } as never);
+  const text = buildShiftReportText(data, 'z', 'TJS', t).replace(/\s/g, ' ');
+
+  expect(text).toContain('Бар наличными: 28 с.');
+  expect(text).toContain('Игра наличными: 136,5 с.');
+  expect(text).toContain('Открыл смену: Фаррух');
+  expect(text).toContain('Закрыл: Мадина');
+  expect(text).toContain('Подписал расхождение: Мадина (подписал сам)');
+  expect(text).toContain('Причина расхождения: недостача');
+});

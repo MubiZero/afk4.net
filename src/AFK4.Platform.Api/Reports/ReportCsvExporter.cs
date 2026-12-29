@@ -18,8 +18,9 @@ public static class ReportCsvExporter
     {
         var builder = Header(text,
             "op.cash.report.opened", "op.cash.report.closed", "op.reports.csv.openedBy", "op.reports.csv.closedBy", "common.status",
-            "op.cash.shift.starting", "op.reports.csv.cashMovements", "op.reports.csv.goodsCash", "op.reports.revenue.refunds",
-            "op.reports.csv.balanceCash", "op.reports.col.expectedCash", "op.reports.col.countedCash", "common.difference", "common.currency");
+            "op.cash.shift.starting", "op.reports.csv.cashMovements", "op.cash.report.cashSales", "op.cash.report.gameCash", "op.reports.revenue.refunds",
+            "op.reports.csv.balanceCash", "op.reports.col.expectedCash", "op.reports.col.countedCash", "common.difference",
+            "op.cash.report.signedBy", "op.cash.close.signOffReasonLabel", "common.currency");
 
         foreach (var row in report.Rows)
         {
@@ -31,12 +32,15 @@ public static class ReportCsvExporter
                 ShiftState(row.State, text),
                 text.Money(row.StartingCash.MinorUnits),
                 text.Money(row.CashMovementsTotal.MinorUnits),
-                text.Money(row.PosCashPaymentsTotal.MinorUnits),
+                text.Money(row.PosCashPaymentsTotal.MinorUnits - (row.GameCashTotal?.MinorUnits ?? 0)),
+                text.Money(row.GameCashTotal?.MinorUnits ?? 0),
                 text.Money(row.PosRefundsTotal.MinorUnits),
                 text.Money(row.BillingCashImpactTotal.MinorUnits),
                 text.Money(row.ExpectedCash.MinorUnits),
                 text.Money(row.CountedCash?.MinorUnits),
                 text.Money(row.Difference?.MinorUnits),
+                Signer(row, text),
+                text.SignOffReason(row.SignOffReason),
                 row.ExpectedCash.CurrencyCode);
         }
 
@@ -150,7 +154,7 @@ public static class ReportCsvExporter
         var builder = Header(text,
             "op.reports.csv.section", "op.stock.journal.csv.dateTime", "op.cash.report.closed", "common.staff", "common.action",
             "common.reason", "op.stock.journal.csv.sum", "op.reports.col.expectedCash", "op.reports.col.countedCash",
-            "common.difference", "common.currency");
+            "common.difference", "op.reports.csv.closedBy", "op.cash.report.signedBy", "op.cash.close.signOffReasonLabel", "common.currency");
 
         foreach (var shift in report.Shifts)
         {
@@ -165,6 +169,9 @@ public static class ReportCsvExporter
                 text.Money(shift.ExpectedCash.MinorUnits),
                 text.Money(shift.CountedCash?.MinorUnits),
                 text.Money(shift.Difference?.MinorUnits),
+                text.Staff(shift.ClosedByStaffUserId),
+                Signer(shift, text),
+                text.SignOffReason(shift.SignOffReason),
                 shift.ExpectedCash.CurrencyCode);
         }
 
@@ -178,6 +185,9 @@ public static class ReportCsvExporter
                 text.CashOperation(operation.SourceType, operation.OperationType),
                 text.CashReason(operation.Reason),
                 text.Money(operation.CashImpact.MinorUnits),
+                string.Empty,
+                string.Empty,
+                string.Empty,
                 string.Empty,
                 string.Empty,
                 string.Empty,
@@ -230,6 +240,13 @@ public static class ReportCsvExporter
 
         return builder.ToString();
     }
+
+    private static string Signer(ShiftReportRowDto row, ReportCsvContext text) =>
+        row.SignOffStaffUserId is not { } signer
+            ? string.Empty
+            : signer == row.ClosedByStaffUserId
+                ? $"{text.Staff(signer)} ({text.T("op.cash.report.signedSelf")})"
+                : text.Staff(signer);
 
     private static string ShiftState(string state, ReportCsvContext text) =>
         text.T(state == ShiftStateNames.Open ? "op.reports.shifts.open" : "op.cash.report.closed");

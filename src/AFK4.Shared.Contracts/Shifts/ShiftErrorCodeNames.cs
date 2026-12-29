@@ -25,6 +25,15 @@ public static class ShiftErrorCodeNames
     /// <summary>У выбранного сотрудника нет права подписывать расхождение.</summary>
     public const string SignOffNotAuthorized = "shift_sign_off_not_authorized";
 
+    /// <summary>Подписант не ввёл свой ПИН. Старая Панель поля для него не имеет: её надо обновить.</summary>
+    public const string SignOffPinRequired = "shift_sign_off_pin_required";
+
+    /// <summary>ПИН подписанта не подошёл.</summary>
+    public const string SignOffPinInvalid = "shift_sign_off_pin_invalid";
+
+    /// <summary>Свою подпись без причины не принимаем.</summary>
+    public const string SignOffReasonRequired = "shift_sign_off_reason_required";
+
     /// <summary>Внесение и изъятие наличных возможны только при открытой смене.</summary>
     public const string CashMovementNeedsOpenShift = "cash_movement_needs_open_shift";
 

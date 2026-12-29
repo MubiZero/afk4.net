@@ -2748,6 +2748,12 @@ export const ShiftErrorCodeNames = {
   SignOffMustDiffer: 'shift_sign_off_must_differ',
   /** У выбранного сотрудника нет права подписывать расхождение. */
   SignOffNotAuthorized: 'shift_sign_off_not_authorized',
+  /** Подписант не ввёл свой ПИН. Старая Панель поля для него не имеет: её надо обновить. */
+  SignOffPinRequired: 'shift_sign_off_pin_required',
+  /** ПИН подписанта не подошёл. */
+  SignOffPinInvalid: 'shift_sign_off_pin_invalid',
+  /** Свою подпись без причины не принимаем. */
+  SignOffReasonRequired: 'shift_sign_off_reason_required',
   /** Внесение и изъятие наличных возможны только при открытой смене. */
   CashMovementNeedsOpenShift: 'cash_movement_needs_open_shift',
   /** Изъять просят больше, чем лежит в ящике смены. */
@@ -2756,6 +2762,17 @@ export const ShiftErrorCodeNames = {
   OpenShiftRequired: 'open_shift_required',
 } as const;
 export type ShiftErrorCodeName = (typeof ShiftErrorCodeNames)[keyof typeof ShiftErrorCodeNames];
+
+/**
+ * Причины подписи, которые пишет не человек: экраны и выгрузки переводят их сами.
+ *
+ * Словарь: Shifts/ShiftSignOffReasonNames.cs
+ */
+export const ShiftSignOffReasonNames = {
+  /** Смену сдали без связи сверх допуска: подписать было некому. */
+  OfflineUnsigned: 'offline: closed without connection, no manager sign-off',
+} as const;
+export type ShiftSignOffReasonName = (typeof ShiftSignOffReasonNames)[keyof typeof ShiftSignOffReasonNames];
 
 /** Словарь: Shifts/ShiftStateNames.cs */
 export const ShiftStateNames = {
@@ -4135,6 +4152,8 @@ export interface CashReconciliationDto {
   debtPayments: MoneyDto;
   cashIn: MoneyDto;
   cashOut: MoneyDto;
+  /** Часть CashSales, взятая за игру; остаток — бар. Ожидаемое от разбивки не зависит. */
+  gameSales?: MoneyDto | null;
 }
 
 /**
@@ -4216,10 +4235,13 @@ export interface CloseShiftRequest {
   idempotencyKey: string;
   /**
    * Anti-fraud §5.7: required only when the cash discrepancy exceeds the branch tolerance; must be a
-   * manager other than the operator who opened or closed the shift.
+   * manager other than the operator who opened or closed the shift. Владелец (и тот, кроме кого
+   * подписать некому) подписывает сам, с причиной.
    */
   managerSignOffStaffUserId?: Guid | null;
   signOffReason?: string | null;
+  /** ПИН подписанта: имени из списка мало. Проверяется тем же путём и с тем же пределом попыток, что вход. */
+  signOffPin?: string | null;
 }
 
 /** Контракт: Ads/ClubAdsContracts.cs */
@@ -9866,10 +9888,16 @@ export interface ShellSystemStateDto {
   layout: ShellKeyboardLayoutName | null;
 }
 
-/** Контракт: Shifts/ShiftCloseContextDto.cs */
+/**
+ * <param name="SelfSigner">Закрывающий, если ему разрешено подписать расхождение самому: он владелец или
+ * кроме него подписать некому.</param>
+ *
+ * Контракт: Shifts/ShiftCloseContextDto.cs
+ */
 export interface ShiftCloseContextDto {
   toleranceMinorUnits: number;
   signers: ShiftSignerDto[];
+  selfSigner?: ShiftSignerDto | null;
 }
 
 /** Контракт: Shifts/ShiftDto.cs */
@@ -9916,6 +9944,13 @@ export interface ShiftReportRowDto {
   difference: MoneyDto | null;
   openedAtUtc: IsoDateTime;
   closedAtUtc: IsoDateTime | null;
+  /** Наличные за игру: входят в PosCashPaymentsTotal, остаток — бар. */
+  gameCashTotal?: MoneyDto | null;
+  openedByName?: string | null;
+  closedByName?: string | null;
+  signOffStaffUserId?: Guid | null;
+  signOffName?: string | null;
+  signOffReason?: string | null;
 }
 
 /** Контракт: Shifts/ShiftRevenueDto.cs */
@@ -9933,6 +9968,12 @@ export interface ShiftRevenueDto {
   closedAtUtc: IsoDateTime | null;
   /** Сколько за смену (и после закрытия предыдущей) отпустили без оплаты. В выручку и кассу не входит. */
   unpaid?: MoneyDto | null;
+  openedByName?: string | null;
+  closedByName?: string | null;
+  /** Подпись расхождения: кто и почему. Подписант, равный закрывшему, — «подписал сам». */
+  signOffStaffUserId?: Guid | null;
+  signOffName?: string | null;
+  signOffReason?: string | null;
 }
 
 /** Контракт: Shifts/ShiftRevenueDto.cs */

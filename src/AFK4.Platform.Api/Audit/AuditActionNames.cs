@@ -84,6 +84,7 @@ public static class AuditActionNames
     public const string SessionComp = "session.comp";
 
     public const string ShiftSignOff = "shifts.signoff";
+    public const string ShiftSelfSignOff = "shifts.signoff.self";
 
     public const string CreateTariff = "tariffs.create";
 
