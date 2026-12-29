@@ -54,8 +54,8 @@ public static class BranchWorkingHours
             .ToList();
     }
 
-    /// <summary>Часы, которые клуб сам заполнил. Пусто, пока не заполнял: дефолт 10:00–22:00 нужен редактору
-    /// в Панели, а гостю объявлять по нему «закрыто» и отказывать в брони нельзя.</summary>
+    /// <summary>Часы, которые клуб сам заполнил. Пусто, пока не заполнял: дефолт 10:00–22:00 нельзя
+    /// ни объявлять гостю, ни подставлять в форму Панели, где он сохранился бы как выбор клуба.</summary>
     public static IReadOnlyList<BranchWorkingHoursDayDto> Filled(string? json)
     {
         try
@@ -116,6 +116,11 @@ public static class BranchWorkingHours
 
     public static string? Validate(IReadOnlyList<BranchWorkingHoursDayDto> days)
     {
+        if (days.Count == 0)
+        {
+            return null;
+        }
+
         if (days.Count != 7)
         {
             return "Working hours must contain exactly 7 days.";
