@@ -94,6 +94,7 @@
       }
     }
   },
+  "commonPlayerLockedByStaff": "The admin has locked this PC. Go to the desk: time can't be added while it is locked.",
   "commonPlayerNoShift": "The shift is not open. Please see the admin.",
   "commonPlayerOrderTitle": "Your order",
   "commonPlayerPackageClosed": "The package does not apply at this time. Choose a tariff or less time.",

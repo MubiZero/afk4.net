@@ -106,7 +106,7 @@ public static class PlayerDashboardProjector
                 session.SessionId, session.SeatId, seatName, startedAtUtc,
                 "fixed", remaining, null, currencyCode,
                 tariffName, pricePerHour, place?.ZoneName,
-                PlayerOffers.ExtendUnavailableReason(session.BillingMode, session.TariffRuleVersionId));
+                await PlayerOffers.ExtendUnavailableReasonAsync(dbContext, session, cancellationToken));
         }
 
         // Open tab: count-up accrued cost via the shared tariff primitive.

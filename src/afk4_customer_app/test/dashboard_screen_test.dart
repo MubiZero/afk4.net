@@ -650,6 +650,21 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('ПК заблокировал администратор: вместо «Продлить» сказано, к кому идти', (
+    tester,
+  ) async {
+    final session = {
+      ..._fixedSession(remainingSeconds: 1800),
+      'extendUnavailableReason': 'locked_by_staff',
+    };
+    await tester.pumpWidget(harness(clientWith(_serve((_dashboardJson(session: session), 200)))));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Продлить'), findsNothing);
+    expect(find.textContaining('Администратор заблокировал этот ПК'), findsOneWidget);
+    await unmount(tester);
+  });
+
   testWidgets('перед уходом из сессии без списания вперёд не обещают возврат на баланс', (
     tester,
   ) async {

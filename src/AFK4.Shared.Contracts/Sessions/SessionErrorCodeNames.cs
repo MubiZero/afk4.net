@@ -10,6 +10,9 @@ public static class SessionErrorCodeNames
     /// <summary>Место обещано другому гостю по брони: сам игрок садится и продлевает только до её начала.</summary>
     public const string SeatReserved = "seat_reserved";
 
+    /// <summary>ПК заблокировал администратор: сам игрок продлить не может, стойка может.</summary>
+    public const string LockedByStaff = "locked_by_staff";
+
     /// <summary>Продлить можно только идущую или на паузе сессию — эту уже закрыли или отменили.</summary>
     public const string NotExtendable = "session_not_extendable";
 

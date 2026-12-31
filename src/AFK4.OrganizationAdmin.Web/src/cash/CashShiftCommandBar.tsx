@@ -37,7 +37,7 @@ export interface ShiftMoneyReader {
   forShift(shiftId: string): Promise<ShiftRevenueDto>;
 }
 
-/** Откуда экран узнаёт допуск филиала и кто вправе подписать расхождение. */
+/** Откуда экран узнаёт допуск филиала. */
 export interface CloseShiftContextClient {
   getCloseContext(shiftId: string): Promise<ShiftCloseContextDto>;
   /** Чаевые смены — чтобы перед закрытием сказать, что они не выданы. Нет — окно молчит. */
@@ -102,17 +102,15 @@ export function CashShiftCommandBar({
   const [movementReason, setMovementReason] = useState('');
   const [countedCash, setCountedCash] = useState('');
   const [closingNote, setClosingNote] = useState('');
-  const [signOffStaffUserId, setSignOffStaffUserId] = useState('');
   const [signOffReason, setSignOffReason] = useState('');
-  const [signOffPin, setSignOffPin] = useState('');
   // Допуск и состав смены нужны только в момент закрытия — грузим при открытии модалки, а не
   // при каждом показе панели.
   const [closeContext, setCloseContext] = useState<ShiftCloseContextDto | null>(null);
   // Ожидаемое в окне закрытия — только свежее: шапка могла прочитать смену до последней продажи,
   // и тогда «расхождение 0» на экране записывалось недостачей. undefined — ещё читаем.
   const [closeExpected, setCloseExpected] = useState<{ currencyCode: string; minorUnits: number } | null | undefined>(undefined);
-  // Сервер отказал «нужна подпись старшего»: показываем поле подписи, даже если допуск филиала
-  // не подгрузился и посчитать необходимость подписи заранее было нечем.
+  // Сервер потребовал причину расхождения: показываем поле, даже если допуск филиала не подгрузился
+  // и посчитать это заранее было нечем.
   const [signOffDemanded, setSignOffDemanded] = useState(false);
   // Невыданные чаевые закрываемой смены: закрыть можно, но человек должен знать, что долг остаётся.
   const [unpaidTips, setUnpaidTips] = useState<{ minorUnits: number; name: string } | null>(null);
@@ -144,7 +142,7 @@ export function CashShiftCommandBar({
   const loadCloseContext = async () => {
     const context = getCloseContext();
     if (context === null || shiftId === null) return;
-    // Молча: без допуска подпись просто не спрашивается заранее, и решает сервер.
+    // Молча: без допуска причина просто не спрашивается заранее, и решает сервер.
     await Promise.all([
       context.getCloseContext(shiftId).then(setCloseContext).catch(() => setCloseContext(null)),
       context.getShiftTips
@@ -173,11 +171,6 @@ export function CashShiftCommandBar({
     onShiftChanged();
   };
 
-  // Подписать некому, кроме себя, — выбирать нечего.
-  const signers = closeContext?.signers ?? [];
-  const selfSigner = closeContext?.selfSigner ?? null;
-  const signer = signOffStaffUserId || (signers.length === 0 ? selfSigner?.staffUserId ?? '' : '');
-
   const openMovement = (movementType: 'cash_in' | 'cash_out') => {
     // Причина прошлого движения к этому не относится: внесение и изъятие объясняются разным.
     setMovementReason('');
@@ -186,8 +179,6 @@ export function CashShiftCommandBar({
 
   const openCloseModal = () => {
     setActiveModal('close');
-    // ПИН прошлой попытки не ждёт следующего открытия окна.
-    setSignOffPin('');
     setSignOffDemanded(false);
     setUnpaidTips(null);
     setCloseExpected(undefined);
@@ -291,10 +282,9 @@ export function CashShiftCommandBar({
         organizationId: backend!.session.organizationId,
         countedCash: { currencyCode, minorUnits: minor },
         closingNote: closingNote.trim(),
-        // Пусто — обычное закрытие в пределах допуска; сервер тогда подписи и не спросит.
-        managerSignOffStaffUserId: signer || null,
-        signOffReason: signOffReason.trim() || null,
-        signOffPin: signer ? signOffPin || null : null
+        // Причина есть — закрывающий подтверждает расхождение сам. Пусто — закрытие в пределах допуска.
+        managerSignOffStaffUserId: signOffReason.trim() ? backend!.session.staffUserId : null,
+        signOffReason: signOffReason.trim() || null
       };
       // Ответ потерялся — повтор с тем же ключом вернёт исходное закрытие и его Z-сводку,
       // а не отказ «смена уже закрыта».
@@ -307,11 +297,9 @@ export function CashShiftCommandBar({
       } catch {
         total = null;
       }
-      // Пересчёт и подпись этой смены не должны всплыть в окне следующей.
+      // Пересчёт и причина этой смены не должны всплыть в окне следующей.
       setCountedCash('');
-      setSignOffStaffUserId('');
       setSignOffReason('');
-      setSignOffPin('');
       setClosingNote('');
       const snapshot = total ?? revenue;
       if (snapshot) setReport({ variant: 'z', data: buildShiftReportData(snapshot, closed) });
@@ -388,13 +376,7 @@ export function CashShiftCommandBar({
         <CloseShiftModal
           toleranceMinorUnits={closeContext?.toleranceMinorUnits ?? null}
           signOffDemanded={signOffDemanded}
-          signOffCandidates={signers}
-          selfSigner={selfSigner}
-          signOffStaffUserId={signer}
           signOffReason={signOffReason}
-          signOffPin={signOffPin}
-          onChangeSignOffPin={setSignOffPin}
-          onChangeSignOffStaffUserId={setSignOffStaffUserId}
           onChangeSignOffReason={setSignOffReason}
           expectedCash={closeExpected ?? null}
           unpaidTips={unpaidTips}

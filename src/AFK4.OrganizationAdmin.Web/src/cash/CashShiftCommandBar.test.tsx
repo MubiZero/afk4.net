@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { ApiError } from '@afk4/http';
 import { I18nProvider } from '@afk4/i18n';
 import { CashShiftCommandBar, type CashShiftActionsClient, type ShiftMoneyReader } from './CashShiftCommandBar';
 import { ClubSuspendedContext } from '../billing/clubStatus';
@@ -10,7 +11,7 @@ import { ToastProvider } from '@afk4/ui/react';
 
 afterEach(cleanup);
 
-const backend = { config: { platformBaseUrl: 'x' }, session: { accessToken: 't', organizationId: 'org1' }, branchId: 'b1' } as never;
+const backend = { config: { platformBaseUrl: 'x' }, session: { accessToken: 't', organizationId: 'org1', staffUserId: 'me' }, branchId: 'b1' } as never;
 const allPerms = ['organization.shifts.open', 'organization.shifts.close', 'organization.shifts.cash.manage'];
 const session = (perms: string[]) => ({ staffUserId: 'me', permissions: perms, organizationId: 'org1' } as unknown as OperatorAuthSession);
 
@@ -119,6 +120,27 @@ describe('CashShiftCommandBar', () => {
     const { shiftId, request } = actions.calls.close[0] as { shiftId: string; request: Record<string, unknown> };
     expect(shiftId).toBe('s1');
     expect(request).toMatchObject({ countedCash: { currencyCode: 'TJS', minorUnits: 11500 } });
+  });
+
+  it('закрытие с недостачей: допуск не пришёл, сервер потребовал причину, и закрывающий подтверждает сам', async () => {
+    const actions = fakeActions();
+    const requests: Record<string, unknown>[] = [];
+    actions.closeShift = mock(async (_shiftId: string, request: unknown) => {
+      requests.push(request as Record<string, unknown>);
+      if (requests.length === 1) throw new ApiError(400, 'x', { code: 'shift_sign_off_required' });
+      return shiftDto({ state: 'closed' });
+    });
+    renderBar({ isOpen: true, actions });
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть смену' }));
+    const dialog = within(screen.getByRole('dialog'));
+    fireEvent.change(dialog.getByLabelText('Факт в кассе'), { target: { value: '15.00' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Закрыть смену' }));
+    fireEvent.change(await dialog.findByLabelText('Причина расхождения'), { target: { value: ' обсчитался ' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Закрыть смену' }));
+
+    await waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[0]).toMatchObject({ managerSignOffStaffUserId: null, signOffReason: null });
+    expect(requests[1]).toMatchObject({ managerSignOffStaffUserId: 'me', signOffReason: 'обсчитался' });
   });
 
   // Ответ на изъятие потерялся: деньги могли уйти. Повтор обязан прийти с тем же ключом, чтобы

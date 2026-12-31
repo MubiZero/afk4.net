@@ -1086,7 +1086,7 @@ internal static class PlayerSelfServiceEndpoints
             var wallet = await LedgerBalanceProjector.GetWalletSummaryAsync(dbContext, player.PlayerAccountId, cancellationToken);
             var balance = wallet?.WalletBalance ?? new MoneyDto(CurrencyCodes.Default, 0);
 
-            var reason = PlayerOffers.ExtendUnavailableReason(session.BillingMode, session.TariffRuleVersionId);
+            var reason = await PlayerOffers.ExtendUnavailableReasonAsync(dbContext, session, cancellationToken);
             if (reason is not null)
             {
                 return Results.Ok(new PlayerExtendOffersDto(sessionId, balance, [], reason));

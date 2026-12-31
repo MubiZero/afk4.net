@@ -3,13 +3,13 @@ name: Coolify Production Deploy
 # Прод выкатывается не с каждого мержа, а релизом: тегом vГГГГ.ММ.ДД на проверенном коммите main.
 # Каждое утро в 06:00 по Душанбе (01:00 UTC) workflow выкатывает самый свежий тег, если прод ещё не
 # на нём: ночные игроки разошлись, дневные не пришли, а поломку видно до открытия дневной смены.
-# GitHub опаздывает с расписанием на часы, поэтому вовремя запускает его воркер Cloudflare
-# (docs/operations/uptime-monitoring.md); расписание здесь лишь запас, пока воркер не включён.
+# GitHub опаздывает с расписанием на часы (в декабре 2026 на 6-7), поэтому запуск назначен на 00:13, а
+# wait-for-morning досиживает до 06:00: из-за опоздания выпуск выходил бы в полдень.
 # Ручной запуск выкатывает сразу: срочное исправление или откат на прежний тег. После отката сами
 # выходят только теги новее снятого (scripts/release-state.sh, docs/operations/production-release.md).
 on:
   schedule:
-    - cron: "0 1 * * *"
+    - cron: "13 19 * * *"
   workflow_dispatch:
     inputs:
       tag:
@@ -31,13 +31,34 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
-concurrency:
-  group: coolify-production-deploy
-  cancel-in-progress: false
-
 jobs:
+  # Отдельно от выкладки и без её очереди: ждущий выпуск не задерживает ночной ручной откат.
+  wait-for-morning:
+    name: Wait For 06:00 Dushanbe
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Sleep until 01:00 UTC
+        shell: bash
+        run: |
+          now=$(date -u +%s)
+          target=$(date -u -d "$(date -u +%F) 01:00" +%s)
+          # Запуск вечером по UTC ждёт следующего утра; опоздавший за 01:00 выкатывает сразу.
+          if [ "$(date -u +%-H)" -ge 19 ]; then target=$((target + 86400)); fi
+          if [ "$target" -gt "$now" ]; then
+            echo "Waiting $(( (target - now) / 60 )) min until 06:00 Dushanbe."
+            sleep $((target - now))
+          fi
+
   deploy-production:
     name: Deploy Release To Production
+    needs: wait-for-morning
+    # Ручной запуск ожидание пропускает; сорвавшееся ожидание прод среди ночи не выкатывает.
+    if: ${{ !cancelled() && needs.wait-for-morning.result != 'failure' }}
+    concurrency:
+      group: coolify-production-deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:

@@ -7,10 +7,9 @@ public sealed record CloseShiftRequest(
     MoneyDto CountedCash,
     string ClosingNote,
     string IdempotencyKey,
-    // Anti-fraud §5.7: required only when the cash discrepancy exceeds the branch tolerance; must be a
-    // manager other than the operator who opened or closed the shift. Владелец (и тот, кроме кого
-    // подписать некому) подписывает сам, с причиной.
+    // Нужна, только когда расхождение больше допуска филиала: сам закрывающий с причиной (решение владельца
+    // 2026-12-29) или другой сотрудник со своим ПИН.
     Guid? ManagerSignOffStaffUserId = null,
     string? SignOffReason = null,
-    // ПИН подписанта: имени из списка мало. Проверяется тем же путём и с тем же пределом попыток, что вход.
+    // ПИН другого подписанта: имени из списка мало. Проверяется тем же путём и с тем же пределом попыток, что вход.
     string? SignOffPin = null);

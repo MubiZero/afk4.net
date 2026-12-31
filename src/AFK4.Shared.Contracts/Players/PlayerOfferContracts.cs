@@ -73,4 +73,7 @@ public static class PlayerOfferUnavailableReasonNames
 
     /// <summary>ПК забронирован другим гостем раньше, чем кончилось бы даже самое короткое продление.</summary>
     public const string SeatReserved = "seat_reserved";
+
+    /// <summary>ПК заблокировал администратор: пока не откроет, игрок время не докупает.</summary>
+    public const string LockedByStaff = "locked_by_staff";
 }

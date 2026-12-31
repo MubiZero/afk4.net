@@ -211,10 +211,12 @@ class _LiveSessionCardState extends State<LiveSessionCard> {
               Padding(
                 padding: const EdgeInsets.only(top: Space.s3),
                 child: Text(
-                  session.extendUnavailableReason ==
-                          PlayerOfferUnavailableReasonNames.packageSession
-                      ? l.customerSessionExtendUnavailablePackage
-                      : l.commonPlayerExtendByAdmin,
+                  switch (session.extendUnavailableReason) {
+                    PlayerOfferUnavailableReasonNames.packageSession =>
+                      l.customerSessionExtendUnavailablePackage,
+                    PlayerOfferUnavailableReasonNames.lockedByStaff => l.commonPlayerLockedByStaff,
+                    _ => l.commonPlayerExtendByAdmin,
+                  },
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

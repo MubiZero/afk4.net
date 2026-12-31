@@ -8,6 +8,7 @@ using AFK4.Platform.Api.Reservations;
 using AFK4.Shared.Contracts.Pos;
 using AFK4.Shared.Contracts.Reservations;
 using AFK4.Shared.Contracts.Billing;
+using AFK4.Shared.Contracts.Devices;
 using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Shared.Contracts.Install;
 using AFK4.Shared.Contracts.Packages;
@@ -632,6 +633,55 @@ public class PlayerSelfSessionEndpointTests
         Assert.Equal(HttpStatusCode.OK, fits.StatusCode);
         Assert.Empty(after!.Options);
         Assert.Equal(PlayerOfferUnavailableReasonNames.SeatReserved, after.UnavailableReason);
+    }
+
+    /// <summary>
+    /// Решение владельца 2026-12-29: под блокировкой администратора игрок время не докупает, деньги целы. Блокировка
+    /// автозащиты («время вышло») продлению не мешает, а после «Разблокировать» всё как раньше.
+    /// </summary>
+    [Fact]
+    public async Task SelfExtend_WhileStaffHoldThePcLocked_IsRefused_AndChargesNothing()
+    {
+        await using var factory = new PlatformApiFactory(useRealSessionBilling: true);
+        var ctx = await SeedSelfStartContextAsync(factory, walletMinorUnits: 1_000_000);
+        using var client = factory.CreateClient();
+        await AuthenticateAsync(client, ctx.OrgId, ctx.Phone, "1234");
+        var sessionId = await StartHourSessionAsync(factory, client, ctx);
+        var before = await WalletBalanceAsync(factory, ctx.PlayerId);
+        Task<HttpResponseMessage> ExtendAsync() => client.PostAsJsonAsync($"/api/me/sessions/{sessionId}/extend",
+            new PlayerSelfExtendRequest(30, Guid.NewGuid().ToString("N")));
+
+        await AddLockCommandAsync(factory, sessionId, DeviceCommandTypeNames.Lock, "{}", secondsLater: 1);
+        var refused = await ExtendAsync();
+        var offers = await client.GetFromJsonAsync<PlayerExtendOffersDto>($"/api/me/sessions/{sessionId}/extend-offers");
+        var dashboard = await client.GetFromJsonAsync<PlayerDashboardDto>("/api/me/dashboard");
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Contains(SessionErrorCodeNames.LockedByStaff, await refused.Content.ReadAsStringAsync());
+        Assert.Equal(before, await WalletBalanceAsync(factory, ctx.PlayerId));
+        Assert.Empty(offers!.Options);
+        Assert.Equal(PlayerOfferUnavailableReasonNames.LockedByStaff, offers.UnavailableReason);
+        Assert.Equal(PlayerOfferUnavailableReasonNames.LockedByStaff, dashboard!.ActiveSession!.ExtendUnavailableReason);
+
+        await AddLockCommandAsync(factory, sessionId, DeviceCommandTypeNames.Unlock, "{}", secondsLater: 2);
+        await AddLockCommandAsync(factory, sessionId, DeviceCommandTypeNames.Lock, "{\"reason\":\"auto-time-up\"}", secondsLater: 3);
+        Assert.Equal(HttpStatusCode.OK, (await ExtendAsync()).StatusCode);
+    }
+
+    private static async Task AddLockCommandAsync(
+        PlatformApiFactory factory, Guid sessionId, string type, string payloadJson, int secondsLater)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var at = DateTimeOffset.UtcNow.AddSeconds(secondsLater);
+        db.DeviceCommands.Add(new DeviceCommandEntity
+        {
+            CommandId = Guid.NewGuid(),
+            DeviceId = (await db.Sessions.SingleAsync(session => session.SessionId == sessionId)).DeviceId,
+            Type = type, PayloadJson = payloadJson, Status = DeviceCommandStatusNames.Completed,
+            CreatedAtUtc = at, UpdatedAtUtc = at
+        });
+        await db.SaveChangesAsync();
     }
 
     /// <summary>

@@ -80,11 +80,11 @@ be investigated immediately.
 
 ## Morning Release Trigger
 
-The same worker starts `Coolify Production Deploy` at 06:00 Dushanbe (`0 1 * * *` UTC), because GitHub runs its own
-schedule hours late. It needs the `GITHUB_RELEASE_TOKEN` secret: a fine-grained GitHub token limited to this repository
+The same worker starts `Coolify Production Deploy` at 06:00 Dushanbe (`0 1 * * *` UTC). GitHub runs its own schedule hours
+late, so until the worker is on, the workflow starts after midnight and waits for 06:00 itself. The worker needs the `GITHUB_RELEASE_TOKEN` secret: a fine-grained GitHub token limited to this repository
 with `Actions: Read and write`. Pass it as an env var to the deploy script. If the start fails, the worker sends a
-Telegram alert. Once the worker has started a release on time, drop the `schedule` block from the workflow, otherwise the
-late GitHub run can release a daytime tag in the evening.
+Telegram alert. Once the worker has started a release on time, drop the `schedule` block and the `wait-for-morning` job from
+the workflow.
 
 ## First-Time Setup
 

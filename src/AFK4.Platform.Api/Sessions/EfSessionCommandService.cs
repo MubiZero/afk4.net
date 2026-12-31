@@ -267,6 +267,15 @@ public sealed class EfSessionCommandService(
         DeviceCommandDto? commandToNotify = null;
         var result = await ExecuteVersionedMutationAsync(sessionId, async () =>
         {
+            // Под блокировкой администратора игрок сам не продлевает: платил бы за закрытый экран
+            // (решение владельца 2026-12-29). Стойке это не запрет.
+            if (actorStaffUserId == Guid.Empty &&
+                await SessionLockHold.IsHeldByStaffAsync(dbContext, session.DeviceId, session.SessionId, cancellationToken))
+            {
+                return SessionCommandServiceResult.RequestConflict(
+                    "The PC is locked by staff.", SessionErrorCodeNames.LockedByStaff);
+            }
+
             // Игрок продлевает сам — только до чужой брони на это место; стойке это не запрет.
             if (actorStaffUserId == Guid.Empty &&
                 await SeatClaims.NextForeignAsync(

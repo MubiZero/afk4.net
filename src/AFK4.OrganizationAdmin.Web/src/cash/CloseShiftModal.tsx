@@ -1,7 +1,7 @@
 import { parseMoneyInput } from '@afk4/money';
 import { useI18n } from '@afk4/i18n';
 import { Lock } from 'lucide-react';
-import { Button, Select, Alert, Dialog, Field } from '@afk4/ui/react';
+import { Button, Alert, Dialog, Field } from '@afk4/ui/react';
 import { formatMoney } from '../operatorHelpers';
 import { Money } from '../operatorPrimitives';
 
@@ -10,12 +10,8 @@ import { Money } from '../operatorPrimitives';
  * считается живо при валидном вводе (включая 0 — реально пустая касса валидна).
  * Критичное действие (tone="danger"). Реальный вызов — снаружи.
  *
- * Расхождение больше допуска филиала смену не закрывает: нужна подпись второго менеджера —
- * не того, кто смену открыл, и не того, кто закрывает (анти-фрод §5.7). Подписывающий вводит свой
- * ПИН-код: одного имени из списка мало. Владелец (или тот, кроме кого подписать некому) подписывает
- * сам, с причиной. Спросить всё это здесь,
- * до отправки, честнее, чем отказать после: раньше отправить подпись было нечем вовсе, и
- * смена с крупным расхождением не закрывалась никак.
+ * Расхождение больше допуска филиала закрывающий подтверждает сам и пишет причину (решение владельца
+ * 2026-12-29): её видит владелец. Спрашиваем здесь, до отправки, а не отказом после.
  */
 export function CloseShiftModal({
   expectedCash,
@@ -24,17 +20,11 @@ export function CloseShiftModal({
   note,
   currencyCode,
   toleranceMinorUnits,
-  signOffCandidates,
-  selfSigner = null,
-  signOffStaffUserId,
   signOffReason,
-  signOffPin,
   signOffDemanded,
   onChangeCounted,
   onChangeNote,
-  onChangeSignOffStaffUserId,
   onChangeSignOffReason,
-  onChangeSignOffPin,
   onClose,
   onSubmit,
   busy
@@ -45,22 +35,14 @@ export function CloseShiftModal({
   counted: string;
   note: string;
   currencyCode: string;
-  /** Допуск филиала. null — пока не загружен: подпись тогда не требуем, решает сервер. */
+  /** Допуск филиала. null — пока не загружен: причину тогда не требуем, решает сервер. */
   toleranceMinorUnits: number | null;
-  /** Кто может подписать: уже без открывшего смену и без текущего оператора. */
-  signOffCandidates: { staffUserId: string; displayName: string }[];
-  /// Сам закрывающий, если сервер разрешает ему подписать.
-  selfSigner?: { staffUserId: string; displayName: string } | null;
-  signOffStaffUserId: string;
   signOffReason: string;
-  signOffPin: string;
-  /// Сервер уже отказал «нужна подпись старшего» по этой смене.
+  /// Сервер уже отказал «нужна причина расхождения» по этой смене.
   signOffDemanded: boolean;
   onChangeCounted: (value: string) => void;
   onChangeNote: (value: string) => void;
-  onChangeSignOffStaffUserId: (value: string) => void;
   onChangeSignOffReason: (value: string) => void;
-  onChangeSignOffPin: (value: string) => void;
   onClose: () => void;
   onSubmit: () => void;
   busy: boolean;
@@ -71,18 +53,12 @@ export function CloseShiftModal({
     countedMinor === null || expectedCash === null
       ? null
       : { currencyCode, minorUnits: countedMinor - expectedCash.minorUnits };
-  // Допуск филиала мог не подгрузиться (сеть моргнула) — тогда заранее подпись не спрашивается.
-  // Но если сервер уже ответил «нужна подпись», поле обязано появиться: иначе кассир крутится
+  // Допуск филиала мог не подгрузиться (сеть моргнула) — тогда заранее причина не спрашивается.
+  // Но если сервер уже её потребовал, поле обязано появиться: иначе кассир крутится
   // в кольце «отправил — отказ» и не может закрыть смену с реальной недостачей.
   const needsSignOff = signOffDemanded
     || (difference !== null && toleranceMinorUnits !== null && Math.abs(difference.minorUnits) > toleranceMinorUnits);
-  const selfSigning = selfSigner !== null && signOffStaffUserId === selfSigner.staffUserId;
-  const blocked = needsSignOff
-    && (signOffStaffUserId === '' || signOffPin === '' || (selfSigning && signOffReason.trim() === ''));
-  const signers = [
-    ...signOffCandidates.map((candidate) => ({ value: candidate.staffUserId, label: candidate.displayName })),
-    ...(selfSigner ? [{ value: selfSigner.staffUserId, label: t('op.cash.close.signOffSelf', { name: selfSigner.displayName }) }] : [])
-  ];
+  const blocked = needsSignOff && signOffReason.trim() === '';
 
   return (
     <Dialog title={t('op.cash.close.title')} subtitle={t('op.cash.close.subtitle')} onClose={onClose} tone="danger" closeDisabled={busy}>
@@ -123,18 +99,8 @@ export function CloseShiftModal({
             <Alert>
               {toleranceMinorUnits === null
                 ? t('op.cash.close.signOffDemanded')
-                : t(selfSigning && signOffCandidates.length === 0 ? 'op.cash.close.signOffRequiredSelf' : 'op.cash.close.signOffRequired', { tolerance: toleranceMinorUnits / 100 })}
+                : t('op.cash.close.signOffRequired', { tolerance: toleranceMinorUnits / 100 })}
             </Alert>
-            <Field label={t('op.cash.close.signOffLabel')} htmlFor="close-shift-signoff">
-              <Select
-                id="close-shift-signoff"
-                value={signOffStaffUserId}
-                disabled={busy}
-                onChange={onChangeSignOffStaffUserId}
-                options={[{ value: '', label: t('op.cash.close.signOffPlaceholder') }, ...signers]}
-              />
-              {toleranceMinorUnits !== null && signers.length === 0 && <span className="ui-field-hint">{t('op.cash.close.signOffNobody')}</span>}
-            </Field>
             <Field label={t('op.cash.close.signOffReasonLabel')} htmlFor="close-shift-signoff-reason">
               <input
                 id="close-shift-signoff-reason"
@@ -142,18 +108,6 @@ export function CloseShiftModal({
                 maxLength={500}
                 disabled={busy}
                 onChange={(event) => onChangeSignOffReason(event.currentTarget.value)}
-              />
-            </Field>
-            <Field label={t(selfSigning ? 'op.cash.close.signOffPinSelf' : 'op.cash.close.signOffPin')} htmlFor="close-shift-signoff-pin">
-              {/* new-password: браузер не подставляет сюда ПИН-код вошедшего. */}
-              <input
-                id="close-shift-signoff-pin"
-                type="password"
-                inputMode="numeric"
-                autoComplete="new-password"
-                value={signOffPin}
-                disabled={busy}
-                onChange={(event) => onChangeSignOffPin(event.currentTarget.value)}
               />
             </Field>
           </section>

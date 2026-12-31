@@ -41,6 +41,8 @@ export function extendUnavailableKey(reason: string | null | undefined): Message
       return 'common.player.extendByAdmin';
     case PlayerOfferUnavailableReasonNames.SeatReserved:
       return 'playerShell.extend.unavailable.reserved';
+    case PlayerOfferUnavailableReasonNames.LockedByStaff:
+      return 'common.player.lockedByStaff';
     default:
       return null;
   }
@@ -58,6 +60,8 @@ export function sessionActionErrorKey(reason: unknown): MessageKey {
       return 'playerShell.chooseTime.error.tariffClosed';
     case SessionErrorCodeNames.SeatReserved:
       return 'playerShell.extend.unavailable.reserved';
+    case SessionErrorCodeNames.LockedByStaff:
+      return 'common.player.lockedByStaff';
     case SessionErrorCodeNames.StaleVersion:
       return 'playerShell.session.error.changed';
     default:
