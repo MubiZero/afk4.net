@@ -17,7 +17,14 @@ param(
 
     # Адрес API для первого шага мастера вместо адреса канала — для приёмки против локального API
     # (виртуалка ходит к Mac по http://10.0.2.2:5074). Пусто — адрес канала.
-    [string] $PlatformBaseUrl = ''
+    [string] $PlatformBaseUrl = '',
+
+    # Подпись через SignPath идёт между этапами: свои exe и dll подписываются до того, как их
+    # упакуют в MSI, иначе манифест дельты (он строится из папок публикации) разошёлся бы с тем, что
+    # стоит на ПК. Programs: веб и публикация программ. Packages: MSI, пакет мастера и бандл из уже
+    # лежащих (подписанных) папок публикации. All: всё за один проход.
+    [ValidateSet('All', 'Programs', 'Packages')]
+    [string] $Stage = 'All'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -164,6 +171,8 @@ if (Test-Path -LiteralPath $wixInputRoot) {
 
 New-Item -ItemType Directory -Force -Path $wixInputRoot | Out-Null
 
+# Этап Packages не пересобирает программы: он берёт папки публикации, которые оставил этап Programs.
+if ($Stage -ne 'Packages') {
 if ($SkipOrganizationAdminWebRestore) {
     Write-Host "Skipping Organization Admin frontend dependency restore because SkipOrganizationAdminWebRestore was set."
 }
@@ -318,6 +327,17 @@ if (Test-Path -LiteralPath $organizationAdminWebAssetsPublishDir) {
 New-Item -ItemType Directory -Force -Path $organizationAdminWebAssetsPublishDir | Out-Null
 Get-ChildItem -LiteralPath $organizationAdminWebDist -Force |
     Copy-Item -Destination $organizationAdminWebAssetsPublishDir -Recurse -Force
+}
+
+if ($Stage -eq 'Programs') {
+    Write-Host "Stage Programs done: sign the AFK4 programs under $publishRoot, then run -Stage Packages."
+    return
+}
+
+$organizationAdminPublishDir = Join-Path $publishRoot "organization-admin-$Version-$Channel"
+if (-not (Test-Path -LiteralPath $organizationAdminPublishDir)) {
+    throw "Programs are not published under $publishRoot; run the Programs stage first."
+}
 
 $agentServicePublishDir = Join-Path $publishRoot "agent-service-$Version-$Channel"
 $setupWizardPublishDir = Join-Path $publishRoot "setup-wizard-$Version-$Channel"

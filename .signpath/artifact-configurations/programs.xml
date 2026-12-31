@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Слаг в SignPath: programs. Свои программы AFK4 из папок публикации (exe и dll с именем AFK4*).
+     Чужие файлы (Miniblink, рантайм) сюда не попадают: workflow выкладывает только AFK4*. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file-set>
+      <include path="**/AFK4*.exe" min-matches="1" max-matches="unbounded" />
+      <include path="**/AFK4*.dll" min-matches="0" max-matches="unbounded" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

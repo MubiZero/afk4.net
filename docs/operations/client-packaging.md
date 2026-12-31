@@ -230,9 +230,10 @@ metadata is published.
 
 - **signtool (default)** - local PFX file or certificate store (an OV/EV
   certificate from a commercial CA).
-- **SignPath (cloud)** - optional cloud-managed signing integration in the
-  script; note that SignPath Foundation's free OSS tier is not selected for the
-  pilot (`pilot-plan-2026-10.md` §0).
+- **SignPath (cloud)** - the chosen route for releases (owner, 2026-12-20):
+  SignPath Foundation's free certificate for open source projects, through the
+  release workflow (Option 3). The script's `-UseSignPath` mode stays for a
+  commercial SignPath plan; the Foundation accepts only the GitHub Action route.
 
 ### Option 1 - signtool with a local PFX
 
@@ -259,29 +260,54 @@ Both signtool options use `signtool.exe` from the Windows SDK and fail when
 no signing source is configured. They do not download certificates or read
 secrets from repository files.
 
-### Option 3 - SignPath cloud signing
+### Option 3 - SignPath Foundation (release workflow)
 
-Once the SignPath Foundation (or commercial) project is approved, supply the
-SignPath organization id, project slug, signing policy slug, and a CI user
-token. The script auto-installs the `SignPath` PowerShell module on first
-use, submits each MSI as a signing request, waits for completion, and
-replaces the unsigned artifact with the signed version returned by
-SignPath.
+SignPath Foundation signs only artifacts that GitHub Actions built on
+GitHub-hosted runners from this repository (origin verification), and the owner
+approves every signing request by hand in SignPath. The repository is public, so
+these runners cost no Actions minutes. `client-packages.yml` with
+`sign_packages=true` and `signing_provider=signpath` runs three requests:
 
-```powershell
-$env:AFK4_SIGNPATH_API_TOKEN = 'example-ci-user-api-token'
+1. **programs:** the build stops after publishing (`-Stage Programs`); our own
+   `AFK4*.exe` and `AFK4*.dll` go to SignPath and come back signed into the
+   publish folders. Third-party files (Miniblink, runtime) are not signed. The
+   MSIs and the delta manifests are then built from signed files
+   (`-Stage Packages`), so a delta never swaps a signed file for an unsigned one.
+2. **bundle-engine:** the Burn engine is detached from the bundle
+   (`wix burn detach`) and signed, so the elevated installer shows the
+   publisher in UAC.
+3. **bundle:** after `wix burn reattach`, the installer itself is signed.
 
-powershell -ExecutionPolicy Bypass -File scripts/sign-client-packages.ps1 `
-  -PackageDirectory artifacts/client-packages `
-  -UseSignPath `
-  -SignPathOrganizationId 11111111-1111-1111-1111-111111111111 `
-  -SignPathProjectSlug afk4-client-packages `
-  -SignPathSigningPolicySlug release-signing `
-  -SignPathApiTokenEnvVar AFK4_SIGNPATH_API_TOKEN
-```
+Every returned file is checked with `Get-AuthenticodeSignature` before use. The
+MSIs themselves stay unsigned: they run inside the signed bundle or through the
+agent, which verifies the ECDSA package signature.
 
-Pass `-SignPathArtifactConfigurationSlug` only when the SignPath project
-uses a non-default artifact configuration.
+Artifact configurations live in `.signpath/artifact-configurations/`; create
+them in the SignPath project under the slugs `programs`, `bundle-engine` and
+`bundle`. Repository settings: secret `AFK4_SIGNPATH_API_TOKEN` (a SignPath CI
+user with submitter rights), variables `AFK4_SIGNPATH_ORGANIZATION_ID`,
+`AFK4_SIGNPATH_PROJECT_SLUG`, `AFK4_SIGNPATH_SIGNING_POLICY_SLUG`.
+
+#### Applying to SignPath Foundation
+
+What the Foundation checks (https://signpath.org/terms) and where AFK4 meets it:
+
+- OSI license for every component, no commercial dual licensing: AGPL-3.0, no
+  dual license. Third-party binaries in the installer (Miniblink, the .NET
+  runtime) stay unsigned.
+- Released and documented: release `v0.2.0` on GitHub, the download page on
+  afk4.net lists what setup changes in Windows (kiosk, firewall, hosts).
+- Code signing policy page with the SignPath attribution, roles and a privacy
+  statement: `site/templates/code-signing.gohtml`; privacy policy:
+  `site/templates/privacy.gohtml`; the Setup Wizard's sign-in screen says where
+  data goes and links the policy.
+- Product name in signed files: `Product`/`Company` = `AFK4.NET` in
+  `Directory.Build.props`.
+- MFA on GitHub and SignPath for every member; each release approved by hand.
+- Risk to state openly in the application: the agent locks a gaming PC into a
+  kiosk (Task Manager, Run, registry editor blocked by club settings). It is
+  disclosed on the download page and is the product's purpose on club-owned PCs,
+  not a hidden change.
 
 ### CI
 

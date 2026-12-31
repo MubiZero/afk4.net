@@ -5,5 +5,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <LangVersion>14.0</LangVersion>
     <AnalysisLevel>latest</AnalysisLevel>
+    <!-- SignPath Foundation требует одно имя продукта во всех подписанных файлах. -->
+    <Product>AFK4.NET</Product>
+    <Company>AFK4.NET</Company>
   </PropertyGroup>
 </Project>

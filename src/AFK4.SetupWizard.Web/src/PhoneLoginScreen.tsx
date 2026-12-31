@@ -296,6 +296,9 @@ export function PhoneLoginScreen({ onDiscovered, onForgotPassword, initialIdenti
             ? t('setup.wizard.phoneLogin.action.useCredentials')
             : t('setup.wizard.phoneLogin.action.usePhone')}
         </button>
+
+        {/* SignPath Foundation требует показать при установке, куда программа передаёт данные. */}
+        <p className="ui-field-hint">{t('setup.wizard.phoneLogin.privacy')}</p>
       </form>
       {footer}
     </WizardStepLayout>
