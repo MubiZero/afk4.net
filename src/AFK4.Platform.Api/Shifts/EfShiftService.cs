@@ -361,9 +361,9 @@ public sealed class EfShiftService(
             var difference = request.CountedCash.MinorUnits - expectedCash;
             var now = timeProvider.GetUtcNow();
 
-            // Anti-fraud §5.7: a discrepancy over the branch tolerance cannot be closed over silently —
-            // it needs a second manager's sign-off (≠ opener/closer), which itself holds the authority.
-            // This blocks the "close over a shortfall, then quietly correct it away" path.
+            // Расхождение больше допуска молча не закрывается: закрывающий подтверждает его сам и пишет
+            // причину (решение владельца 2026-12-29), она уходит в журнал, Z-отчёт и сообщение владельцу.
+            // Подпись другого сотрудника принимаем по-прежнему, но только с его ПИН.
             var toleranceMinorUnits = MoneyControlPolicy.ResolveDiscrepancyTolerance(
                 await dbContext.Branches
                     .Where(branch => branch.BranchId == shift.BranchId)
@@ -376,7 +376,7 @@ public sealed class EfShiftService(
                 if (request.ManagerSignOffStaffUserId is not { } signOffUserId)
                 {
                     return BillingCommandServiceResult<ShiftDto>.Invalid(
-                        $"Cash discrepancy of {Math.Abs(difference)} exceeds the {toleranceMinorUnits} tolerance; a manager sign-off is required to close.",
+                        $"Cash discrepancy of {Math.Abs(difference)} exceeds the {toleranceMinorUnits} tolerance; a signed reason is required to close.",
                         ShiftErrorCodeNames.SignOffRequired);
                 }
 
@@ -392,7 +392,7 @@ public sealed class EfShiftService(
                         ShiftErrorCodeNames.SignOffReasonRequired);
                 }
 
-                if (signerPin is not StaffPinCheck.Matched)
+                if (signOffUserId != actorStaffUserId && signerPin is not StaffPinCheck.Matched)
                 {
                     return signerPin switch
                     {
@@ -479,13 +479,11 @@ public sealed class EfShiftService(
             .Select(user => new ShiftSignerDto(user.StaffUserId, user.DisplayName))
             .ToListAsync(cancellationToken);
 
-        var self = await CanSelfSignAsync(shift.OrganizationId, closingStaffUserId, cancellationToken)
-            ? await dbContext.StaffUsers
-                .AsNoTracking()
-                .Where(user => user.OrganizationId == shift.OrganizationId && user.StaffUserId == closingStaffUserId && user.IsActive)
-                .Select(user => new ShiftSignerDto(user.StaffUserId, user.DisplayName))
-                .SingleOrDefaultAsync(cancellationToken)
-            : null;
+        var self = await dbContext.StaffUsers
+            .AsNoTracking()
+            .Where(user => user.OrganizationId == shift.OrganizationId && user.StaffUserId == closingStaffUserId && user.IsActive)
+            .Select(user => new ShiftSignerDto(user.StaffUserId, user.DisplayName))
+            .SingleOrDefaultAsync(cancellationToken);
 
         return new ShiftCloseContextDto(tolerance, signers, self);
     }
@@ -510,52 +508,36 @@ public sealed class EfShiftService(
             || permissions.Contains(OrganizationPermissionNames.ManageShiftCash);
     }
 
-    /// <summary>
-    /// Сам себе закрывающий подписывает только тогда, когда старше него нет (он владелец) или звать
-    /// некого: кроме него ни одного действующего сотрудника с этим правом. Иначе клуб с одним
-    /// владельцем не закрыл бы смену с недостачей никогда.
-    /// </summary>
-    private async Task<bool> CanSelfSignAsync(Guid organizationId, Guid closingStaffUserId, CancellationToken cancellationToken)
-    {
-        var assignments = await dbContext.StaffRoleAssignments
-            .AsNoTracking()
-            .Where(role => role.OrganizationId == organizationId
-                && dbContext.StaffUsers.Any(user => user.StaffUserId == role.StaffUserId && user.IsActive))
-            .Select(role => new { role.StaffUserId, role.RoleName })
-            .ToListAsync(cancellationToken);
-        return assignments.Any(role => role.StaffUserId == closingStaffUserId && role.RoleName == OrganizationRoleNames.OrganizationOwner)
-            || !assignments
-                .Where(role => role.StaffUserId != closingStaffUserId)
-                .GroupBy(role => role.StaffUserId)
-                .Any(group => CanSignOff(group.Select(role => role.RoleName)));
-    }
-
     /// <summary>Почему этому человеку подписывать нельзя; null — можно (ПИН проверяется отдельно).</summary>
     private async Task<(string Error, string Code)?> SignerRefusalAsync(
         ShiftEntity shift, Guid closingStaffUserId, Guid signOffUserId, CancellationToken cancellationToken)
     {
-        var self = signOffUserId == closingStaffUserId;
-        if (self
-            ? !await CanSelfSignAsync(shift.OrganizationId, closingStaffUserId, cancellationToken)
-            : signOffUserId == shift.OpenedByStaffUserId)
+        // Право закрыть смену у закрывающего уже проверил маршрут.
+        if (signOffUserId == closingStaffUserId)
         {
-            return ("Shift sign-off must be a manager other than the operator who opened or closed the shift.",
+            return null;
+        }
+
+        if (signOffUserId == shift.OpenedByStaffUserId)
+        {
+            return ("Shift sign-off must be the closer or a manager who did not open the shift.",
                 ShiftErrorCodeNames.SignOffMustDiffer);
         }
 
-        return self || await SignOffUserCanSignOffAsync(shift.OrganizationId, signOffUserId, cancellationToken)
+        return await SignOffUserCanSignOffAsync(shift.OrganizationId, signOffUserId, cancellationToken)
             ? null
             : ("The sign-off user is not authorised to sign off a shift discrepancy.", ShiftErrorCodeNames.SignOffNotAuthorized);
     }
 
     /// <summary>
-    /// Сверка ПИНа подписанта. Null — сверять нечего: подписи нет, ПИН не прислан или этому человеку
-    /// подписывать нельзя (чужой счётчик попыток ради отказа не трогаем).
+    /// Сверка ПИНа подписанта. Null — сверять нечего: подписи нет, подписывает сам закрывающий, ПИН не
+    /// прислан или этому человеку подписывать нельзя (чужой счётчик попыток ради отказа не трогаем).
     /// </summary>
     private async Task<StaffPinCheck?> CheckSignerPinAsync(
         Guid shiftId, Guid closingStaffUserId, CloseShiftRequest request, CancellationToken cancellationToken)
     {
-        if (request.ManagerSignOffStaffUserId is not { } signerId || string.IsNullOrEmpty(request.SignOffPin))
+        if (request.ManagerSignOffStaffUserId is not { } signerId || signerId == closingStaffUserId
+            || string.IsNullOrEmpty(request.SignOffPin))
         {
             return null;
         }

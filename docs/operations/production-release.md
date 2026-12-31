@@ -23,7 +23,8 @@
 1. Убедиться, что нужный коммит `main` выкатился на staging и проверен там.
 2. Поставить тег на этот коммит: `git tag v2026.12.10 <commit> && git push origin v2026.12.10`. Второй релиз за день:
    `v2026.12.10.2`.
-3. В 06:00 по Душанбе `Coolify Production Deploy` (`.github/workflows/coolify-production-deploy.yml`) передвинет ветку
+3. В 06:00 по Душанбе `Coolify Production Deploy` (`.github/workflows/coolify-production-deploy.yml`; GitHub запускает его
+   после полуночи, часы до 06:00 он ждёт сам) передвинет ветку
    `production` на самый свежий тег, выкатит API (миграции применяются при старте), дождётся в `/api/health` коммита
    выпуска и `/api/health/ready`, выкатит Platform Control и веб-Панель и переставит установщик Панели `latest` на сборку
    `Package Smoke`, вошедшую в выпуск. Тег не на `main` workflow отвергает.

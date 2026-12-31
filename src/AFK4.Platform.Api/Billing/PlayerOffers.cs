@@ -1,3 +1,5 @@
+using AFK4.Platform.Api.Data;
+using AFK4.Platform.Api.Sessions;
 using AFK4.Shared.Contracts.Billing;
 using AFK4.Shared.Contracts.Operator;
 using AFK4.Shared.Contracts.Players;
@@ -5,7 +7,7 @@ using AFK4.Shared.Contracts.Players;
 namespace AFK4.Platform.Api.Billing;
 
 /// <summary>
-/// Готовые предложения для экрана выбора времени (спека оболочки, §5.5). Чистые функции над
+/// Готовые предложения для экрана выбора времени (спека оболочки, §5.5). Функции над
 /// тарифами и балансом: суммы считает <see cref="TariffBilling"/>, тот же расчёт, что и списание.
 /// </summary>
 public static class PlayerOffers
@@ -25,7 +27,14 @@ public static class PlayerOffers
     /// Почему игрок не может продлить эту сессию сам; null — может. Один ответ на главную и на лист
     /// продления: раньше главная звала «Продлить», а лист отвечал «продлевает администратор».
     /// </summary>
-    public static string? ExtendUnavailableReason(string billingMode, string tariffRuleVersionId)
+    public static async Task<string?> ExtendUnavailableReasonAsync(
+        PlatformDbContext dbContext, SessionEntity session, CancellationToken cancellationToken) =>
+        ExtendUnavailableReason(session.BillingMode, session.TariffRuleVersionId)
+        ?? (await SessionLockHold.IsHeldByStaffAsync(dbContext, session.DeviceId, session.SessionId, cancellationToken)
+            ? PlayerOfferUnavailableReasonNames.LockedByStaff
+            : null);
+
+    private static string? ExtendUnavailableReason(string billingMode, string tariffRuleVersionId)
     {
         if (tariffRuleVersionId.StartsWith("package:", StringComparison.Ordinal))
         {

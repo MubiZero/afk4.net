@@ -858,7 +858,12 @@ public sealed class ClientReleaseAutomationTests : IDisposable
     {
         var workflow = NormalizeLineEndings(File.ReadAllText(ScriptPath(".github/workflows/coolify-production-deploy.yml")));
 
-        Assert.Contains("- cron: \"0 1 * * *\"", workflow, StringComparison.Ordinal);
+        // GitHub опаздывает на часы: запуск назначен на 00:13, до 06:00 ждёт сам workflow.
+        Assert.Contains("- cron: \"13 19 * * *\"", workflow, StringComparison.Ordinal);
+        Assert.Contains("needs: wait-for-morning\n", workflow, StringComparison.Ordinal);
+        Assert.Contains("if: ${{ !cancelled() && needs.wait-for-morning.result != 'failure' }}", workflow, StringComparison.Ordinal);
+        // Очередь держит только выкладка: ожидание не мешает ночному ручному откату.
+        Assert.DoesNotContain("\nconcurrency:", workflow, StringComparison.Ordinal);
         Assert.Contains("workflow_dispatch:", workflow, StringComparison.Ordinal);
         Assert.DoesNotContain("push:", workflow, StringComparison.Ordinal);
         Assert.Contains("permissions:\n  contents: write", workflow, StringComparison.Ordinal);

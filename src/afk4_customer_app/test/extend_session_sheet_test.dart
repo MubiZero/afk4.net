@@ -230,6 +230,19 @@ void main() {
     expect(find.textContaining('спишется с баланса'), findsNothing);
   });
 
+  testWidgets('ПК заблокировали, пока лист открыт: отказ назван, а не «попробуйте ещё раз»', (
+    tester,
+  ) async {
+    final http = _serve(status: 409, body: '{"error":"locked_by_staff"}');
+    await tester.pumpWidget(harness(PlayerApiClient(baseUrl: 'https://api', httpClient: http)));
+    await openSheet(tester);
+
+    await tester.tap(find.text('Продлить на 1 ч'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Администратор заблокировал этот ПК'), findsOneWidget);
+  });
+
   testWidgets('смена не открыта — сказано, к кому идти, а не «попробуйте ещё раз»', (tester) async {
     final http = _serve(status: 400, body: '{"error":"open_shift_required"}');
     await tester.pumpWidget(harness(PlayerApiClient(baseUrl: 'https://api', httpClient: http)));

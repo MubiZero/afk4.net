@@ -1960,6 +1960,8 @@ export const PlayerOfferUnavailableReasonNames = {
   NotPrepaid: 'not_prepaid',
   /** ПК забронирован другим гостем раньше, чем кончилось бы даже самое короткое продление. */
   SeatReserved: 'seat_reserved',
+  /** ПК заблокировал администратор: пока не откроет, игрок время не докупает. */
+  LockedByStaff: 'locked_by_staff',
 } as const;
 export type PlayerOfferUnavailableReasonName = (typeof PlayerOfferUnavailableReasonNames)[keyof typeof PlayerOfferUnavailableReasonNames];
 
@@ -2390,6 +2392,8 @@ export type SessionDurationMode = (typeof SessionDurationModes)[keyof typeof Ses
 export const SessionErrorCodeNames = {
   /** Место обещано другому гостю по брони: сам игрок садится и продлевает только до её начала. */
   SeatReserved: 'seat_reserved',
+  /** ПК заблокировал администратор: сам игрок продлить не может, стойка может. */
+  LockedByStaff: 'locked_by_staff',
   /** Продлить можно только идущую или на паузе сессию — эту уже закрыли или отменили. */
   NotExtendable: 'session_not_extendable',
   /** Перенести можно только идущую сессию. */
@@ -4038,8 +4042,8 @@ export interface BranchSettingsDto {
   preferredLocale: string;
   /**
    * Допустимое расхождение кассы при закрытии смены, в минорных единицах. Больше него смену
-   * закрывает только подпись второго менеджера (анти-фрод §5.7), и стойка должна знать порог
-   * заранее: спросить подпись до отправки честнее, чем отказать после.
+   * закрывают только с причиной, и стойка должна знать порог заранее: спросить её до отправки
+   * честнее, чем отказать после.
    * Отдаётся уже разрешённым — с подставленным умолчанием, если у филиала своего нет.
    */
   shiftDiscrepancyToleranceMinorUnits?: number;
@@ -4234,13 +4238,12 @@ export interface CloseShiftRequest {
   closingNote: string;
   idempotencyKey: string;
   /**
-   * Anti-fraud §5.7: required only when the cash discrepancy exceeds the branch tolerance; must be a
-   * manager other than the operator who opened or closed the shift. Владелец (и тот, кроме кого
-   * подписать некому) подписывает сам, с причиной.
+   * Нужна, только когда расхождение больше допуска филиала: сам закрывающий с причиной (решение владельца
+   * 2026-12-29) или другой сотрудник со своим ПИН.
    */
   managerSignOffStaffUserId?: Guid | null;
   signOffReason?: string | null;
-  /** ПИН подписанта: имени из списка мало. Проверяется тем же путём и с тем же пределом попыток, что вход. */
+  /** ПИН другого подписанта: имени из списка мало. Проверяется тем же путём и с тем же пределом попыток, что вход. */
   signOffPin?: string | null;
 }
 
@@ -9894,8 +9897,8 @@ export interface ShellSystemStateDto {
 }
 
 /**
- * <param name="SelfSigner">Закрывающий, если ему разрешено подписать расхождение самому: он владелец или
- * кроме него подписать некому.</param>
+ * <param name="Signers">Другие сотрудники, чья подпись с ПИН тоже принимается: ими пользуются прежние Панели.</param>
+ * <param name="SelfSigner">Закрывающий: подтверждает расхождение сам, с причиной.</param>
  *
  * Контракт: Shifts/ShiftCloseContextDto.cs
  */
@@ -9988,7 +9991,7 @@ export interface ShiftRevenueListDto {
 }
 
 /**
- * Кто вправе подписать расхождение кассы: не тот, кто смену открыл, и не тот, кто закрывает.
+ * Кто может подтвердить расхождение кассы.
  *
  * Контракт: Shifts/ShiftCloseContextDto.cs
  */

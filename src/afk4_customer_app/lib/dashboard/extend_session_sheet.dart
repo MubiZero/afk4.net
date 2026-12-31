@@ -123,6 +123,7 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
             TariffErrorCodeNames.outsideItsHours: l.customerTariffOutsideHours,
             PlayerOfferErrorCodeNames.invalidDuration: l.customerSessionErrDuration,
             SessionErrorCodeNames.seatReserved: l.customerSessionExtendErrReserved,
+            SessionErrorCodeNames.lockedByStaff: l.commonPlayerLockedByStaff,
           },
           statuses: {404: l.customerSessionExtendErrGone},
           fallback: l.customerSessionExtendErrGeneric,
@@ -155,6 +156,7 @@ class _ExtendSessionSheetState extends State<ExtendSessionSheet> {
       PlayerOfferUnavailableReasonNames.seatReserved => l.customerSessionExtendReservedFrom(
         _clubTime(offers!, locale),
       ),
+      PlayerOfferUnavailableReasonNames.lockedByStaff => l.commonPlayerLockedByStaff,
       _ => null,
     };
 

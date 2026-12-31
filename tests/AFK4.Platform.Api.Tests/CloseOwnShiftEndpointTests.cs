@@ -78,25 +78,32 @@ public sealed class CloseOwnShiftEndpointTests
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    // Главная проверка, ради которой это вообще можно было разрешить: «закрыть поверх недостачи»
-    // в одиночку нельзя было и не стало можно.
+    // Решение владельца 2026-12-29: недостачу администратор подтверждает сам. Молча её всё равно не закрыть,
+    // а в журнале остаётся, что подписал он сам и почему.
     [Fact]
-    public async Task Operator_CannotCloseOverADiscrepancyAlone()
+    public async Task Operator_ClosesOverADiscrepancy_OnlyWithAReason_AndItIsAudited()
     {
         await using var factory = new PlatformApiFactory();
         using var client = factory.CreateClient();
         await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.Operator);
 
         var shift = await OpenShiftAsync(client, startingCashMinorUnits: 100_000);
+        // Пересчитали на 1000 сомони меньше, чем должно быть.
+        var silent = new CloseShiftRequest(TestIds.OrganizationId, new MoneyDto("TJS", 0), "не сходится", "close-003");
 
-        // Пересчитали на 100 сомони меньше, чем должно быть.
-        var response = await client.PostAsJsonAsync(
-            ClosePath(shift.ShiftId),
-            new CloseShiftRequest(TestIds.OrganizationId, new MoneyDto("TJS", 0), "не сходится", "close-003"));
+        var refused = await client.PostAsJsonAsync(ClosePath(shift.ShiftId), silent);
+        var closed = await client.PostAsJsonAsync(ClosePath(shift.ShiftId), silent with
+        {
+            IdempotencyKey = "close-004", ManagerSignOffStaffUserId = shift.OpenedByStaffUserId, SignOffReason = "обсчитался"
+        });
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var body = await response.Content.ReadAsStringAsync();
-        Assert.Contains("sign-off", body, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains(ShiftErrorCodeNames.SignOffRequired, await refused.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal("обсчитался", (await db.Shifts.SingleAsync(candidate => candidate.ShiftId == shift.ShiftId)).SignOffReason);
+        Assert.True(await db.AuditRecords.AnyAsync(record => record.Action == "shifts.signoff.self"));
     }
 
     // Управляющий закрывает любую смену: его право шире, и правило «только своя» к нему не

@@ -68,19 +68,30 @@ public sealed class EfShiftServiceSignOffTests
         Assert.Equal("counted twice, till was short", shift.SignOffReason);
     }
 
+    // Решение владельца 2026-12-29: недостачу подтверждает сам администратор, с причиной и без ПИН, даже если
+    // в клубе есть старший. Молча не закрыть.
     [Fact]
-    public async Task Close_OverTolerance_SelfSignOffByCloser_Rejected()
+    public async Task Close_OverTolerance_TheCloserConfirmsHimself_OnlyWithAReason()
     {
         await using var db = CreateDbContext();
         await SeedOpenShiftAsync(db);
-        await SeedRoleAsync(db, Closer, OrganizationRoleNames.BranchManager);
+        await SeedRoleAsync(db, Closer, OrganizationRoleNames.Operator);
+        await SeedRoleAsync(db, Manager, OrganizationRoleNames.BranchManager);
         var service = new EfShiftService(db, new FixedTimeProvider(Now));
 
-        var result = await service.CloseShiftAsync(
-            ShiftId, Closer, CloseRequest(counted: 40000, signOff: Closer), CancellationToken.None);
-
-        Assert.False(result.Succeeded);
+        var silent = await service.CloseShiftAsync(
+            ShiftId, Closer, CloseRequest(counted: 40000, signOff: Closer, signOffReason: "  ") with { SignOffPin = null }, CancellationToken.None);
+        Assert.Equal(ShiftErrorCodeNames.SignOffReasonRequired, silent.Code);
         Assert.Equal(ShiftStateNames.Open, (await db.Shifts.SingleAsync()).State);
+
+        var signed = await service.CloseShiftAsync(
+            ShiftId, Closer, CloseRequest(counted: 40000, signOff: Closer, signOffReason: "обсчитался") with { SignOffPin = null }, CancellationToken.None);
+
+        Assert.True(signed.Succeeded, signed.Error);
+        var shift = await db.Shifts.SingleAsync();
+        Assert.Equal(Closer, shift.ManagerSignOffStaffUserId);
+        Assert.Equal("обсчитался", shift.SignOffReason);
+        Assert.Equal(-10000, shift.DifferenceMinorUnits);
     }
 
     [Fact]
@@ -158,46 +169,19 @@ public sealed class EfShiftServiceSignOffTests
         Assert.Equal(ShiftStateNames.Open, (await db.Shifts.SingleAsync()).State);
     }
 
-    // Клуб с одним владельцем: подписать некому, и смена с недостачей не закрывалась никогда.
     [Fact]
-    public async Task Close_OverTolerance_TheOwnerSignsHimself_WithPinAndReason()
+    public async Task CloseContext_OffersTheCloser_EvenWhenSomeoneElseCanSign()
     {
         await using var db = CreateDbContext();
         await SeedOpenShiftAsync(db);
-        await SeedRoleAsync(db, Closer, OrganizationRoleNames.OrganizationOwner);
-        await SeedRoleAsync(db, Manager, OrganizationRoleNames.BranchManager);
-        var service = new EfShiftService(db, new FixedTimeProvider(Now));
-
-        var silent = await service.CloseShiftAsync(
-            ShiftId, Closer, CloseRequest(counted: 40000, signOff: Closer), CancellationToken.None);
-        Assert.Equal(ShiftErrorCodeNames.SignOffReasonRequired, silent.Code);
-
-        var signed = await service.CloseShiftAsync(
-            ShiftId, Closer, CloseRequest(counted: 40000, signOff: Closer, signOffReason: "обсчитался"), CancellationToken.None);
-
-        Assert.True(signed.Succeeded, signed.Error);
-        Assert.Equal(Closer, (await db.Shifts.SingleAsync()).ManagerSignOffStaffUserId);
-    }
-
-    // Никого другого с правом подписи нет — закрывающий подписывает сам; появился — уже нет.
-    [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public async Task CloseContext_OffersSelfSigningOnlyWhenNobodyElseCanSign(bool anotherSigner, bool offered)
-    {
-        await using var db = CreateDbContext();
-        await SeedOpenShiftAsync(db);
-        await SeedRoleAsync(db, Closer, OrganizationRoleNames.BranchManager);
-        if (anotherSigner)
-        {
-            await SeedRoleAsync(db, Manager, OrganizationRoleNames.ShiftSupervisor);
-        }
-
+        await SeedRoleAsync(db, Closer, OrganizationRoleNames.Operator);
+        await SeedRoleAsync(db, Manager, OrganizationRoleNames.ShiftSupervisor);
         var service = new EfShiftService(db, new FixedTimeProvider(Now));
 
         var context = await service.GetCloseContextAsync(await db.Shifts.SingleAsync(), Closer, CancellationToken.None);
 
-        Assert.Equal(offered, context.SelfSigner?.StaffUserId == Closer);
+        Assert.Equal(Closer, context.SelfSigner?.StaffUserId);
+        Assert.Equal(Manager, Assert.Single(context.Signers).StaffUserId);
     }
 
     private static CloseShiftRequest CloseRequest(long counted, Guid? signOff = null, string? signOffReason = null) =>

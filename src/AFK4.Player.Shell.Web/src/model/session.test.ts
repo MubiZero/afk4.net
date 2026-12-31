@@ -33,11 +33,13 @@ describe('почему продлить нельзя', () => {
   it('сессия по пакету и сессия у стойки — своими словами', () => {
     expect(extendUnavailableKey('package_session')).toBe('playerShell.extend.unavailable.package');
     expect(extendUnavailableKey('not_prepaid')).toBe('common.player.extendByAdmin');
+    expect(extendUnavailableKey('locked_by_staff')).toBe('common.player.lockedByStaff');
     expect(extendUnavailableKey(null)).toBeNull();
   });
 
   it('отказы действий — по коду сервера', () => {
     expect(sessionActionErrorKey(new ApiError(409, 'x', { code: 'insufficient_balance' }))).toBe('playerShell.chooseTime.error.insufficient');
+    expect(sessionActionErrorKey(new ApiError(409, 'x', { code: 'locked_by_staff' }))).toBe('common.player.lockedByStaff');
     expect(sessionActionErrorKey(new ApiError(404, 'x'))).toBe('playerShell.session.error.gone');
     expect(sessionActionErrorKey(new TypeError('Failed to fetch'))).toBe('playerShell.chooseTime.error.offline');
   });
