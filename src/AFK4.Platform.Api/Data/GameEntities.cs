@@ -1,3 +1,5 @@
+using AFK4.Shared.Contracts.Games;
+
 namespace AFK4.Platform.Api.Data;
 
 /// <summary>Игра в каталоге платформы. Не удаляется — снимается с публикации: на неё ссылаются клубы.</summary>
@@ -20,6 +22,12 @@ public sealed class CatalogGameEntity
     public string? CoverUrl { get; set; }
 
     public bool IsPublished { get; set; }
+
+    /// <summary>В игре античит: поверх неё окно клуба не рисуется (InGameAccess.Resolve).</summary>
+    public bool HasAntiCheat { get; set; }
+
+    /// <summary>Как игрок попадает в оболочку из игры: одно из InGameAccessNames.</summary>
+    public string InGameAccess { get; set; } = InGameAccessNames.Auto;
 
     public DateTimeOffset CreatedAtUtc { get; set; }
 
@@ -61,6 +69,12 @@ public sealed class BranchGameEntity
 
     /// <summary>Запускается сам в начале сессии.</summary>
     public bool LaunchOnSessionStart { get; set; }
+
+    /// <summary>Признак своей игры клуба; у игры из каталога действует каталожный.</summary>
+    public bool HasAntiCheat { get; set; }
+
+    /// <summary>Выбор клуба (InGameAccessNames); auto у игры из каталога берёт выбор каталога.</summary>
+    public string InGameAccess { get; set; } = InGameAccessNames.Auto;
 
     public int SortOrder { get; set; }
 

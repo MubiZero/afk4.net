@@ -45,6 +45,21 @@ public sealed class BranchProtectionProfileEntity
 
     public const string DefaultClearAfterSessionJson = "[\"steam\",\"browsers\",\"launchers\",\"messengers\"]";
 
+    /// <summary>Что ПК делает после уборки: одно из AfterSessionActionNames.</summary>
+    public string AfterSessionAction { get; set; } = DefaultAfterSessionAction;
+
+    /// <summary>Входы в какие лаунчеры помнить за аккаунтом игрока, JSON-список из LauncherSignInNames. По умолчанию — ни один.</summary>
+    public string KeepLauncherSignInsJson { get; set; } = DefaultKeepLauncherSignInsJson;
+
+    /// <summary>Какие группы «Моих настроек» игрока применять, JSON-список из PlayerSettingNames. По умолчанию — все.</summary>
+    public string PlayerSettingsJson { get; set; } = DefaultPlayerSettingsJson;
+
+    public const string DefaultAfterSessionAction = "none";
+
+    public const string DefaultKeepLauncherSignInsJson = "[]";
+
+    public const string DefaultPlayerSettingsJson = "[\"mouse\",\"sound\",\"keyboard\"]";
+
     public DateTimeOffset UpdatedAtUtc { get; set; }
 
     public Guid UpdatedByStaffUserId { get; set; }

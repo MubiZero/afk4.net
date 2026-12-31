@@ -31,7 +31,56 @@ public sealed record ProtectionProfileDto(
     /// Расписание ПК по времени филиала, минуты от полуночи (docs/operations/pc-health.md): включать все ПК
     /// по сети в это время; выключать свободные. null — не включать / не выключать по расписанию.
     int? WakeAtMinuteOfDay = null,
-    int? ShutdownAtMinuteOfDay = null);
+    int? ShutdownAtMinuteOfDay = null,
+    /// Что ПК делает после уборки, когда игрок ушёл (AfterSessionActionNames).
+    string AfterSessionAction = AfterSessionActionNames.None,
+    /// Входы в какие лаунчеры агент помнит за аккаунтом игрока (LauncherSignInNames). Пусто — не помнит
+    /// ни одного: следующий гость получает чистый лаунчер, как сейчас.
+    IReadOnlyList<string>? KeepLauncherSignIns = null,
+    /// Какие «Мои настройки» игрока оболочка применяет на ПК клуба (PlayerSettingNames).
+    IReadOnlyList<string>? PlayerSettings = null);
+
+/// <summary>Что ПК делает, когда сессия кончилась и следы стёрты (docs/design/2026-12-20-player-shell-journey.md, §4).</summary>
+public static class AfterSessionActionNames
+{
+    /// <summary>Остаётся включённым и показывает витрину: как было до этой настройки.</summary>
+    public const string None = "none";
+
+    /// <summary>
+    /// Перезагрузиться, если за 2 минуты никто не сел. Чистый Windows для следующего гостя ценой
+    /// минуты ожидания; у клубов с заморозкой диска это и есть откат.
+    /// </summary>
+    public const string Restart = "restart";
+
+    public static readonly IReadOnlyList<string> All = [None, Restart];
+}
+
+/// <summary>
+/// Лаунчеры, вход в которые агент может хранить за аккаунтом игрока (§3 дизайна). Сначала только
+/// Steam: остальные хранят вход иначе, и каждый проверяется на живом ПК отдельно.
+/// </summary>
+public static class LauncherSignInNames
+{
+    public const string Steam = "steam";
+
+    public static readonly IReadOnlyList<string> All = [Steam];
+}
+
+/// <summary>Группы «Моих настроек», которые клуб разрешает применять на своих ПК.</summary>
+public static class PlayerSettingNames
+{
+    /// <summary>Скорость указателя, повышенная точность, кнопки мыши, двойной щелчок.</summary>
+    public const string Mouse = "mouse";
+
+    /// <summary>Громкость и микрофон в начале сессии.</summary>
+    public const string Sound = "sound";
+
+    /// <summary>Раскладка клавиатуры и язык оболочки.</summary>
+    public const string Keyboard = "keyboard";
+
+    /// <summary>По умолчанию всё: каждая группа возвращается к настройкам клуба, когда игрок уходит.</summary>
+    public static readonly IReadOnlyList<string> All = [Mouse, Sound, Keyboard];
+}
 
 /// <summary>
 /// Профиль филиала, который ни разу не сохраняли: разумный набор сразу, а не голый киоск. Из игры
@@ -49,7 +98,9 @@ public static class ProtectionProfileDefaults
             new BlockedWindowRuleDto(null, "TaskManagerWindow"),
             new BlockedWindowRuleDto(null, "RegEdit_RegEdit")
         ],
-        SessionTraceNames.All);
+        SessionTraceNames.All,
+        KeepLauncherSignIns: [],
+        PlayerSettings: PlayerSettingNames.All);
 }
 
 /// <summary>
@@ -107,7 +158,10 @@ public sealed record UpdateBranchProtectionProfileRequest(
     int? IdleShutdownMinutes = null,
     string? ClubRules = null,
     int? WakeAtMinuteOfDay = null,
-    int? ShutdownAtMinuteOfDay = null);
+    int? ShutdownAtMinuteOfDay = null,
+    string AfterSessionAction = AfterSessionActionNames.None,
+    IReadOnlyList<string>? KeepLauncherSignIns = null,
+    IReadOnlyList<string>? PlayerSettings = null);
 
 public static class ProtectionProfileLimits
 {
@@ -121,6 +175,9 @@ public static class ProtectionProfileErrorCodeNames
 {
     /// <summary>Профиль успели сохранить после того, как его открыли: нужно перечитать.</summary>
     public const string VersionConflict = "protection_profile_version_conflict";
+
+    /// <summary>Неизвестное действие после сессии, лаунчер или группа настроек игрока.</summary>
+    public const string InvalidSessionPolicy = "protection_profile_invalid_session_policy";
 }
 
 /// <summary>Пути профиля защиты для агента.</summary>

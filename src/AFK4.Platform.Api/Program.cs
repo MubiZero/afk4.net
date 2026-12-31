@@ -797,6 +797,7 @@ organizations.MapNewsEndpoints();
 organizations.MapTournamentEndpoints();
 organizations.MapAnnouncementFeedEndpoints();
 app.MapMeEndpoints();
+app.MapPlayerShellEndpoints();
 app.MapPlatformRegistrationEndpoints();
 app.MapPlayerSelfServiceEndpoints();
 app.MapPlayerCatalogEndpoints();

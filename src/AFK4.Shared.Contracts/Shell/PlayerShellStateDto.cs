@@ -66,4 +66,11 @@ public sealed record PlayerShellStateDto(
     IReadOnlyList<LaunchedAppDto>? LaunchedApps = null,
     // Заперт, хотя на ПК есть чужая сессия (DeviceLiveSessionHoldNames): пауза или блокировка
     // администратора. Экран пишет, что ПК занят, а не зовёт сесть. null — обычный свободный ПК.
-    string? HoldKind = null);
+    string? HoldKind = null,
+    // Какие «Мои настройки» клуб разрешает применять (PlayerSettingNames). null — все.
+    IReadOnlyList<string>? PlayerSettings = null,
+    // Входы в какие лаунчеры клуб помнит за аккаунтом (LauncherSignInNames): оболочка предлагает
+    // игроку согласие только на них. Пусто — клуб не помнит ничего, и переключателя нет.
+    IReadOnlyList<string>? KeepLauncherSignIns = null,
+    // Вход в лаунчеры этого игрока возвращён на ПК в начале сессии: «Steam уже вошёл».
+    IReadOnlyList<string>? RestoredLauncherSignIns = null);

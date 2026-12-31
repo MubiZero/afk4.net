@@ -22,6 +22,7 @@ public static partial class GameLibrary
 
     public static string? Validate(UpsertCatalogGameRequest request) =>
         ValidateCommon(request.Name, request.Genre, request.MinAge)
+        ?? ValidateInGameAccess(request.InGameAccess)
         ?? ValidateText(request.Description, GameLibraryLimits.MaxDescriptionLength, "Description")
         ?? ValidateCover(request.CoverUrl)
         ?? ValidateLaunch(request.LaunchKind, request.LaunchTarget, executablePath: null, requireExecutable: false)
@@ -34,6 +35,7 @@ public static partial class GameLibrary
     {
         var target = string.IsNullOrWhiteSpace(request.LaunchTarget) ? catalogLaunchTarget : request.LaunchTarget;
         return ValidateCommon(request.Name, request.Genre, request.MinAge)
+            ?? ValidateInGameAccess(request.InGameAccess)
             ?? ValidateLaunch(request.LaunchKind, target, request.ExecutablePath, requireExecutable: request.LaunchKind == GameLaunchKindNames.Executable)
             ?? (string.IsNullOrWhiteSpace(request.ExecutablePath) ? null : ValidateExecutable(request.ExecutablePath))
             ?? ValidateText(request.Arguments, GameLibraryLimits.MaxArgumentsLength, "Arguments")
@@ -54,6 +56,15 @@ public static partial class GameLibrary
 
         return ValidateText(genre, GameLibraryLimits.MaxGenreLength, "Genre");
     }
+
+    /// <summary>
+    /// Режим из чужого списка. Маршруты проверяют его до остального и отвечают своим кодом
+    /// (GameLibraryErrorCodeNames.InvalidInGameAccess): Панель показывает ошибку у поля выбора.
+    /// </summary>
+    public static string? ValidateInGameAccess(string? inGameAccess) =>
+        inGameAccess is not null && InGameAccessNames.All.Contains(inGameAccess)
+            ? null
+            : $"InGameAccess takes only: {string.Join(", ", InGameAccessNames.All)}.";
 
     private static string? ValidateText(string? value, int maxLength, string field) =>
         value is not null && value.Trim().Length > maxLength ? $"{field} is at most {maxLength} characters." : null;
@@ -107,24 +118,40 @@ public static partial class GameLibrary
         entity.LaunchTarget,
         entity.CoverUrl,
         entity.IsPublished,
-        entity.UpdatedAtUtc);
+        entity.UpdatedAtUtc,
+        entity.HasAntiCheat,
+        entity.InGameAccess);
 
-    /// <summary>У игры из каталога обложка и возраст — каталожные: платформа их обновит, клубу не нужно.</summary>
-    public static BranchGameDto ToDto(BranchGameEntity entity, CatalogGameEntity? catalog) => new(
-        entity.BranchGameId,
-        entity.CatalogGameId,
-        entity.Name,
-        catalog?.Genre ?? entity.Genre,
-        catalog?.MinAge ?? entity.MinAge,
-        catalog?.CoverUrl ?? entity.CoverUrl,
-        entity.LaunchKind,
-        entity.LaunchTarget ?? catalog?.LaunchTarget,
-        entity.ExecutablePath,
-        entity.Arguments,
-        entity.AvailableWithoutSession,
-        entity.IsEnabled,
-        entity.SortOrder,
-        entity.LaunchOnSessionStart);
+    /// <summary>
+    /// У игры из каталога обложка, возраст и признак античита — каталожные: платформа их обновит,
+    /// клубу не нужно. Режим в игре клуб может выбрать свой; «auto» у игры из каталога берёт
+    /// выбор каталога, и только потом правило решает по лаунчеру и античиту.
+    /// </summary>
+    public static BranchGameDto ToDto(BranchGameEntity entity, CatalogGameEntity? catalog)
+    {
+        var hasAntiCheat = catalog?.HasAntiCheat ?? entity.HasAntiCheat;
+        var requested = entity.InGameAccess == InGameAccessNames.Auto && catalog is not null
+            ? catalog.InGameAccess
+            : entity.InGameAccess;
+        return new BranchGameDto(
+            entity.BranchGameId,
+            entity.CatalogGameId,
+            entity.Name,
+            catalog?.Genre ?? entity.Genre,
+            catalog?.MinAge ?? entity.MinAge,
+            catalog?.CoverUrl ?? entity.CoverUrl,
+            entity.LaunchKind,
+            entity.LaunchTarget ?? catalog?.LaunchTarget,
+            entity.ExecutablePath,
+            entity.Arguments,
+            entity.AvailableWithoutSession,
+            entity.IsEnabled,
+            entity.SortOrder,
+            entity.LaunchOnSessionStart,
+            hasAntiCheat,
+            entity.InGameAccess,
+            InGameAccess.Resolve(entity.LaunchKind, hasAntiCheat, requested));
+    }
 
     public static async Task<IReadOnlyList<BranchGameDto>> ListAsync(
         PlatformDbContext dbContext, Guid organizationId, Guid branchId, CancellationToken cancellationToken)
@@ -162,7 +189,11 @@ public static partial class GameLibrary
                 game.ExecutablePath,
                 game.Arguments,
                 game.AvailableWithoutSession,
-                game.LaunchOnSessionStart))
+                game.LaunchOnSessionStart,
+                game.HasAntiCheat,
+                // Агенту — уже решённый режим: правило одно, и решает его сервер.
+                game.EffectiveInGameAccess,
+                game.CatalogGameId))
             .ToList();
         return new DeviceGameLibraryDto(version, games);
     }

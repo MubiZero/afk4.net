@@ -77,6 +77,11 @@ internal static class GameLibraryEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
+            if (GameLibrary.ValidateInGameAccess(request.InGameAccess) is { } accessError)
+            {
+                return InvalidInGameAccess(accessError);
+            }
+
             if (GameLibrary.Validate(request) is { } error)
             {
                 return Invalid(error);
@@ -117,6 +122,11 @@ internal static class GameLibraryEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
+            if (GameLibrary.ValidateInGameAccess(request.InGameAccess) is { } accessError)
+            {
+                return InvalidInGameAccess(accessError);
+            }
+
             if (GameLibrary.Validate(request) is { } error)
             {
                 return Invalid(error);
@@ -131,7 +141,7 @@ internal static class GameLibraryEndpoints
             request = await WithSteamCoverAsync(request, steamCovers, storage, mediaOptions.Value, cancellationToken);
             var now = timeProvider.GetUtcNow();
             Apply(entity, request, now, actor);
-            // Обложку и возраст клубы берут из каталога — их ПК должны перечитать библиотеку.
+            // Обложку, возраст, античит и режим в игре клубы берут из каталога — их ПК должны перечитать библиотеку.
             await GameLibrary.BumpVersionsUsingAsync(dbContext, catalogGameId, now, cancellationToken);
             await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -212,6 +222,11 @@ internal static class GameLibraryEndpoints
                 return Results.BadRequest(new { Error = "Catalog game was not found.", Code = GameLibraryErrorCodeNames.CatalogGameNotFound });
             }
 
+            if (GameLibrary.ValidateInGameAccess(request.InGameAccess) is { } accessError)
+            {
+                return InvalidInGameAccess(accessError);
+            }
+
             if (GameLibrary.Validate(request, catalog?.LaunchTarget) is { } error)
             {
                 return Invalid(error);
@@ -283,6 +298,11 @@ internal static class GameLibraryEndpoints
 
             // Игра из каталога остаётся игрой из каталога: связь меняет не правка, а новая игра.
             var catalog = await FindCatalogAsync(dbContext, entity.CatalogGameId, cancellationToken);
+            if (GameLibrary.ValidateInGameAccess(request.InGameAccess) is { } accessError)
+            {
+                return InvalidInGameAccess(accessError);
+            }
+
             if (GameLibrary.Validate(request, catalog?.LaunchTarget) is { } error)
             {
                 return Invalid(error);
@@ -416,6 +436,9 @@ internal static class GameLibraryEndpoints
     private static IResult Invalid(string error) =>
         Results.BadRequest(new { Error = error, Code = GameLibraryErrorCodeNames.InvalidGame });
 
+    private static IResult InvalidInGameAccess(string error) =>
+        Results.BadRequest(new { Error = error, Code = GameLibraryErrorCodeNames.InvalidInGameAccess });
+
     private static async Task<CatalogGameEntity?> FindCatalogAsync(
         PlatformDbContext dbContext, Guid? catalogGameId, CancellationToken cancellationToken) =>
         catalogGameId is { } id
@@ -446,6 +469,8 @@ internal static class GameLibraryEndpoints
         entity.LaunchTarget = GameLibrary.Blank(request.LaunchTarget);
         entity.CoverUrl = GameLibrary.Blank(request.CoverUrl);
         entity.IsPublished = request.IsPublished;
+        entity.HasAntiCheat = request.HasAntiCheat;
+        entity.InGameAccess = request.InGameAccess;
         entity.UpdatedAtUtc = now;
         entity.UpdatedByPlatformAdminUserId = actor;
     }
@@ -462,6 +487,10 @@ internal static class GameLibraryEndpoints
         entity.AvailableWithoutSession = request.AvailableWithoutSession;
         entity.IsEnabled = request.IsEnabled;
         entity.LaunchOnSessionStart = request.LaunchOnSessionStart;
+        // У игры из каталога признак античита каталожный: клубу его не перебить, иначе он
+        // включил бы окно поверх игры с античитом.
+        entity.HasAntiCheat = entity.CatalogGameId is null && request.HasAntiCheat;
+        entity.InGameAccess = request.InGameAccess;
         entity.UpdatedAtUtc = now;
     }
 }

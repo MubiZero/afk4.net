@@ -1,6 +1,7 @@
 using AFK4.Platform.Api.Platform.Idempotency;
 using AFK4.Platform.Api.Platform.Analytics;
 using AFK4.Shared.Contracts.Common;
+using AFK4.Shared.Contracts.Games;
 ﻿using Microsoft.EntityFrameworkCore;
 
 namespace AFK4.Platform.Api.Data;
@@ -239,6 +240,10 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
     public DbSet<OrganizationTipSettingsEntity> OrganizationTipSettings => Set<OrganizationTipSettingsEntity>();
 
     public DbSet<ShiftTipPayoutEntity> ShiftTipPayouts => Set<ShiftTipPayoutEntity>();
+
+    public DbSet<PlayerShellPreferencesEntity> PlayerShellPreferences => Set<PlayerShellPreferencesEntity>();
+
+    public DbSet<PlayerLauncherSignInEntity> PlayerLauncherSignIns => Set<PlayerLauncherSignInEntity>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcDateTimeOffsetConverter>();
@@ -1806,6 +1811,8 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             entity.Property(game => game.LaunchKind).HasMaxLength(20).IsRequired();
             entity.Property(game => game.LaunchTarget).HasMaxLength(200);
             entity.Property(game => game.CoverUrl).HasMaxLength(1024);
+            // Игры, заведённые до выбора режима, получают «auto»: правило решит по лаунчеру и античиту.
+            entity.Property(game => game.InGameAccess).HasMaxLength(32).IsRequired().HasDefaultValue(InGameAccessNames.Auto);
             entity.HasIndex(game => game.Name);
         });
 
@@ -1820,6 +1827,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             entity.Property(game => game.LaunchTarget).HasMaxLength(200);
             entity.Property(game => game.ExecutablePath).HasMaxLength(512);
             entity.Property(game => game.Arguments).HasMaxLength(512);
+            entity.Property(game => game.InGameAccess).HasMaxLength(32).IsRequired().HasDefaultValue(InGameAccessNames.Auto);
             entity.HasIndex(game => new { game.BranchId, game.SortOrder });
             entity.HasIndex(game => game.CatalogGameId);
             entity.HasIndex(game => game.OrganizationId);
@@ -1868,7 +1876,37 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
             entity.Property(profile => profile.ClearAfterSessionJson)
                 .IsRequired()
                 .HasDefaultValue(BranchProtectionProfileEntity.DefaultClearAfterSessionJson);
+            // Строки, заведённые до этих настроек, получают прежнее поведение: витрина после сессии,
+            // входы в лаунчеры не помнятся, «Мои настройки» игрока применяются все.
+            entity.Property(profile => profile.AfterSessionAction)
+                .HasMaxLength(32)
+                .IsRequired()
+                .HasDefaultValue(BranchProtectionProfileEntity.DefaultAfterSessionAction);
+            entity.Property(profile => profile.KeepLauncherSignInsJson)
+                .IsRequired()
+                .HasDefaultValue(BranchProtectionProfileEntity.DefaultKeepLauncherSignInsJson);
+            entity.Property(profile => profile.PlayerSettingsJson)
+                .IsRequired()
+                .HasDefaultValue(BranchProtectionProfileEntity.DefaultPlayerSettingsJson);
             entity.HasIndex(profile => profile.OrganizationId);
+        });
+
+        modelBuilder.Entity<PlayerShellPreferencesEntity>(entity =>
+        {
+            entity.ToTable("player_shell_preferences");
+            entity.HasKey(preferences => preferences.PlatformPersonId);
+            entity.Property(preferences => preferences.KeyboardLayout).HasMaxLength(8);
+            entity.Property(preferences => preferences.Locale).HasMaxLength(8);
+            entity.Property(preferences => preferences.FavoriteGamesJson).IsRequired();
+            entity.Property(preferences => preferences.RecentGamesJson).IsRequired();
+        });
+
+        modelBuilder.Entity<PlayerLauncherSignInEntity>(entity =>
+        {
+            entity.ToTable("player_launcher_sign_ins");
+            entity.HasKey(signIn => new { signIn.PlatformPersonId, signIn.Launcher });
+            entity.Property(signIn => signIn.Launcher).HasMaxLength(32);
+            entity.Property(signIn => signIn.Ciphertext).IsRequired();
         });
     }
 }

@@ -270,6 +270,82 @@ public sealed class ProtectionProfileEndpointTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await ReportAsAgentAsync(fixture, "not-the-key", version: 1)).StatusCode);
     }
 
+    // Клуб, который «Когда игрок уходит» не открывал: витрина после сессии, входы в лаунчеры не
+    // помнятся, «Мои настройки» игрока применяются все — как было до этих настроек.
+    [Fact]
+    public async Task TheSessionPolicy_DefaultsToTheOldBehaviour()
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.OrganizationOwner);
+
+        var fresh = (await client.GetFromJsonAsync<BranchProtectionProfileDto>(Route))!.Profile;
+        Assert.Equal(AfterSessionActionNames.None, fresh.AfterSessionAction);
+        Assert.Empty(fresh.KeepLauncherSignIns ?? []);
+        Assert.Equal(PlayerSettingNames.All, fresh.PlayerSettings);
+
+        // Старая Панель полей не шлёт — сохранение профиля их не ломает.
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(Route, Request())).StatusCode);
+        var saved = (await client.GetFromJsonAsync<BranchProtectionProfileDto>(Route))!.Profile;
+        Assert.Equal(AfterSessionActionNames.None, saved.AfterSessionAction);
+        Assert.Empty(saved.KeepLauncherSignIns ?? []);
+        Assert.Equal(PlayerSettingNames.All, saved.PlayerSettings);
+    }
+
+    [Fact]
+    public async Task TheSessionPolicy_IsKept_InCatalogOrder_AndReachesTheAgent()
+    {
+        await using var fixture = DevicePlayerFixture.Create();
+        await fixture.SeedAsync();
+
+        var response = await fixture.Client.PutAsJsonAsync(Route, Request() with
+        {
+            AfterSessionAction = AfterSessionActionNames.Restart,
+            KeepLauncherSignIns = [LauncherSignInNames.Steam, LauncherSignInNames.Steam],
+            PlayerSettings = [PlayerSettingNames.Keyboard, PlayerSettingNames.Mouse, PlayerSettingNames.Mouse]
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var saved = (await fixture.Client.GetFromJsonAsync<BranchProtectionProfileDto>(Route))!.Profile;
+        Assert.Equal(AfterSessionActionNames.Restart, saved.AfterSessionAction);
+        Assert.Equal([LauncherSignInNames.Steam], saved.KeepLauncherSignIns);
+        Assert.Equal([PlayerSettingNames.Mouse, PlayerSettingNames.Keyboard], saved.PlayerSettings);
+
+        var read = await ReadAsAgentAsync(fixture, fixture.Device.CredentialSecret);
+        var profile = await read.Content.ReadFromJsonAsync<ProtectionProfileDto>();
+        Assert.Equal(AfterSessionActionNames.Restart, profile!.AfterSessionAction);
+        Assert.Equal([LauncherSignInNames.Steam], profile.KeepLauncherSignIns);
+        Assert.Equal([PlayerSettingNames.Mouse, PlayerSettingNames.Keyboard], profile.PlayerSettings);
+
+        // Пустой список групп — клуб не применяет ни одной «Моей настройки».
+        await fixture.Client.PutAsJsonAsync(Route, Request(expectedVersion: 1) with { PlayerSettings = [] });
+        Assert.Empty((await fixture.Client.GetFromJsonAsync<BranchProtectionProfileDto>(Route))!.Profile.PlayerSettings ?? ["x"]);
+    }
+
+    public static TheoryData<UpdateBranchProtectionProfileRequest> UnknownSessionPolicies => new()
+    {
+        Request() with { AfterSessionAction = "shutdown" },
+        Request() with { KeepLauncherSignIns = ["epic"] },
+        Request() with { PlayerSettings = ["resolution"] }
+    };
+
+    // Агент знает только свои действия, лаунчеры и группы: чужое имя не сохраняется, а отказ
+    // несёт свой код, чтобы Панель показала его у блока «Когда игрок уходит».
+    [Theory]
+    [MemberData(nameof(UnknownSessionPolicies))]
+    public async Task AnUnknownSessionPolicy_IsRefused_WithItsCode(UpdateBranchProtectionProfileRequest request)
+    {
+        await using var factory = new PlatformApiFactory();
+        using var client = factory.CreateClient();
+        await StaffAuthTestHelper.AuthorizeAsAsync(factory, client, OrganizationRoleNames.OrganizationOwner);
+
+        var response = await client.PutAsJsonAsync(Route, request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains(ProtectionProfileErrorCodeNames.InvalidSessionPolicy, await response.Content.ReadAsStringAsync());
+        Assert.Equal(0, (await client.GetFromJsonAsync<BranchProtectionProfileDto>(Route))!.Profile.Version);
+    }
+
     private static Task<HttpResponseMessage> ReportAsAgentAsync(DevicePlayerFixture fixture, string credentialSecret, int version)
     {
         var message = new HttpRequestMessage(HttpMethod.Post, DeviceProtectionRoutes.Report(fixture.Device.DeviceId))
